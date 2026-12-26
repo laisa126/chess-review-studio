@@ -1,0 +1,13 @@
+Stockfish.js 19 lite Web Worker and matching WASM binary
+Package version: stockfish@19.0.2
+License: GNU General Public License version 3
+
+Corresponding source and build system:
+https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+Tag commit: 6ab3d63f7fe06d609b113f1caff2eac039542843
+https://www.npmjs.com/package/stockfish/v/19.0.2
+
+Official Stockfish source:
+https://github.com/official-stockfish/Stockfish
+
+The exact distributed files are retained in this project's tagged source under public/engine/.

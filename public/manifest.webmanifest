@@ -1,0 +1,19 @@
+{
+  "name": "Chess Review Studio",
+  "short_name": "Chess Studio",
+  "description": "Local-first chess game review, Stockfish analysis, Retry training, and interactive variations.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#131411",
+  "theme_color": "#161712",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

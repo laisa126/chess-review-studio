@@ -1,0 +1,62 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-build:
+    name: Validate and build web application
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate dependency integrity
+        run: |
+          npm cache verify
+          npm audit --audit-level=high
+
+      - name: TypeScript checks
+        run: npm run typecheck
+
+      - name: Lint source
+        run: npm run lint
+
+      - name: Run automated tests
+        run: npm run test
+
+      - name: Build production application
+        run: npm run build
+
+      - name: Verify generated artifacts
+        run: npm run verify:build
+
+      - name: Upload production web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: chess-review-studio-web-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

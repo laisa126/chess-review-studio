@@ -1,0 +1,247 @@
+# Chess Review Studio
+
+A local-first chess game review and interactive analysis application built with React, TypeScript, chess.js, IndexedDB, and **real Stockfish 19 WASM**.
+
+Chess Review Studio provides a familiar green-and-cream analysis board, move-by-move engine review, MultiPV alternatives, Retry training, evaluation graphs, transparent accuracy reporting, and an immutable “what if?” variation tree. All core chess and engine work runs in the browser. No Chess.com account or analysis server is required.
+
+> **Independent project:** This software is inspired by modern chess-analysis workflows but is not affiliated with, endorsed by, or built from Chess.com proprietary code, branding, formulas, or assets.
+
+## Product highlights
+
+- **PGN import:** file upload, paste editor, standard Chess.com exports, comments, headers, custom FEN starts, and multiple games per file.
+- **Legal reconstruction:** chess.js validates SAN, FEN, castling, en passant, promotions, checkmate, stalemate, fifty-move state, and legal moves.
+- **Real local engine:** Stockfish.js 19 lite and its matching WASM binary run in a dedicated Web Worker through UCI.
+- **Full-game review:** every original position is analyzed, cached, synchronized, and classified from actual before/after engine results.
+- **MultiPV candidates:** up to five engine candidates with evaluation and playable principal variations.
+- **Immutable variation tree:** play either side from any position; the imported PGN and original node sequence are never overwritten.
+- **Retry training:** progressive position-derived hints, engine-checked attempts, best-move reveal, and continuation reveal.
+- **Verified coach:** explanations use the move, position, engine scores, material, legal geometry, principal variation, and conservative tactical detection.
+- **Interactive evaluation graph:** real per-ply values, classification markers, click-to-navigate, and separate branch paths.
+- **Game report:** per-side accuracy, classification counts, phase summaries, key moments, and clearly labeled Studio performance estimates.
+- **Private game library:** IndexedDB storage, search, filters, deletion, original PGN export, and annotated variation export.
+- **Configurable engine:** Quick, Standard, Deep, and Max presets; depth, MultiPV, and hash controls.
+- **Configurable local quota:** daily full-review allowance, with no charge for reopening completed reviews or manual exploration.
+- **Responsive Liquid Glass UI:** desktop analysis workspace, tablet layout, mobile bottom tabs, touch board, swipe navigation, and keyboard controls.
+- **Offline-ready PWA:** same-origin engine assets and a service worker cache the application after the first production load.
+
+## Screens and workflows
+
+The application includes:
+
+1. Home / dashboard
+2. File and sample import
+3. PGN paste editor
+4. Full review loading and progress
+5. Review highlights
+6. Move-by-move review
+7. Interactive analysis
+8. Variation explorer and branch management
+9. Retry training
+10. Evaluation graph
+11. Game report
+12. Saved-game library
+13. Engine, board, theme, storage, and quota settings
+
+## Architecture
+
+```text
+React interface
+  ├─ custom interactive board (click, drag, promotion, arrows, touch)
+  ├─ review / coach / report / retry / library screens
+  └─ immutable application state
+          │
+          ├─ chess.js rules + PGN/FEN/SAN reconstruction
+          ├─ variation-tree model (original ids kept separately)
+          ├─ classification, tactics, coach, and report modules
+          ├─ IndexedDB game + position-analysis cache
+          └─ UCI engine client
+                 │
+                 └─ classic Web Worker
+                       └─ Stockfish.js 19 lite → Stockfish WASM
+```
+
+The engine boundary accepts and returns typed position-analysis objects. A server-side provider can later implement the same boundary without changing the board or report model. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Engine integrity
+
+The checked-in matching engine pair is:
+
+- `public/engine/stockfish-19-lite.js`
+- `public/engine/stockfish-19-lite.wasm`
+
+Both come from the `stockfish` npm package version `19.0.2`. The JavaScript worker resolves the WASM file beside itself. The production verification script checks that both assets exist, checks the WASM magic bytes and minimum size, and confirms the Stockfish.js identity/license header.
+
+The lite engine is single-threaded, so it works without cross-origin isolation and is suitable for static hosting. The UI remains responsive because searches never execute on the main thread. Search depth and node values shown in the UI come from UCI `info` output; the application does not fabricate depth.
+
+## Classification methodology
+
+Classifications are based on **expected-score loss**, not a random centipawn lookup. The model uses Stockfish WDL when present. If WDL is unavailable, White expected score is approximated by:
+
+```text
+E_white = 1 / (1 + 10 ^ (−centipawns / 400))
+```
+
+A mover’s loss is the difference between the expected result under Stockfish’s best play before the move and the expected result after the played move. Baseline boundaries are:
+
+| Maximum expected-score loss | Baseline label |
+|---:|---|
+| 0.006 | Best / Excellent |
+| 0.022 | Excellent |
+| 0.055 | Good |
+| 0.105 | Inaccuracy |
+| 0.205 | Mistake |
+| above 0.205 | Blunder |
+
+PGN ratings adjust those boundaries modestly and transparently: lower-rated players receive slightly wider pedagogical bands; advanced players receive slightly tighter bands. Missing ratings use the neutral factor.
+
+Additional strict rules:
+
+- **Book** requires an exact prefix in the bundled offline opening index, a small expected-score loss, and an early original-game ply.
+- **Forced** requires exactly one legal move.
+- **Best** requires the played UCI move to match MultiPV line 1 (within a small search-stability tolerance).
+- **Great** requires the first choice to be uniquely important compared with MultiPV line 2.
+- **Brilliant** requires a top engine move, a meaningful legally capturable material offer, a sound expected result, and a non-opening position. A normal top move is never automatically Brilliant.
+- **Miss** requires a verified missed forced mate or a concrete forcing engine opportunity from a materially favorable expected result.
+
+Full details are in [`docs/CLASSIFICATION.md`](docs/CLASSIFICATION.md).
+
+## Accuracy and performance estimates
+
+Per-move accuracy is:
+
+```text
+move accuracy = 100 × exp(−8.5 × expected-score loss)
+```
+
+Player accuracy is the arithmetic mean of analyzed move scores. Book and legally forced moves score 100. The Studio performance estimate anchors to available PGN ratings and adjusts for accuracy and result. It is explicitly educational and **is not an official Chess.com, FIDE, USCF, or federation rating**.
+
+## Tactical verification
+
+The built-in detector reports only patterns it can support with legal geometry or engine data. It verifies direct checks, double/discovered checks, forks, slider pins/skewers, directly hanging targets, promotion threats, candidate sacrifices, and forced engine mates. Arrows are generated from the squares used by that verification.
+
+It intentionally does not claim perfect coverage of every deflection, decoy, overload, zwischenzug, trapped piece, or long combination. Stockfish principal variations remain the objective source of tactical correctness.
+
+## Variation safety
+
+Every node stores an id, parent id, post-move FEN, SAN, UCI, mover, engine result, classification, best lines, analysis status, child ids, branch metadata, and provenance. `originalNodeIds` is an independent immutable sequence. Adding an alternative appends a child; it cannot replace an imported node.
+
+Supported branch actions:
+
+- create and nest variations
+- play both sides
+- resume from any branch position
+- rename, reset, and delete a branch
+- compare branch and original evaluations
+- save in IndexedDB
+- export annotated PGN with recursive variations
+
+## Keyboard and touch controls
+
+| Input | Action |
+|---|---|
+| Left Arrow | Previous position |
+| Right Arrow | Next position |
+| Home | Starting position |
+| End | End of active line |
+| Space | Autoplay / pause |
+| Tap/click source then target | Play a legal move |
+| Drag and drop | Play a legal move |
+| Horizontal board swipe | Previous / next position |
+
+Promotion opens a piece chooser. Mobile layouts keep the evaluation bar and move controls beside or immediately below the board.
+
+## Local development
+
+Requirements: Node.js 20.19 or newer and npm.
+
+```bash
+npm ci
+npm run dev
+```
+
+Source validation:
+
+```bash
+npm run validate
+```
+
+Individual checks:
+
+```bash
+npm run typecheck
+npm run lint
+npm run test
+```
+
+The official production build and versioned ZIP are produced by GitHub Actions. A local build remains available for contributors:
+
+```bash
+npm run build
+npm run verify:build
+```
+
+## GitHub Actions
+
+### Continuous Integration
+
+`.github/workflows/ci.yml` runs on main pushes, pull requests, and manual dispatch. It:
+
+1. installs from `package-lock.json`
+2. verifies the npm cache and audits dependencies
+3. runs TypeScript checks
+4. lints source
+5. runs automated tests
+6. builds with Vite
+7. verifies all production and engine artifacts
+8. uploads the static web build
+
+### Production Release
+
+`.github/workflows/release.yml` runs for `v*.*.*` tags, published releases, and manual dispatch. It repeats every validation step, creates the production build, packages a portable ZIP, generates release metadata and SHA-256 checksums, and uploads compiled assets to the corresponding GitHub Release.
+
+GitHub Actions—not the development workspace—is the release build authority.
+
+## Static deployment
+
+Vite emits relative asset URLs, so the release ZIP can be hosted at a domain root or subdirectory. Serve the extracted files over HTTPS with the Stockfish JS and WASM files in `engine/`. No backend or special cross-origin headers are required for the included single-threaded engine.
+
+## Privacy and storage
+
+- No game or position is sent to a remote analysis service.
+- IndexedDB stores games, original PGNs, variation trees, preferences, quota state, and cached analysis.
+- The cache key includes the full FEN and engine configuration.
+- Cache pruning keeps long-running installations bounded.
+- Clearing the analysis cache does not delete games.
+- A stronger future server engine should be opt-in and documented before sending positions.
+
+## Honest limitations
+
+- Full deep review can be slow on low-memory phones; Quick mode is recommended there.
+- The included WASM engine uses one thread. Threads greater than one require a different cross-origin-isolated build.
+- The offline opening index covers common families, not every ECO line.
+- Pattern detection is conservative and deliberately incomplete.
+- Threefold repetition is detected from the active variation path; a FEN alone cannot encode repetition history.
+- Browser storage can be cleared by the user or operating system, so important annotated PGNs should be exported.
+
+## Project structure
+
+```text
+src/
+  chess/       PGN/model, openings, classification, tactics, coach, Retry, report
+  components/  board, graph, move list, coach, variation tree, glass navigation
+  engine/      UCI worker client and full/position analysis services
+  screens/     home/import, review, Retry, report, library, settings
+  storage/     IndexedDB database and cache
+public/
+  engine/      Stockfish.js/WASM plus license and source notices
+  icons/       original app icon
+.github/
+  workflows/   CI and production release automation
+scripts/       production artifact verification
+```
+
+## Licensing
+
+Chess Review Studio source is licensed under **GPL-3.0-or-later**. The bundled Stockfish.js/Stockfish engine is GPLv3 software. chess.js is BSD-2-Clause. See [`LICENSE`](LICENSE), [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), and [`SOURCE_OFFER.md`](SOURCE_OFFER.md).
+
+Chess-piece rendering uses standard Unicode chess symbols styled by the application; no Chess.com piece art or board assets are included.

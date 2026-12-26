@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import type { EngineEval, GameRecord, PositionAnalysis } from '../types';
+import { SAMPLE_PGN } from './sampleGames';
+import { gameRecordFromPgn } from './gameModel';
+import {
+  classifyGame,
+  classifyMove,
+  expectedScoreWhite,
+  moveAccuracy,
+} from './classification';
+
+function evaluation(cp: number | null, mate: number | null = null): EngineEval {
+  return { cp, mate, depth: 16, nodes: 10_000, pv: [] };
+}
+
+function analysis(fen: string, value: EngineEval, pv: string[] = []): PositionAnalysis {
+  const line = { multipv: 1, eval: { ...value, pv }, pv };
+  return { fen, best: line, lines: [line], evalWhite: { ...value, pv }, depth: 16, nodes: 10_000, terminal: false, terminalKind: null };
+}
+
+function preparedGame(ply = 17): { game: GameRecord; nodeId: string; parentId: string } {
+  const source = gameRecordFromPgn(SAMPLE_PGN);
+  const nodeId = source.originalNodeIds[ply];
+  const node = source.nodes[nodeId];
+  const parentId = node.parentId!;
+  const parent = source.nodes[parentId];
+  const equal = evaluation(0);
+  const nodes = {
+    ...source.nodes,
+    [parentId]: { ...parent, analysis: analysis(parent.fen, equal, [node.uci!]) },
+    [nodeId]: { ...node, analysis: analysis(node.fen, equal), analysisBefore: analysis(parent.fen, equal, [node.uci!]) },
+  };
+  return { game: { ...source, nodes }, nodeId, parentId };
+}
+
+describe('expected-score model', () => {
+  it('is monotonic and bounded', () => {
+    expect(expectedScoreWhite(evaluation(-300))).toBeLessThan(expectedScoreWhite(evaluation(0)));
+    expect(expectedScoreWhite(evaluation(300))).toBeGreaterThan(expectedScoreWhite(evaluation(0)));
+    expect(expectedScoreWhite(evaluation(null, 3))).toBe(1);
+    expect(expectedScoreWhite(evaluation(null, -2))).toBe(0);
+  });
+
+  it('turns greater expected-score loss into lower accuracy', () => {
+    expect(moveAccuracy(0)).toBe(100);
+    expect(moveAccuracy(0.05)).toBeGreaterThan(moveAccuracy(0.2));
+    expect(moveAccuracy(1)).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('move classification', () => {
+  it('marks a top non-book move as Best', () => {
+    const { game, nodeId } = preparedGame();
+    const result = classifyMove(game, nodeId);
+    expect(result.isTopEngineMove).toBe(true);
+    expect(result.classification).toBe('best');
+    expect(result.expectedLoss).toBe(0);
+  });
+
+  it('uses expected outcome change to mark a genuine blunder', () => {
+    const { game, nodeId, parentId } = preparedGame();
+    const node = game.nodes[nodeId];
+    const parent = game.nodes[parentId];
+    const nodes = {
+      ...game.nodes,
+      [parentId]: { ...parent, analysis: analysis(parent.fen, evaluation(350), ['a2a3']) },
+      [nodeId]: { ...node, analysis: analysis(node.fen, evaluation(-350)) },
+    };
+    const result = classifyMove({ ...game, nodes }, nodeId);
+    expect(result.classification).toBe('blunder');
+    expect(result.expectedLoss).toBeGreaterThan(0.5);
+  });
+
+  it('uses Miss only when a forced mate was actually available', () => {
+    const { game, nodeId, parentId } = preparedGame();
+    const node = game.nodes[nodeId];
+    const parent = game.nodes[parentId];
+    const nodes = {
+      ...game.nodes,
+      [parentId]: { ...parent, analysis: analysis(parent.fen, evaluation(null, 3), ['a2a3']) },
+      [nodeId]: { ...node, analysis: analysis(node.fen, evaluation(0)) },
+    };
+    expect(classifyMove({ ...game, nodes }, nodeId).classification).toBe('miss');
+  });
+
+  it('recognizes known opening prefixes as Book, never Brilliant', () => {
+    const source = gameRecordFromPgn('[Result "*"]\n\n1. e4 *');
+    const root = source.nodes[source.rootId];
+    const nodeId = source.originalNodeIds[1];
+    const node = source.nodes[nodeId];
+    const nodes = {
+      ...source.nodes,
+      [root.id]: { ...root, analysis: analysis(root.fen, evaluation(20), [node.uci!]) },
+      [nodeId]: { ...node, analysis: analysis(node.fen, evaluation(18)) },
+    };
+    expect(classifyMove({ ...source, nodes }, nodeId).classification).toBe('book');
+  });
+
+  it('applies results immutably', () => {
+    const { game, nodeId } = preparedGame();
+    const originalNode = game.nodes[nodeId];
+    const classified = classifyGame(game, [nodeId]);
+    expect(classified).not.toBe(game);
+    expect(game.nodes[nodeId]).toBe(originalNode);
+    expect(classified.nodes[nodeId].classification).toBe('best');
+  });
+});
