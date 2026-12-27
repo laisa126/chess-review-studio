@@ -2321,7 +2321,6 @@ private fun SummaryScreen(
         )
     }
 }
-@Composable
 private data class PieceSlide(val dxSquares: Float, val dySquares: Float, val knight: Boolean)
 
 /**
@@ -2373,6 +2372,7 @@ private fun BoardOptionRow(label: String, checked: Boolean, onCheckedChange: (Bo
     }
 }
 
+@Composable
 private fun Board(
     position: Position,
     flipped: Boolean,
@@ -2559,7 +2559,7 @@ private fun Board(
                                     slideProgress.snapTo(0f)
                                     slideProgress.animateTo(
                                         1f,
-                                        tween(if (slide.knight) 240 else 190, FastOutSlowInEasing)
+                                        tween(if (slide.knight) 240 else 190, easing = FastOutSlowInEasing)
                                     )
                                 } else {
                                     slideProgress.snapTo(1f)
@@ -2631,7 +2631,7 @@ private fun Board(
             val arrowProgress = remember(bestMove, flipped) { Animatable(0f) }
             LaunchedEffect(bestMove, flipped) {
                 arrowProgress.snapTo(0f)
-                arrowProgress.animateTo(1f, tween(280, FastOutSlowInEasing))
+                arrowProgress.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
             }
             Canvas(Modifier.fillMaxSize()) {
                 val squareSize = size.width / 8f
