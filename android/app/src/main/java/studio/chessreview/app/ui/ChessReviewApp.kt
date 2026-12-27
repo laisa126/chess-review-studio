@@ -62,6 +62,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -282,7 +283,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             // Board is width-driven in portrait; the height cap keeps short
             // landscape screens usable without scrolling the pinned chrome away.
-            val boardSize = minOf(maxWidth, maxHeight * 0.52f)
+            val boardSize = minOf(maxWidth, maxHeight * 0.46f)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -448,12 +449,14 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         )
                     }
 
-                    AnimatedVisibility(
-                        visible = state.isScanning || state.isSearching,
-                        enter = fadeIn(tween(180)) + expandVertically(tween(180)),
-                        exit = fadeOut(tween(140)) + shrinkVertically(tween(140))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 58.dp)
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        if (state.isScanning || state.isSearching) {
                             AnalysisStatusStrip(
                                 state = state,
                                 displayIndex = displayIndex,
@@ -461,6 +464,14 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 turnText = if (position.turn == ChessColor.WHITE) "White" else "Black",
                                 statusText = statusText(position),
                                 onStop = { viewModel.stopAnalysis() }
+                            )
+                        } else {
+                            Text(
+                                text = "${displayIndex}/${game.moves.size} \u2022 ${if (position.turn == ChessColor.WHITE) "White" else "Black"} to move \u2022 ${statusText(position)}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = CmMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -476,14 +487,13 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         onSquare = { viewModel.selectSquare(it) },
                         modifier = Modifier.fillMaxWidth().height(boardSize)
                     )
-                    if (state.selectedSquare >= 0) {
-                        Text(
-                            text = "Selected ${squareName(state.selectedSquare)} — tap a highlighted square to move.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-                        )
-                    }
+                    Text(
+                        text = if (state.selectedSquare >= 0) "Selected ${squareName(state.selectedSquare)} \u2014 tap a highlighted square to move." else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.fillMaxWidth().height(20.dp).padding(horizontal = 12.dp),
+                        maxLines = 1
+                    )
 
                     Box(modifier = Modifier.padding(horizontal = 12.dp)) {
                         MoveStrip(
@@ -779,7 +789,8 @@ private fun AnalysisStatusStrip(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Move $displayIndex/$totalMoves • $turnText to move • $statusText",
+                    text = "Move $displayIndex/$totalMoves \u2022 $turnText to move \u2022 $statusText" +
+                        (if (state.isScanning) " \u2022 " + state.scanProgressText.ifBlank { "Scanning\u2026" } else ""),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -811,13 +822,6 @@ private fun AnalysisStatusStrip(
                 LinearProgressIndicator(
                     progress = { fraction.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = state.scanProgressText.ifBlank { "Scanning…" },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
                 )
             } else if (state.isSearching) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -862,51 +866,80 @@ private fun BottomActionBar(
     canNext: Boolean,
     onNext: () -> Unit
 ) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedButton(
+                onClick = onBest,
+                modifier = Modifier.weight(1f).height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, CmBorder),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = CmSurface,
+                    contentColor = CmText
+                )
+            ) {
+                Icon(Icons.Filled.Search, contentDescription = "Best move", modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("Best move", fontWeight = FontWeight.SemiBold)
+            }
+            GreenCtaButton(
+                text = "Next",
+                onClick = onNext,
+                enabled = canNext,
+                modifier = Modifier.weight(1.45f).height(50.dp)
+            )
+        }
+        BottomTabBar(selected = selected, onSelectTab = onSelectTab)
+    }
+}
+
+@Composable
+private fun BottomTabBar(
+    selected: AnalysisTab,
+    onSelectTab: (AnalysisTab) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(CmSurface)
             .border(1.dp, CmBorder, RoundedCornerShape(20.dp))
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        BottomBarButton(
-            modifier = Modifier.weight(1f),
-            label = "Explain",
+        BottomTabItem(
+            label = "Moves",
+            selected = selected == AnalysisTab.MOVES,
+            onClick = { onSelectTab(AnalysisTab.MOVES) },
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(Icons.Filled.List, contentDescription = "Moves", modifier = Modifier.size(22.dp))
+        }
+        BottomTabItem(
+            label = "Engine",
             selected = selected == AnalysisTab.ENGINE,
-            onClick = { onSelectTab(AnalysisTab.ENGINE) }
+            onClick = { onSelectTab(AnalysisTab.ENGINE) },
+            modifier = Modifier.weight(1f)
         ) {
-            Icon(Icons.Filled.Info, contentDescription = "Explain")
+            Icon(Icons.Filled.Memory, contentDescription = "Engine", modifier = Modifier.size(22.dp))
         }
-        BottomBarButton(
-            modifier = Modifier.weight(1f),
-            label = "Best",
-            selected = false,
-            onClick = onBest
-        ) {
-            Icon(Icons.Filled.Search, contentDescription = "Best move")
-        }
-        BottomBarButton(
-            modifier = Modifier.weight(1f),
-            label = "Skills",
+        BottomTabItem(
+            label = "Game",
             selected = selected == AnalysisTab.GAME,
-            onClick = { onSelectTab(AnalysisTab.GAME) }
+            onClick = { onSelectTab(AnalysisTab.GAME) },
+            modifier = Modifier.weight(1f)
         ) {
-            Icon(Icons.Filled.Star, contentDescription = "Skills and summary")
+            Icon(Icons.Filled.Info, contentDescription = "Game", modifier = Modifier.size(22.dp))
         }
-        GreenCtaButton(
-            text = "Next",
-            onClick = onNext,
-            enabled = canNext,
-            modifier = Modifier.weight(1.4f).height(58.dp)
-        )
     }
 }
 
 @Composable
-private fun BottomBarButton(
+private fun BottomTabItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -916,32 +949,38 @@ private fun BottomBarButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        if (pressed) 0.9f else 1f,
+        if (pressed) 0.92f else 1f,
         spring(dampingRatio = 0.55f, stiffness = 500f),
-        label = "tabPress"
+        label = "tabItemPress"
     )
     val iconScale by animateFloatAsState(
-        if (selected) 1.12f else 1f,
+        if (selected) 1.1f else 1f,
         spring(dampingRatio = 0.6f, stiffness = 380f),
-        label = "tabIconScale"
+        label = "tabItemIcon"
+    )
+    val indicatorColor by animateColorAsState(
+        if (selected) Color(0xFF81B64C).copy(alpha = 0.28f) else Color.Transparent,
+        tween(200),
+        label = "tabIndicator"
     )
     val contentColor by animateColorAsState(
-        if (selected) CmAccent else CmMuted,
+        if (selected) CmText else CmMuted,
         tween(200),
-        label = "tabColor"
+        label = "tabItemColor"
     )
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(indicatorColor, RoundedCornerShape(16.dp))
             .clickable(interactionSource = interactionSource, indication = null) { onClick() }
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-            .padding(vertical = 6.dp),
+            .padding(vertical = 5.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
             Box(modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale }) { icon() }
         }
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(2.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
@@ -1285,7 +1324,7 @@ private fun CoachBubble(
                 color = Color(0xFFFFFFFF),
                 shadowElevation = 8.dp,
                 border = BorderStroke(1.dp, CmBubbleBorder),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().heightIn(min = 102.dp)
             ) {
                 AnimatedContent(
                     targetState = headline to body,
@@ -2320,7 +2359,7 @@ private fun Board(
                             val badgeScale = remember(square) { Animatable(1f) }
                             LaunchedEffect(piece) {
                                 if (piece != null) {
-                                    pieceScale.snapTo(0.55f)
+                                    pieceScale.snapTo(0.8f)
                                     pieceScale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f))
                                 }
                             }

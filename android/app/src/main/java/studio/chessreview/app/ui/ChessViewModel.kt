@@ -627,7 +627,13 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 message = message ?: "Loaded ${loaded.title}."
             )
         }
-        if (autoAnalyzeCurrent && _uiState.value.autoAnalyze) {
+        if (autoAnalyzeCurrent && _uiState.value.autoAnalyze && loaded.moves.isNotEmpty()) {
+            // Loading a game scans the entire game once, in a single
+            // pass; every position's result is cached from that pass,
+            // so navigating afterwards never re-scans. Finishing the
+            // scan opens the summary (handled by the UI effect).
+            analyzeGame()
+        } else if (autoAnalyzeCurrent && _uiState.value.autoAnalyze) {
             analyzeCurrent()
         }
     }
