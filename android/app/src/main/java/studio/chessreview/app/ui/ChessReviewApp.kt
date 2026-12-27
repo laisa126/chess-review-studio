@@ -1270,8 +1270,7 @@ private fun EngineTabContent(
                     containerColor = CmButtonBg,
                     contentColor = CmText,
                     disabledContainerColor = CmButtonBg,
-                    disabledContentColor = CmMuted,
-                    disabledBorderColor = CmButtonBorder
+                    disabledContentColor = CmMuted
                 ),
             ) { Text("This position") }
             OutlinedButton(
@@ -1284,8 +1283,7 @@ private fun EngineTabContent(
                     containerColor = CmButtonBg,
                     contentColor = CmText,
                     disabledContainerColor = CmButtonBg,
-                    disabledContentColor = CmMuted,
-                    disabledBorderColor = CmButtonBorder
+                    disabledContentColor = CmMuted
                 ),
             ) { Text("Stop") }
         }
