@@ -62,7 +62,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -925,7 +924,7 @@ private fun BottomTabBar(
             onClick = { onSelectTab(AnalysisTab.ENGINE) },
             modifier = Modifier.weight(1f)
         ) {
-            Icon(Icons.Filled.Memory, contentDescription = "Engine", modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.Settings, contentDescription = "Engine", modifier = Modifier.size(22.dp))
         }
         BottomTabItem(
             label = "Game",
