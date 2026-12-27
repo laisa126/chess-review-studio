@@ -180,6 +180,8 @@ npm run build
 npm run verify:build
 ```
 
+The release workflow also syncs the production web build into the Capacitor Android project and builds a debug-signed APK (`chess-review-studio-<tag>-android-debug.apk`) for sideloading. Because it uses a debug signature, treat it as an evaluation build rather than a store-ready signed release.
+
 ## GitHub Actions
 
 ### Continuous Integration
