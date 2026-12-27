@@ -563,7 +563,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     }
                     if (state.selectedSquare >= 0) {
                         Text(
-                            text = "Selected ${squareName(state.selectedSquare)} \u2014 tap a highlighted square to move.",,
+                            text = "Selected ${squareName(state.selectedSquare)} \u2014 tap a highlighted square to move.",
                             fontSize = 13.sp, lineHeight = 17.sp,
                             color = CmAccent,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
