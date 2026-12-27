@@ -1482,7 +1482,7 @@ private fun evalWhiteShare(analysis: PositionAnalysis?): Float {
         if (mate != null && mate != 0) return if (mate > 0) 0.97f else 0.03f
         val cp = analysis.evalWhiteCp
         if (cp != null) {
-            val share = 1.0 / (1.0 + kotlin.math.pow(10.0, -cp / 400.0))
+            val share = 1.0 / (1.0 + Math.pow(10.0, -cp / 400.0))
             return (0.04 + share * 0.92).toFloat()
         }
     }
