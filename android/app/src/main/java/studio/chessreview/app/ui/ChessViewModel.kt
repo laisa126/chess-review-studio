@@ -291,6 +291,23 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(flipped = !it.flipped) }
     }
 
+    fun unloadGame() {
+        scanJob?.cancel()
+        currentJob?.cancel()
+        _uiState.update { st ->
+            ChessUiState(
+                flipped = st.flipped,
+                preset = st.preset,
+                autoAnalyze = st.autoAnalyze,
+                soundEnabled = st.soundEnabled,
+                showArrows = st.showArrows,
+                animateMoves = st.animateMoves,
+                chessComUsername = st.chessComUsername,
+                engineStatus = st.engineStatus
+            )
+        }
+    }
+
     fun goToStart() = goTo(0)
 
     fun goForward() = goTo(_uiState.value.currentIndex + 1)

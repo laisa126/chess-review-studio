@@ -251,11 +251,11 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* coach bubble */
 .coachwrap { padding:0 12px; flex:none; }
 .coachrow { display:flex; align-items:flex-end; gap:6px; }
-.coachava { width:84px; flex:none; display:flex; align-items:flex-end; }
-.coachava svg { width:84px; height:92px; display:block; }
+.coachava { width:94px; flex:none; display:flex; align-items:flex-end; }
+.coachava svg { width:94px; height:106px; display:block; }
 .coachava.sum { width:90px; }
 .coachava.sum svg { width:90px; height:99px; }
-.bubble { flex:1; min-height:94px; background:#FFFFFF; border-radius:18px;
+.bubble { flex:1; min-height:102px; background:#FFFFFF; border-radius:16px;
           padding:10px 12px; position:relative;
           display:flex; flex-direction:column; justify-content:center; }
 .bubble::before { content:''; position:absolute; left:-7px; top:50%; margin-top:-7px;
@@ -264,6 +264,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .bubble.sum .stext { font-size:16px; font-weight:700; color:#2B2723; line-height:22px; }
 .bubble-head { display:flex; align-items:center; gap:8px; }
 .bbadge { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
+.bbadge svg { width:15px; height:15px; display:block; }
           font-size:12px; font-weight:800; flex:none; }
 .bubble-title { flex:1; font-size:16px; font-weight:700; color:#191919; line-height:1.25; }
 .evalpill { background:#F0F0F0; border-radius:6px; padding:3px 8px; font-size:12px;
@@ -292,6 +293,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 
 /* board */
 .boardwrap { flex:none; display:flex; justify-content:center; }
+.boardwrap.grow { flex:1; align-items:center; }
 .boardimg { width:412px; height:412px; display:block; }
 .hint { height:18px; flex:none; padding:0 12px; font-size:12px; color:#F7C631;
         display:flex; align-items:center; white-space:nowrap; overflow:hidden; }
@@ -299,14 +301,19 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* move strip */
 .movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:44px; }
 .ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:30px; flex:none; }
-.ms-list { flex:1; display:flex; align-items:center; gap:4px; overflow:hidden; }
+.ms-list { flex:1; display:flex; align-items:center; justify-content:center; gap:12px; overflow:hidden; }
 .ms-item { display:flex; align-items:center; gap:4px; flex:none; }
 .ms-num { font-size:14px; font-weight:600; color:#969592; }
 .ms-chip { display:flex; align-items:center; gap:3px; border-radius:7px; padding:5px 6px; }
-.ms-chip.sel { background:#4C4847; }
+.ms-chip.sel { background:#45413B; }
 .ms-sym { font-size:14px; font-weight:800; }
 .ms-san { font-size:14px; font-weight:700; color:#F1F1F1; }
-.ms-san.sel { color:#EDF4F8; }
+.ms-san.sel { color:#FFFFFF; }
+.ms-book { width:21px; height:21px; border-radius:50%; background:#D5A47D; color:#FFFFFF;
+           display:grid; place-items:center; flex:none; }
+.ms-book svg { width:12px; height:12px; display:block; }
+.ms-list { -webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);
+           mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent); }
 
 /* tab content area */
 .tabarea { flex:1; overflow:hidden; padding:0 12px; display:flex; flex-direction:column; }
@@ -363,14 +370,13 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
            box-shadow:0 4px 9px rgba(76,122,38,.45); color:#FFFFFF; display:grid; place-items:center;
            font-size:18px; font-weight:700; }
 .nextbtn.dis { opacity:.45; }
-.tabbar { background:transparent; padding:6px 8px;
-          display:flex; gap:4px; }
-.tabitem { flex:1; border-radius:16px; padding:4px 8px; display:flex; flex-direction:column;
-           align-items:center; gap:2px; color:#969592; }
-.tabitem.sel { background:rgba(129,182,76,.28); color:#F1F1F1; }
-.tabitem svg { width:20px; height:20px; display:block; }
-.tabitem .tl { font-size:11px; letter-spacing:.4px; font-weight:500; line-height:14px; }
-.tabitem.sel .tl { font-weight:700; }
+.bbrow { display:flex; gap:6px; align-items:center; }
+.bbtab { flex:.85; height:60px; display:flex; flex-direction:column; align-items:center;
+         justify-content:center; gap:3px; color:#8F8C88; }
+.bbtab.sel { color:#F4F2ED; }
+.bbtab svg { width:27px; height:27px; display:block; }
+.bbtab .tl { font-size:11px; font-weight:600; line-height:14px; }
+.bbnext { flex:1.45; height:60px; }
 
 /* summary screen */
 .sumscroll { flex:1; overflow:hidden; padding:8px 16px 0; display:flex; flex-direction:column; gap:14px; }
@@ -547,6 +553,22 @@ ICON_SEARCH = svg_wrap(
     "0 0 24 24",
     '<circle cx="10.5" cy="10.5" r="6.3" stroke="currentColor" stroke-width="2.1" fill="none"/>'
     '<path d="M15.3 15.3L20.5 20.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>', 24)
+ICON_BULB = svg_wrap(
+    "0 0 24 24",
+    '<path d="M12 2.4a7.1 7.1 0 0 0-4.3 12.7c.7.6 1.2 1.3 1.2 2.2h6.2c0-.9.5-1.6 1.2-2.2A7.1 7.1 0 0 0 12 2.4Z" fill="currentColor"/>'
+    '<rect x="9.4" y="18.2" width="5.2" height="1.8" rx="0.9" fill="currentColor"/>'
+    '<rect x="10.2" y="20.7" width="3.6" height="1.5" rx="0.7" fill="currentColor"/>', 27)
+ICON_SEARCHSTAR = svg_wrap(
+    "0 0 24 24",
+    '<circle cx="10.3" cy="10.3" r="6.4" stroke="currentColor" stroke-width="2.1" fill="none"/>'
+    '<path d="M15.2 15.2L20.6 20.6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>'
+    '<path d="M10.3 6.8l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6L6.6 9.5l2.6-.3Z" fill="currentColor"/>', 24)
+ICON_STAR = svg_wrap(
+    "0 0 24 24",
+    '<path d="M12 2.6l2.9 6.1 6.7.8-4.9 4.6 1.3 6.6L12 17.5l-6 3.2 1.3-6.6L2.4 9.5l6.7-.8Z" fill="currentColor"/>', 26)
+ICON_BOOK = svg_wrap(
+    "0 0 24 24",
+    '<path d="M12 5.4c-1.7-1.6-4.1-2.3-7-2.1v13.6c2.9-.2 5.3.5 7 2.1 1.7-1.6 4.1-2.3 7-2.1V3.3c-2.9-.2-5.3.5-7 2.1Z" fill="currentColor"/>', 15)
 ICON_LISTTAB = svg_wrap(
     "0 0 24 24",
     '<path d="M4 6.2h2.6v2.6H4zM9.5 6.2H20M4 10.7h2.6v2.6H4zM9.5 10.7H20M4 15.2h2.6v2.6H4zM9.5 15.2H20" '
@@ -559,13 +581,13 @@ ICON_INFO = svg_wrap(
 
 
 def header(back_enabled: bool = True, summary: bool = False) -> str:
-    """App header: back chip, centred title, flip + engine chips."""
+    """App header: back arrow, centred title, search + settings icons."""
     cls = "hdr sum" if summary else "hdr"
     dis = "" if back_enabled else " dis"
     return (f'<div class="{cls}">'
             f'<span class="hchip{dis}">{ICON_BACK}</span>'
             f'<span class="htitle">Game Review</span>'
-            f'<span class="hchip">{ICON_FLIP}</span>'
+            f'<span class="hchip">{ICON_SEARCHSTAR}</span>'
             f'<span class="hchip">{ICON_GEAR}</span>'
             f'</div>')
 
@@ -582,8 +604,8 @@ def empty_header() -> str:
 # Board layer composited with PIL from the app's own ejgfv piece PNGs
 # (android/app/src/main/res/drawable-nodpi) on the Green board, from
 # Black's perspective (the app's flipped=true default): last-move
-# highlight on g8->f6, best-move arrow d1->b3, coordinates and the
-# Great (!) classification badge - mirroring Board() in ChessReviewApp.kt.
+# highlight on e2->d4, coordinates and the Book badge - mirroring
+# Board() in ChessReviewApp.kt (position after 1.d4 d5).
 _REPO = BASE.parent.parent
 _PIECE_PNG = _REPO / "android" / "app" / "src" / "main" / "res" / "drawable-nodpi"
 _FONT_CANDIDATES = [
@@ -610,7 +632,7 @@ def _board_uri() -> str:
 
     from PIL import Image, ImageDraw
 
-    fen = "rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R"
+    fen = "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR"
     light, dark = (238, 238, 210), (118, 150, 85)
     S, sq = 824, 103
     img = Image.new("RGB", (S, S), dark)
@@ -624,7 +646,7 @@ def _board_uri() -> str:
         for c in range(8):
             file, rank = 7 - c, r
             base = light if (file + rank) % 2 == 1 else dark
-            if "abcdefgh"[file] + str(rank + 1) in ("g8", "f6"):
+            if "abcdefgh"[file] + str(rank + 1) in ("e2", "d4"):
                 base = blend(base, (201, 168, 106), 140 / 255)
             d.rectangle([c * sq, r * sq, (c + 1) * sq - 1, (r + 1) * sq - 1], fill=base)
 
@@ -649,20 +671,6 @@ def _board_uri() -> str:
     def center(file, rank):
         return ((7 - file + 0.5) * sq, (rank + 0.5) * sq)
 
-    # best-move arrow d1 -> b3 (BestMoveGreen #43A047): shaft + triangle head
-    frm, to = center(3, 0), center(1, 2)
-    dx, dy = to[0] - frm[0], to[1] - frm[1]
-    ln = math.hypot(dx, dy)
-    ux, uy = dx / ln, dy / ln
-    px, py = -uy, ux
-    head_len, head_wid = sq * 0.44, sq * 0.36
-    base = (to[0] - ux * head_len, to[1] - uy * head_len)
-    d.line([frm, base], fill=(67, 160, 71), width=int(sq * 0.15))
-    tip = (to[0] - ux * sq * 0.02, to[1] - uy * sq * 0.02)
-    d.polygon([tip,
-               (base[0] + px * head_wid / 2, base[1] + py * head_wid / 2),
-               (base[0] - px * head_wid / 2, base[1] - py * head_wid / 2)],
-              fill=(67, 160, 71))
 
     # coordinates (0.18 * square, opposite colour, bold)
     font = _pil_font(int(sq * 0.18))
@@ -676,13 +684,16 @@ def _board_uri() -> str:
         tw = d.textlength(txt, font=font)
         d.text(((c + 1) * sq - 6 - tw, S - 4 - int(sq * 0.18)), txt, font=font, fill=col)
 
-    # Mistake (?) badge on f6: top-end, -6dp y offset, 0.46 * square
-    bc, br, bd = 2, 5, int(sq * 0.46)
-    bx, by = (bc + 1) * sq - bd, br * sq - 12
-    d.ellipse([bx, by, bx + bd, by + bd], fill=(255, 164, 89), outline=(255, 255, 255), width=3)
-    f2 = _pil_font(int(sq * 0.24))
-    tw = d.textlength("?", font=f2)
-    d.text((bx + (bd - tw) / 2, by + bd / 2 - sq * 0.13), "?", font=f2, fill=(255, 255, 255))
+    # Book badge on d4: tan disc + white open-book glyph, corner offset
+    bc, br, bd = 4, 3, int(sq * 0.46)
+    bx, by = (bc + 1) * sq - bd + int(sq * 0.10), br * sq - int(sq * 0.10)
+    d.ellipse([bx, by, bx + bd, by + bd], fill=(213, 164, 125), outline=(255, 255, 255), width=3)
+    cx, cy = bx + bd / 2, by + bd / 2
+    bw, bh = bd * 0.56, bd * 0.42
+    d.polygon([(cx, cy - bh * 0.34), (cx - bw / 2, cy - bh * 0.50),
+               (cx - bw / 2, cy + bh * 0.34), (cx, cy + bh * 0.50)], fill=(255, 255, 255))
+    d.polygon([(cx, cy - bh * 0.34), (cx + bw / 2, cy - bh * 0.50),
+               (cx + bw / 2, cy + bh * 0.34), (cx, cy + bh * 0.50)], fill=(255, 255, 255))
 
     buf = io.BytesIO()
     img.save(buf, "PNG")
@@ -725,14 +736,14 @@ SUMMARY_TEXT = ("Brilliant 3 • Great 6 • Best 6 • Excellent 5 • Good 2 �
 
 
 def coach_html() -> str:
-    badge = '<span class="bbadge" style="background:#FFA459">?</span>'
+    badge = f'<span class="bbadge" style="background:#D5A47D">{ICON_BOOK}</span>'
     return (
         '<div class="coachwrap" style="margin-top:8px"><div class="coachrow">'
         f'<div class="coachava">{COACH_AVATAR}</div>'
         '<div class="bubble"><div class="bubble-head">'
-        f'{badge}<span class="bubble-title">Nf6 is a mistake</span>'
-        '<span class="evalpill">+2.53</span></div>'
-        '<div class="bubble-body">Best was Qf6. (121 cp lost)</div>'
+        f'{badge}<span class="bubble-title">d4 is a book move</span>'
+        '<span class="evalpill">+0.21</span></div>'
+        '<div class="bubble-body">This is the second-most successful starting move.</div>'
         '</div></div></div>')
 
 
@@ -741,12 +752,11 @@ def slot_html(scanning: bool) -> str:
         return (
             '<div class="slot" style="margin-top:8px"><div class="strip">'
             '<div class="strip-row">'
-            '<span class="strip-label">Move 12/33 • White to move • Scanning 12/34</span>'
+            '<span class="strip-label">Move 1/33 • White to move • Scanning 1/34</span>'
             '<span class="stopbtn">Stop</span></div>'
             '<div class="strip-bar"><i style="width:35%"></i></div>'
             '</div></div>')
-    return ('<div class="slot" style="margin-top:8px">'
-            '<span class="slotline"></span></div>')
+    return "" 
 
 
 def chips_html() -> str:
@@ -756,33 +766,31 @@ def chips_html() -> str:
             '</div>')
 
 
-def board_html() -> str:
-    return (f'<div class="boardwrap" style="margin-top:8px">'
+def board_html(grow: bool = False) -> str:
+    cls = "boardwrap grow" if grow else "boardwrap"
+    return (f'<div class="{cls}" style="margin-top:8px">'
             f'<img class="boardimg" src="{BOARD_URI}" alt=""></div>')
 
 
 def movestrip_html() -> str:
     items = [
-        ("6.", "Bc4", "Good", False),
-        ("", "Nf6", "Mistake", True),
-        ("7.", "Qb3", "Great", False),
-        ("", "Qe7", "Excellent", False),
-        ("8.", "Nc3", "Excellent", False),
+        ("1.", "d4", False, True),
+        ("", "d5", False, False),
+        ("2.", "c4", True, False),
     ]
     out = []
-    for num, san, label, sel in items:
+    for num, san, book, sel in items:
         num_html = f'<span class="ms-num">{num}</span>' if num else ""
+        book_html = f'<span class="ms-book">{ICON_BOOK}</span>' if book else ""
         cls = "ms-chip sel" if sel else "ms-chip"
         san_cls = "ms-san sel" if sel else "ms-san"
         out.append(
-            f'<span class="ms-item">{num_html}<span class="{cls}">'
-            f'<span class="ms-sym" style="color:{LABEL_COLORS[label]}">{LABEL_SYMBOLS[label]}</span>'
+            f'<span class="ms-item">{num_html}{book_html}<span class="{cls}">'
             f'<span class="{san_cls}">{san}</span></span></span>')
     return ('<div class="movestrip" style="margin-top:8px">'
             '<span class="ms-arrow">‹</span>'
             f'<div class="ms-list">{"".join(out)}</div>'
             '<span class="ms-arrow">›</span></div>')
-
 
 def move_cell(san: str, label: str) -> str:
     color = LABEL_COLORS[label]
@@ -854,21 +862,20 @@ def game_tab_html() -> str:
 
 
 def bottom_chrome_html(tab: str) -> str:
+    sel = {"moves": "explain", "engine": "best", "game": "skills"}.get(tab, "explain")
+
     def item(key, icon, label):
-        cls = "tabitem sel" if tab == key else "tabitem"
+        cls = "bbtab sel" if sel == key else "bbtab"
         return f'<span class="{cls}">{icon}<span class="tl">{label}</span></span>'
 
     return (
         '<div class="bottomchrome" style="margin-top:8px">'
-        '<div class="actrow">'
-        f'<span class="bestbtn">{ICON_SEARCH}Best move</span>'
-        '<span class="nextbtn">Next</span></div>'
-        '<div class="tabbar">'
-        f'{item("moves", ICON_LISTTAB, "Moves")}'
-        f'{item("engine", ICON_GEAR, "Engine")}'
-        f'{item("game", ICON_INFO, "Game")}'
-        '</div></div>')
-
+        '<div class="bbrow">'
+        f'{item("explain", ICON_BULB, "Explain")}'
+        f'{item("best", ICON_SEARCHSTAR, "Best")}'
+        f'{item("skills", ICON_STAR, "Skills")}'
+        '<span class="nextbtn bbnext">Next</span></div>'
+        '</div>')
 
 def review_screen(tab="moves", scanning=False, chips=False, dialog="", engine_top=False) -> str:
     parts = [statusbar(), header(back_enabled=not scanning)]
@@ -876,16 +883,16 @@ def review_screen(tab="moves", scanning=False, chips=False, dialog="", engine_to
         parts.append(chips_html())
     parts.append(coach_html())
     parts.append(slot_html(scanning))
-    parts.append(board_html())
-    parts.append('<div class="hint" style="margin-top:8px"></div>')
+    parts.append(board_html(grow=(tab == "moves")))
     parts.append(movestrip_html())
     if tab == "moves":
-        content = movelist_html()
+        pass  # reference layout: coach + board + strip + bottom bar, no panel
     elif tab == "engine":
         content = (engine_tab_top_html() + engine_tab_html()) if engine_top else engine_tab_html()
+        parts.append(f'<div class="tabarea" style="margin-top:8px">{content}</div>')
     else:
         content = game_tab_html()
-    parts.append(f'<div class="tabarea" style="margin-top:8px">{content}</div>')
+        parts.append(f'<div class="tabarea" style="margin-top:8px">{content}</div>')
     parts.append(bottom_chrome_html(tab))
     if dialog:
         parts.append('<div class="scrim"></div>' + dialog)
