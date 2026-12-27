@@ -254,20 +254,20 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* coach bubble */
 .coachwrap { padding:0 9px; flex:none; }
 .coachrow { display:flex; align-items:flex-end; }
-.coachava { width:31px; height:92px; flex:none; position:relative; }
-.coachava svg { position:absolute; left:-10px; bottom:-13px; width:56px; height:98px; display:block; }
+.coachava { width:80px; height:92px; flex:none; position:relative; }
+.coachava img { position:absolute; left:-4px; top:4px; width:95px; height:89px; display:block; }
 .coachava.sum { width:90px; height:99px; }
-.coachava.sum svg { position:static; width:90px; height:99px; }
-.bubble { flex:1; min-height:92px; background:#FFFFFF; border-radius:16px;
-          padding:12px 14px; position:relative;
+.coachava.sum img { position:static; width:90px; height:99px; object-fit:cover; }
+.bubble { flex:1; min-height:92px; background:#FFFFFF; border-radius:19px;
+          padding:12px 17px; position:relative;
           display:flex; flex-direction:column; justify-content:center; }
-.bubble::before { content:''; position:absolute; left:-7px; top:50%; margin-top:-7px;
-          width:15px; height:15px; background:#FFFFFF; transform:rotate(45deg); }
+.bubble::before { content:''; position:absolute; left:-9px; top:65%; margin-top:-9px;
+          width:19px; height:19px; background:#FFFFFF; border-bottom-left-radius:7px; transform:rotate(25deg); }
 .bubble.sum { padding:14px 16px; justify-content:flex-start; }
 .bubble.sum .stext { font-size:16px; font-weight:700; color:#2B2723; line-height:22px; }
-.bubble-head { display:flex; align-items:center; gap:10px; }
-.bbadge { width:25px; height:25px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
-.bbadge svg { width:15px; height:15px; display:block; }
+.bubble-head { display:flex; align-items:center; gap:20px; }
+.bbadge { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
+.bbadge svg { width:22px; height:22px; display:block; }
           font-size:12px; font-weight:800; flex:none; }
 .bubble-title { flex:1; font-size:16px; font-weight:700; color:#191919; line-height:1.25; }
 .evalpill { background:#F0F0F0; border-radius:6px; padding:3px 8px; font-size:12px;
@@ -312,15 +312,15 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .ms-num { font-size:16px; font-weight:600; color:#E8E6E1; }
 .ms-chip { display:flex; align-items:center; gap:3px; border-radius:5px; padding:3px 7px; position:relative; }
 .ms-chip.sel { background:#45413B; }
-.ms-chip.sel::after { content:''; position:absolute; left:4px; right:4px; bottom:-1px; height:3px; border-radius:2px; background:#C9C4BC; }
+.ms-chip.sel::after { content:''; position:absolute; left:7px; right:7px; bottom:2px; height:3px; border-radius:2px; background:#C9C4BC; }
 .ms-sym { font-size:14px; font-weight:800; }
 .ms-san { font-size:16px; font-weight:800; color:#F1F1F1; }
 .ms-san.sel { color:#FFFFFF; }
 .ms-book { width:26px; height:26px; border-radius:50%; background:#D5A47D; color:#FFFFFF;
            display:grid; place-items:center; flex:none; }
-.ms-book svg { width:16px; height:16px; display:block; }
-.ms-list { -webkit-mask-image:linear-gradient(90deg,transparent,#000 20px,#000 72%,rgba(0,0,0,.22));
-           mask-image:linear-gradient(90deg,transparent,#000 20px,#000 72%,rgba(0,0,0,.22)); }
+.ms-book svg { width:22px; height:22px; display:block; }
+.ms-list { -webkit-mask-image:linear-gradient(90deg,transparent,#000 20px,#000 95%,transparent 100%);
+           mask-image:linear-gradient(90deg,transparent,#000 20px,#000 95%,transparent 100%); }
 
 /* tab content area */
 .tabarea { flex:1; overflow:hidden; padding:0 12px; display:flex; flex-direction:column; }
@@ -373,16 +373,16 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
            color:#F1F1F1; display:flex; align-items:center; justify-content:center; gap:7px;
            font-size:14px; font-weight:600; }
 .bestbtn svg { width:19px; height:19px; }
-.nextbtn { flex:1.45; height:48px; border-radius:15px; background:linear-gradient(180deg,#85B950,#5E9947);
+.nextbtn { flex:1.45; height:48px; border-radius:9px; background:linear-gradient(180deg,#85B950,#5E9947);
            box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; display:grid; place-items:center;
-           font-size:18px; font-weight:700; }
+           font-size:19px; font-weight:800; }
 .nextbtn.dis { opacity:.45; }
 .bbrow { display:flex; gap:6px; align-items:center; }
 .bbtab { flex:.72; height:57px; display:flex; flex-direction:column; align-items:center;
          justify-content:center; gap:4px; color:#8F8C88; }
 .bbtab.sel { color:#969592; }
-.bbtab svg { width:34px; height:34px; display:block; }
-.bbtab .tl { font-size:12px; font-weight:600; line-height:15px; }
+.bbtab svg { width:30px; height:30px; display:block; }
+.bbtab .tl { font-size:11px; font-weight:700; line-height:15px; }
 .bbnext { flex:1.63; height:57px; }
 
 /* summary screen */
@@ -563,8 +563,7 @@ ICON_SEARCH = svg_wrap(
 ICON_BULB = svg_wrap(
     "0 0 24 24",
     '<path d="M12 2.4a7.1 7.1 0 0 0-4.3 12.7c.7.6 1.2 1.3 1.2 2.2h6.2c0-.9.5-1.6 1.2-2.2A7.1 7.1 0 0 0 12 2.4Z" fill="currentColor"/>'
-    '<rect x="9.4" y="18.2" width="5.2" height="1.8" rx="0.9" fill="currentColor"/>'
-    '<rect x="10.2" y="20.7" width="3.6" height="1.5" rx="0.7" fill="currentColor"/>', 27)
+    '<rect x="9.7" y="18.3" width="4.6" height="1.7" rx="0.85" fill="currentColor"/>', 27)
 ICON_SEARCHSTAR = svg_wrap(
     "0 0 24 24",
     '<circle cx="10.3" cy="10.3" r="6.4" stroke="currentColor" stroke-width="2.5" fill="none"/>'
@@ -576,7 +575,7 @@ ICON_STAR = svg_wrap(
 ICON_BOOK = svg_wrap(
     "0 0 24 24",
     '<path d="M12 5.4c-1.7-1.6-4.1-2.3-7-2.1v13.6c2.9-.2 5.3.5 7 2.1 1.7-1.6 4.1-2.3 7-2.1V3.3c-2.9-.2-5.3.5-7 2.1Z" fill="currentColor"/>'
-    '<path d="M12 5.6v13.2M7.2 7.1c1.2-.2 2.4 0 3.4.7M7.2 10c1.2-.2 2.4 0 3.4.7M16.8 7.1c-1.2-.2-2.4 0-3.4.7M16.8 10c-1.2-.2-2.4 0-3.4.7" stroke="#C49A6B" stroke-width="1" fill="none" stroke-linecap="round"/>', 15)
+    '<path d="M12 5.6v13.2" stroke="#D9B48C" stroke-width="1.4"/>', 15)
 ICON_LISTTAB = svg_wrap(
     "0 0 24 24",
     '<path d="M4 6.2h2.6v2.6H4zM9.5 6.2H20M4 10.7h2.6v2.6H4zM9.5 10.7H20M4 15.2h2.6v2.6H4zM9.5 15.2H20" '
@@ -748,7 +747,7 @@ def coach_html() -> str:
     badge = f'<span class="bbadge" style="background:#D5A47D">{ICON_BOOK}</span>'
     return (
         '<div class="coachwrap" style="margin-top:96px"><div class="coachrow">'
-        f'<div class="coachava">{COACH_AVATAR}</div>'
+        f'<div class="coachava"><img src="coach.png" alt=""></div>'
         '<div class="bubble"><div class="bubble-head">'
         f'{badge}<span class="bubble-title">d4 is a book move</span>'
         '<span class="evalpill">+0.21</span></div>'
@@ -1066,7 +1065,7 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
     return (
         # coach row (summary variant: 90x99 avatar, plain bold sentence)
         '<div class="coachrow">'
-        f'<div class="coachava sum">{COACH_AVATAR}</div>'
+        f'<div class="coachava sum"><img src="coach.png" alt=""></div>'
         '<div class="bubble sum"><span class="stext">There are a few tough moments '
         'to review in this game. Let&#8217;s take a look!</span></div></div>'
         # eval card
