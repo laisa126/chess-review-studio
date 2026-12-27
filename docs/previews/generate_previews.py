@@ -46,6 +46,7 @@ def piece_inner(name: str) -> str:
         inner = inner.replace('fill="#000"', 'fill="#4d4d4d"')
         inner = inner.replace('fill="#1f1a17"', 'fill="#4d4d4d"')
         inner = inner.replace('stroke="#ececec"', 'stroke="#333333"')
+        inner = inner.replace('stroke-width="1.5"', 'stroke-width="2.4"')
         inner = inner.replace('fill="#ececec"', 'fill="#333333"')
         inner = _re.sub(r'<path(?![^>]*\bfill=)', '<path fill="#4d4d4d"', inner)
     return f'<svg viewBox="{vb}">{inner}</svg>' 
@@ -242,7 +243,7 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
 .sq.last { box-shadow:inset 0 0 0 200px rgba(242,201,92,.46); }
 .coord { position:absolute; font-size:13px; font-weight:700; line-height:1; z-index:2; }
 .coord.rank { top:4px; left:5px; } .coord.file { bottom:4px; right:5px; }
-.piece { width:88%; height:88%; display:flex; }
+.piece { width:94%; height:94%; display:flex; }
 .piece svg { width:100%; height:100%; filter:drop-shadow(0 2px 1px rgba(0,0,0,.20)); }
 .badge { position:absolute; top:-10px; right:-10px; width:31px; height:31px; border-radius:50%;
          background:#D9B48C; border:2px solid rgba(255,255,255,.9); display:grid;
