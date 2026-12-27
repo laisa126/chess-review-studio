@@ -3,6 +3,7 @@ package studio.chessreview.app.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,6 +71,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
@@ -93,6 +101,8 @@ import studio.chessreview.app.chess.fileOf
 import studio.chessreview.app.chess.rankOf
 import studio.chessreview.app.chess.squareAt
 import studio.chessreview.app.chess.squareName
+import studio.chessreview.app.R
+import studio.chessreview.app.chess.OpeningBook
 import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -286,29 +296,17 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         onStop = { viewModel.stopAnalysis() }
                     )
 
-                    // Pinned board: the eval bar stretches to exactly the board height.
-                    Row(
-                        modifier = Modifier.height(boardSize),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        EvalBar(
-                            evalWhiteCp = analysis?.evalWhiteCp,
-                            mateWhite = analysis?.mateWhite,
-                            modifier = Modifier.width(16.dp).fillMaxHeight()
-                        )
-                        Board(
-                            position = position,
-                            flipped = state.flipped,
-                            selectedSquare = state.selectedSquare,
-                            lastMove = lastMove,
-                            bestMove = bestMove,
-                            badgeSymbol = badgeSymbol,
-                            badgeColor = badgeColor,
-                            onSquare = { viewModel.selectSquare(it) },
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                        )
-                    }
-
+                    Board(
+                        position = position,
+                        flipped = state.flipped,
+                        selectedSquare = state.selectedSquare,
+                        lastMove = lastMove,
+                        bestMove = bestMove,
+                        badgeSymbol = badgeSymbol,
+                        badgeColor = badgeColor,
+                        onSquare = { viewModel.selectSquare(it) },
+                        modifier = Modifier.fillMaxWidth().height(boardSize)
+                    )
                     if (state.selectedSquare >= 0) {
                         Text(
                             text = "Selected ${squareName(state.selectedSquare)} — tap a highlighted square to move.",
@@ -534,14 +532,6 @@ private fun BottomActionBar(
     ) {
         BottomBarButton(
             modifier = Modifier.weight(0.85f),
-            label = "Moves",
-            selected = selected == AnalysisTab.MOVES,
-            onClick = { onSelectTab(AnalysisTab.MOVES) }
-        ) {
-            Icon(Icons.Filled.List, contentDescription = "Moves")
-        }
-        BottomBarButton(
-            modifier = Modifier.weight(0.85f),
             label = "Explain",
             selected = selected == AnalysisTab.ENGINE,
             onClick = { onSelectTab(AnalysisTab.ENGINE) }
@@ -746,15 +736,14 @@ private fun GameTabContent(
 }
 
 private fun classificationSymbol(label: String?): String? = when (label) {
-    "Best" -> "!"
-    "Excellent" -> "✓"
-    "Good" -> "✓"
-    "Inaccuracy" -> "?!"
+    "Brilliant" -> "!!"
+    "Great" -> "!"
+    "Book" -> "📖"
     "Mistake" -> "?"
+    "Miss" -> "✕"
     "Blunder" -> "??"
     else -> null
 }
-
 private fun evalChipText(analysis: PositionAnalysis?): String = when {
     analysis == null -> "—"
     analysis.mateWhite != null && analysis.mateWhite != 0 ->
@@ -766,17 +755,21 @@ private fun evalChipText(analysis: PositionAnalysis?): String = when {
 private fun coachHeadline(game: LoadedGame, state: ChessUiState, ply: Int): String {
     if (ply <= 0) return "Starting position"
     val san = game.sans.getOrNull(ply - 1) ?: return "Move $ply"
-    return when (state.moveLabels[ply - 1]?.label) {
-        "Best" -> "$san is the best move"
-        "Excellent" -> "$san is an excellent move"
-        "Good" -> "$san is a good move"
-        "Inaccuracy" -> "$san is an inaccuracy"
+    val label = state.moveLabels[ply - 1]
+    return when (label?.label) {
+        "Brilliant" -> "$san is brilliant!!"
+        "Great" -> if (label.cpLoss <= 10) "$san is the best move" else "$san is a great move"
+        "Book" -> if (OpeningBook.isLastBookMove(game.sans.take(ply))) {
+            "$san is the last book move"
+        } else {
+            "$san is a book move"
+        }
         "Mistake" -> "$san is a mistake"
+        "Miss" -> "$san misses the tactic"
         "Blunder" -> "$san is a blunder"
         else -> "$san played"
     }
 }
-
 private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String {
     if (ply <= 0) {
         val startAnalysis = state.analyses[0]
@@ -792,24 +785,115 @@ private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String {
     val bestSan = before?.bestSan
     val san = game.sans.getOrNull(ply - 1).orEmpty()
     return when (label?.label) {
-        "Best" -> {
+        "Book" -> OpeningBook.commentary(game.sans.take(ply)) ?: "A well-known opening move."
+        "Brilliant", "Great" -> {
             val line = before?.pvSan?.take(4)?.joinToString(" ")
-            if (!line.isNullOrBlank()) "Stockfish's top choice. Line: $line" else "Stockfish ranks $san as its top choice."
+            if (!line.isNullOrBlank()) {
+                if (label.label == "Brilliant") "Stockfish loves it. Line: $line"
+                else "Stockfish's top choice. Line: $line"
+            } else {
+                "Stockfish ranks $san as its top choice."
+            }
         }
-        "Excellent", "Good" -> if (!bestSan.isNullOrBlank() && bestSan != san) {
-            "Only ${label.cpLoss} cp lost. Best was $bestSan."
-        } else {
-            "Only ${label.cpLoss} cp lost — the position stays under control."
-        }
-        "Inaccuracy", "Mistake", "Blunder" -> {
+        "Mistake", "Miss", "Blunder" -> {
             val bestText = if (!bestSan.isNullOrBlank()) "Best was $bestSan. " else ""
-            "${bestText}(${label.cpLoss} cp lost)"
+            if (label.label == "Miss") {
+                "${bestText}(${label.cpLoss} cp lost) — the tactic is missed."
+            } else {
+                "${bestText}(${label.cpLoss} cp lost)"
+            }
         }
         else -> if (!bestSan.isNullOrBlank()) {
             "Best was $bestSan. Open Explain to scan the full game."
         } else {
             "Not analysed yet. Open Explain and tap Analyze game."
         }
+    }
+}
+
+@Composable
+private fun CoachAvatar(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val sx = size.width / 120f
+        val sy = size.height / 132f
+        val sweater = Path().apply {
+            moveTo(2f * sx, 132f * sy)
+            cubicTo(6f * sx, 102f * sy, 26f * sx, 90f * sy, 60f * sx, 90f * sy)
+            cubicTo(94f * sx, 90f * sy, 114f * sx, 102f * sy, 118f * sx, 132f * sy)
+            close()
+        }
+        drawPath(sweater, Color(0xFF42569F))
+        drawRoundRect(
+            color = Color(0xFF7C4A28),
+            topLeft = Offset(50f * sx, 72f * sy),
+            size = Size(20f * sx, 26f * sy),
+            cornerRadius = CornerRadius(7f * sx, 7f * sy)
+        )
+        val collar = Path().apply {
+            moveTo(44f * sx, 88f * sy)
+            lineTo(60f * sx, 118f * sy)
+            lineTo(76f * sx, 88f * sy)
+            lineTo(68f * sx, 84f * sy)
+            lineTo(60f * sx, 100f * sy)
+            lineTo(52f * sx, 84f * sy)
+            close()
+        }
+        drawPath(collar, Color(0xFFF5F5F5))
+        drawCircle(Color(0xFF8A5830), radius = 7.5f * sx, center = Offset(29f * sx, 56f * sy))
+        drawCircle(Color(0xFF8A5830), radius = 7.5f * sx, center = Offset(91f * sx, 56f * sy))
+        drawOval(
+            color = Color(0xFF935F36),
+            topLeft = Offset(29f * sx, 14f * sy),
+            size = Size(62f * sx, 72f * sy)
+        )
+        val hair = Path().apply {
+            moveTo(29f * sx, 52f * sy)
+            cubicTo(26f * sx, 18f * sy, 42f * sx, 8f * sy, 60f * sx, 8f * sy)
+            cubicTo(78f * sx, 8f * sy, 94f * sx, 18f * sy, 91f * sx, 52f * sy)
+            cubicTo(90f * sx, 39f * sy, 86f * sx, 29f * sy, 76f * sx, 24f * sy)
+            cubicTo(65f * sx, 20f * sy, 50f * sx, 22f * sy, 42f * sx, 30f * sy)
+            cubicTo(34f * sx, 38f * sy, 30f * sx, 45f * sx, 29f * sx, 52f * sy)
+            close()
+        }
+        drawPath(hair, Color(0xFF1F150F))
+        val hairStrand = Path().apply {
+            moveTo(44f * sx, 26f * sy)
+            quadraticBezierTo(50f * sx, 30f * sy, 56f * sx, 29f * sy)
+            moveTo(60f * sx, 21f * sy)
+            quadraticBezierTo(67f * sx, 23f * sy, 71f * sx, 28f * sy)
+        }
+        drawPath(hairStrand, Color(0xFF3A2A1E), style = Stroke(width = 2f * sx, cap = StrokeCap.Round))
+        drawOval(Color.White, topLeft = Offset(43.4f * sx, 52.8f * sy), size = Size(9.2f * sx, 6.4f * sy))
+        drawOval(Color.White, topLeft = Offset(67.4f * sx, 52.8f * sy), size = Size(9.2f * sx, 6.4f * sy))
+        drawCircle(Color(0xFF20130C), radius = 2.3f * sx, center = Offset(48.5f * sx, 56f * sy))
+        drawCircle(Color(0xFF20130C), radius = 2.3f * sx, center = Offset(72.5f * sx, 56f * sy))
+        val brows = Path().apply {
+            moveTo(40f * sx, 48f * sy)
+            quadraticBezierTo(48f * sx, 43f * sy, 56f * sx, 47f * sy)
+            moveTo(64f * sx, 47f * sy)
+            quadraticBezierTo(72f * sx, 43f * sy, 80f * sx, 48f * sy)
+        }
+        drawPath(brows, Color(0xFF20130C), style = Stroke(width = 3.2f * sx, cap = StrokeCap.Round))
+        val nose = Path().apply {
+            moveTo(60f * sx, 56f * sy)
+            lineTo(56.5f * sx, 68f * sy)
+            quadraticBezierTo(60f * sx, 71.5f * sy, 64.5f * sx, 68f * sy)
+        }
+        drawPath(nose, Color(0xFF6E4525), style = Stroke(width = 2.2f * sx, cap = StrokeCap.Round))
+        drawOval(Color(0xFFE89A7A).copy(alpha = 0.28f), topLeft = Offset(35f * sx, 61.5f * sy), size = Size(12f * sx, 7f * sy))
+        drawOval(Color(0xFFE89A7A).copy(alpha = 0.28f), topLeft = Offset(73f * sx, 61.5f * sy), size = Size(12f * sx, 7f * sy))
+        val smile = Path().apply {
+            moveTo(45f * sx, 70f * sy)
+            quadraticBezierTo(60f * sx, 86f * sy, 75f * sx, 70f * sy)
+            quadraticBezierTo(60f * sx, 77f * sy, 45f * sx, 70f * sy)
+            close()
+        }
+        drawPath(smile, Color.White)
+        val smileLine = Path().apply {
+            moveTo(45f * sx, 70f * sy)
+            quadraticBezierTo(60f * sx, 86f * sy, 75f * sx, 70f * sy)
+        }
+        drawPath(smileLine, Color(0xFF5A3820), style = Stroke(width = 1.8f * sx, cap = StrokeCap.Round))
     }
 }
 
@@ -823,84 +907,85 @@ private fun CoachBubble(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("♞", color = Color.White, fontSize = 24.sp)
-        }
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = Color(0xFFFFFFFF),
-            modifier = Modifier.weight(1f)
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+        CoachAvatar(modifier = Modifier.width(84.dp).height(92.dp))
+        Box(modifier = Modifier.weight(1f)) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFFFFFFF),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (badgeSymbol != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (badgeSymbol != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(badgeColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = badgeSymbol,
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Text(
+                            text = headline,
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFF191919),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Box(
                             modifier = Modifier
-                                .size(26.dp)
-                                .clip(CircleShape)
-                                .background(badgeColor),
-                            contentAlignment = Alignment.Center
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFF0F0F0))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = badgeSymbol,
-                                color = Color.White,
+                                text = evalText,
+                                color = Color(0xFF191919),
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
                         }
                     }
                     Text(
-                        text = headline,
-                        modifier = Modifier.weight(1f),
-                        color = Color(0xFF191919),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
+                        text = body,
+                        color = Color(0xFF3A3A3A),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFFF0F0F0))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = evalText,
-                            color = Color(0xFF191919),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
                 }
-                Text(
-                    text = body,
-                    color = Color(0xFF3A3A3A),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = (-6).dp)
+                    .size(15.dp)
+                    .rotate(45f)
+                    .background(Color(0xFFFFFFFF))
+            )
         }
     }
 }
-
 @Composable
 private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> Unit) {
     val listState = rememberLazyListState()
@@ -1009,8 +1094,8 @@ private fun accuracyForColor(game: LoadedGame, state: ChessUiState, isWhite: Boo
 
 private fun coachSummarySentence(state: ChessUiState): String {
     val labels = state.moveLabels.values
-    val good = labels.count { it.label == "Best" || it.label == "Excellent" || it.label == "Good" }
-    val bad = labels.count { it.label == "Mistake" || it.label == "Blunder" }
+    val good = labels.count { it.label == "Brilliant" || it.label == "Great" || it.label == "Book" }
+    val bad = labels.count { it.label == "Mistake" || it.label == "Miss" || it.label == "Blunder" }
     return when {
         labels.isEmpty() -> "Press Start Review, or run Analyze game in Explain to see your results."
         bad >= 2 -> "There are a few tough moments to review in this game. Let's take a look!"
@@ -1212,11 +1297,11 @@ private fun SummaryScreen(
     val blackName = game.headers["Black"]?.takeIf { it.isNotBlank() } ?: "Black"
     val counts = classificationCounts(game, state)
     val classRows = listOf(
-        Triple("Great", "!", "Best"),
-        Triple("Excellent", "✓", "Excellent"),
-        Triple("Good", "✓", "Good"),
-        Triple("Inaccuracy", "?!", "Inaccuracy"),
+        Triple("Brilliant", "!!", "Brilliant"),
+        Triple("Great", "!", "Great"),
+        Triple("Book", "📖", "Book"),
         Triple("Mistake", "?", "Mistake"),
+        Triple("Miss", "✕", "Miss"),
         Triple("Blunder", "??", "Blunder")
     )
     val worstMoves = state.moveLabels.entries.sortedByDescending { it.value.cpLoss }.take(3)
@@ -1259,18 +1344,10 @@ private fun SummaryScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Top
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("♞", color = Color.White, fontSize = 24.sp)
-                }
+                CoachAvatar(modifier = Modifier.width(84.dp).height(92.dp))
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = Color(0xFFFFFFFF),
@@ -1550,13 +1627,10 @@ private fun Board(
 
     BoxWithConstraints(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .border(2.dp, Color(0xFF263238), RoundedCornerShape(10.dp))
             .background(BoardDark)
     ) {
         val squareDp = maxWidth / 8
         val density = LocalDensity.current
-        val pieceFontSize = with(density) { (squareDp.toPx() * 0.60f).toSp() }
         val coordinateFontSize = with(density) { (squareDp.toPx() * 0.18f).toSp() }
 
         Column(Modifier.fillMaxSize()) {
@@ -1634,20 +1708,13 @@ private fun Board(
                                 }
                             }
                             if (piece != null) {
-                                Text(
-                                    text = pieceGlyph(piece),
-                                    modifier = Modifier.align(Alignment.Center),
-                                    fontSize = pieceFontSize,
-                                    lineHeight = pieceFontSize,
-                                    color = if (piece.color == ChessColor.WHITE) Color(0xFFFFF8E1) else Color(0xFF111111),
-                                    fontWeight = FontWeight.Bold,
-                                    style = TextStyle(
-                                        shadow = Shadow(
-                                            color = if (piece.color == ChessColor.WHITE) Color.Black else Color.White,
-                                            offset = Offset(1.5f, 1.5f),
-                                            blurRadius = 2.5f
-                                        )
-                                    )
+                                Image(
+                                    painter = painterResource(pieceDrawableRes(piece)),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .padding(squareDp * 0.045f)
+                                        .fillMaxSize()
                                 )
                             }
                             if (badgeSymbol != null && lastMove != null && square == lastMove.to) {
@@ -1899,16 +1966,15 @@ private fun MovePlyCell(
 private fun labelColor(label: String?, selected: Boolean): Color {
     if (selected) return MaterialTheme.colorScheme.primary
     return when (label) {
-        "Best" -> Color(0xFF43A047)
-        "Excellent" -> Color(0xFF26A69A)
-        "Good" -> Color(0xFF5C6BC0)
-        "Inaccuracy" -> Color(0xFFC0A062)
-        "Mistake" -> Color(0xFFEF6C00)
-        "Blunder" -> Color(0xFFE53935)
+        "Brilliant" -> Color(0xFF25B7A5)
+        "Great" -> Color(0xFF84A9D6)
+        "Book" -> Color(0xFFD3A97E)
+        "Mistake" -> Color(0xFFEE9B4B)
+        "Miss" -> Color(0xFFEE6F63)
+        "Blunder" -> Color(0xFFF23E33)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
 }
-
 private fun shortLabel(label: String): String = when (label) {
     "Excellent" -> "Excellent"
     "Inaccuracy" -> "Inaccuracy"
@@ -1934,11 +2000,11 @@ private fun rowForSquare(square: Int, flipped: Boolean): Int =
 private fun colForSquare(square: Int, flipped: Boolean): Int =
     if (flipped) 7 - fileOf(square) else fileOf(square)
 
-private fun pieceGlyph(piece: Piece): String = when (piece.type) {
-    PieceType.KING -> "♚"
-    PieceType.QUEEN -> "♛"
-    PieceType.ROOK -> "♜"
-    PieceType.BISHOP -> "♝"
-    PieceType.KNIGHT -> "♞"
-    PieceType.PAWN -> "♟"
+private fun pieceDrawableRes(piece: Piece): Int = when (piece.type) {
+    PieceType.KING -> if (piece.color == ChessColor.WHITE) R.drawable.piece_wk else R.drawable.piece_bk
+    PieceType.QUEEN -> if (piece.color == ChessColor.WHITE) R.drawable.piece_wq else R.drawable.piece_bq
+    PieceType.ROOK -> if (piece.color == ChessColor.WHITE) R.drawable.piece_wr else R.drawable.piece_br
+    PieceType.BISHOP -> if (piece.color == ChessColor.WHITE) R.drawable.piece_wb else R.drawable.piece_bb
+    PieceType.KNIGHT -> if (piece.color == ChessColor.WHITE) R.drawable.piece_wn else R.drawable.piece_bn
+    PieceType.PAWN -> if (piece.color == ChessColor.WHITE) R.drawable.piece_wp else R.drawable.piece_bp
 }

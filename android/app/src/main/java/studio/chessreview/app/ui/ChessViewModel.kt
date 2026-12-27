@@ -18,6 +18,7 @@ import studio.chessreview.app.chess.Move
 import studio.chessreview.app.chess.PgnGame
 import studio.chessreview.app.chess.PgnParser
 import studio.chessreview.app.chess.Position
+import studio.chessreview.app.chess.OpeningBook
 import studio.chessreview.app.engine.EngineInfo
 import studio.chessreview.app.engine.SearchRequest
 import studio.chessreview.app.engine.StockfishEngine
@@ -88,7 +89,7 @@ data class ChessUiState(
     val gameIndex: Int = 0,
     val currentIndex: Int = 0,
     val scanPreviewIndex: Int? = null,
-    val flipped: Boolean = false,
+    val flipped: Boolean = true,
     val selectedSquare: Int = -1,
     val autoAnalyze: Boolean = true,
     val preset: AnalysisPreset = AnalysisPreset.BALANCED,
@@ -639,12 +640,13 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             val afterMover = if (mover == Color.WHITE) afterCp else -afterCp
             val cpLoss = (beforeMover - afterMover).coerceIn(0, 100_000)
             val playedUci = game.moves[index].uci()
+            val playedSan = game.sans.getOrNull(index).orEmpty()
             val label = when {
-                playedUci == before.bestMove -> "Best"
-                cpLoss <= 10 -> "Excellent"
-                cpLoss <= 25 -> "Good"
-                cpLoss <= 50 -> "Inaccuracy"
-                cpLoss <= 120 -> "Mistake"
+                OpeningBook.isBookMove(game.sans.take(index), playedSan) -> "Book"
+                playedUci == before.bestMove && cpLoss <= 10 -> "Brilliant"
+                cpLoss <= 30 -> "Great"
+                cpLoss <= 80 -> "Mistake"
+                cpLoss <= 200 -> "Miss"
                 else -> "Blunder"
             }
             moveLabels[index] = MoveLabel(label, cpLoss, before.bestMove)
@@ -654,7 +656,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     private fun buildSummary(game: LoadedGame): String {
         if (moveLabels.isEmpty()) return ""
         val counts = moveLabels.values.groupingBy { it.label }.eachCount()
-        val order = listOf("Best", "Excellent", "Good", "Inaccuracy", "Mistake", "Blunder")
+        val order = listOf("Brilliant", "Great", "Book", "Mistake", "Miss", "Blunder")
         val countsText = order.filter { counts.containsKey(it) }
             .joinToString(" • ") { "$it ${counts[it]}" }
 
