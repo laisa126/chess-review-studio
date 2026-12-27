@@ -2,6 +2,12 @@
 
 All notable changes follow Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- Capacitor Android shell with a debug-signed APK produced by the release workflow.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added
