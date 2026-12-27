@@ -3,14 +3,19 @@ package studio.chessreview.app.ui
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.Handler
+import android.os.Looper
 import studio.chessreview.app.R
 
 /**
- * Tiny synthesized board-sound player (move / capture / castle / check /
- * promote / select / illegal). Sounds are warm wooden knocks synthesized
- * for this project (piece slide + resonant tok, clatter on capture) in
- * the character of chess.com's board sounds, stored as short WAVs in
- * res/raw so playback is instant and works offline.
+ * Board-sound player (move / capture / castle / check / promote / select /
+ * illegal). The move, capture and check clips are real wooden-piece
+ * recordings from the Lichess "sfx" sound theme by Enigmahack
+ * (AGPL-3.0-or-later; lila public/sound/sfx — see THIRD_PARTY_NOTICES.md
+ * and AGPL-3.0.txt). Castling replays the move tok twice, select is the
+ * move tok quieter, and the illegal-move thud is synthesized for this
+ * project (res/raw/board_illegal.wav). Short clips in res/raw, so
+ * playback is instant and works offline.
  */
 class BoardSoundPlayer(context: Context) {
 
@@ -19,6 +24,10 @@ class BoardSoundPlayer(context: Context) {
     private val pool: SoundPool
     private val soundIds = mutableMapOf<Kind, Int>()
     private val loadedIds = mutableSetOf<Int>()
+    private val handler = Handler(Looper.getMainLooper())
+
+    @Volatile
+    private var released = false
 
     @Volatile
     var enabled: Boolean = true
@@ -34,27 +43,41 @@ class BoardSoundPlayer(context: Context) {
             .build()
         pool.setOnLoadCompleteListener { _, soundId, _ -> loadedIds += soundId }
         val appContext = context.applicationContext
-        soundIds[Kind.SELECT] = pool.load(appContext, R.raw.board_select, 1)
-        soundIds[Kind.MOVE] = pool.load(appContext, R.raw.board_move, 1)
+        val moveId = pool.load(appContext, R.raw.board_move, 1)
+        soundIds[Kind.MOVE] = moveId
+        soundIds[Kind.CASTLE] = moveId
+        soundIds[Kind.SELECT] = moveId
         soundIds[Kind.CAPTURE] = pool.load(appContext, R.raw.board_capture, 1)
-        soundIds[Kind.CASTLE] = pool.load(appContext, R.raw.board_castle, 1)
         soundIds[Kind.CHECK] = pool.load(appContext, R.raw.board_check, 1)
         soundIds[Kind.PROMOTE] = pool.load(appContext, R.raw.board_promote, 1)
         soundIds[Kind.ILLEGAL] = pool.load(appContext, R.raw.board_illegal, 1)
     }
 
     fun play(kind: Kind) {
-        if (!enabled) return
+        if (!enabled || released) return
         val id = soundIds[kind] ?: return
         if (id == 0 || id !in loadedIds) return
+        val volume = if (kind == Kind.SELECT) 0.45f else 1f
         try {
-            pool.play(id, 1f, 1f, 0, 0, 1f)
+            pool.play(id, volume, volume, 0, 0, 1f)
+            if (kind == Kind.CASTLE) {
+                handler.postDelayed({
+                    if (enabled && !released && id in loadedIds) {
+                        try {
+                            pool.play(id, 1f, 1f, 0, 0, 1f)
+                        } catch (_: Exception) {
+                        }
+                    }
+                }, 140)
+            }
         } catch (_: Exception) {
             // Audio is best-effort; never let a sound failure break the UI.
         }
     }
 
     fun release() {
+        released = true
+        handler.removeCallbacksAndMessages(null)
         try {
             pool.release()
         } catch (_: Exception) {

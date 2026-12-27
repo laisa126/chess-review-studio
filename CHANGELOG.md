@@ -6,6 +6,10 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
+- Second device-vetting round from fresh screenshots: the eval bar returns to its own 16dp column beside the board (the reference layout — the previous round's full-width overlay covered the first column's pieces, now reverted); the move strip centres the selected move exactly via a measured two-step scroll, fixing its lag behind the scan preview; the coach eval pill is hidden until an evaluation exists instead of showing a placeholder dash; and the summary eval graph uses a tanh centipawn scale so large advantages curve toward the edges instead of flatlining along the clamp.
+- Board sounds are now real wooden-piece recordings (Lichess "sfx" theme by Enigmahack, AGPL-3.0-or-later — see THIRD_PARTY_NOTICES.md and the shipped AGPL-3.0.txt) for move/capture/check/promote, with castling playing the move tok twice and select a quieter tok; the illegal-move thud remains synthesized.
+- App credit: "Built by Laiser with love © 2026" on the landing screen and in Settings.
+
 - Device-vetting fixes from real-app screenshots: system-bar insets (status/navigation) now pad the review and summary screens so the header no longer collides with the status bar on edge-to-edge devices; the board classification badge is drawn as a board-level overlay (inside its square cell it was clipped by later-painted neighbour squares, hiding half the disc and glyph); the eval bar overlays the board's left edge at exactly board height with the squares restored to full width (previously the bar took layout space and compressed the board by 16dp); the move strip now reliably recentres on the current move (removed the scroll-in-progress guard that could strand it on future moves, with an initial snap on game load) and the selected-move underline is sized from the measured chip instead of stretching its list item.
 - Board sounds re-synthesised as warm wooden knocks (short slide into a resonant tok, a clatter second hit on captures, double-tok castling, a dull thud for illegal taps) in the character of chess.com's board sounds, replacing the bright noise-burst set whose ~4kHz centroid sounded like static ticks.
 

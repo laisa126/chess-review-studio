@@ -297,7 +297,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
         )
     } else {
         BoxWithConstraints(modifier = Modifier.fillMaxSize().background(ScreenBackgroundBrush).statusBarsPadding().navigationBarsPadding()) {
-            val boardSize = minOf(maxWidth, (maxHeight - 399.dp).coerceAtLeast(150.dp))
+            val boardSize = minOf(maxWidth - 16.dp, (maxHeight - 399.dp).coerceAtLeast(150.dp))
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -514,6 +514,14 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                         }
                                     }
                                 }
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    text = "Built by Laiser with love © 2026",
+                                    color = CmMuted,
+                                    fontSize = 12.sp,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
                     }
@@ -553,7 +561,12 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         }
                     }
 
-                    Box(modifier = Modifier.size(boardSize)) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        EvalBarPill(
+                            whiteShare = evalWhiteShare(analysis),
+                            flipped = state.flipped,
+                            modifier = Modifier.width(16.dp).height(boardSize)
+                        )
                         Board(
                                 position = position,
                                 flipped = state.flipped,
@@ -568,13 +581,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 showArrows = state.showArrows,
                                 animateMoves = state.animateMoves && !state.isScanning && state.scanPreviewIndex == null,
                                 onSquare = { viewModel.selectSquare(it) },
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.size(boardSize)
                             )
-                        EvalBarPill(
-                            whiteShare = evalWhiteShare(analysis),
-                            flipped = state.flipped,
-                            modifier = Modifier.align(Alignment.TopStart).width(16.dp).fillMaxHeight()
-                        )
                     }
                     if (state.selectedSquare >= 0) {
                         Text(
@@ -685,6 +693,13 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     onAnalyzeGame = { viewModel.analyzeGame() },
                     onAnalyzeCurrent = { viewModel.analyzeCurrent() },
                     onStop = { viewModel.stopAnalysis() }
+                )
+                Text(
+                    text = "Built by Laiser with love © 2026",
+                    color = CmMuted,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                 )
             }
         }
@@ -1512,11 +1527,11 @@ private fun evalWhiteShare(analysis: PositionAnalysis?): Float {
 }
 
 private fun evalChipText(analysis: PositionAnalysis?): String = when {
-    analysis == null -> "—"
+    analysis == null -> ""
     analysis.mateWhite != null && analysis.mateWhite != 0 ->
         if (analysis.mateWhite > 0) "M${analysis.mateWhite}" else "-M${-analysis.mateWhite}"
     analysis.evalWhiteCp != null -> String.format(Locale.US, "%+.2f", analysis.evalWhiteCp / 100.0)
-    else -> "—"
+    else -> ""
 }
 
 private fun bestHeadline(state: ChessUiState, ply: Int): String {
@@ -1685,20 +1700,22 @@ private fun CoachBubble(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Box(
-                            modifier = Modifier
-                                .offset(y = (-1).dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFFF0F0F0))
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = evalText,
-                                color = Color(0xFF191919),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
+                        if (evalText.isNotBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .offset(y = (-1).dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color(0xFFF0F0F0))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = evalText,
+                                    color = Color(0xFF191919),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                     Text(
@@ -1743,12 +1760,18 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
     var stripPrimed by remember { mutableStateOf(false) }
     LaunchedEffect(state.displayIndex, game.moves.size) {
         if (game.moves.isNotEmpty()) {
-            val centreOffset = (listState.layoutInfo.viewportSize.width * 0.50f).toInt() - centreShiftPx.toInt()
-            if (state.isScanning || !stripPrimed) {
-                listState.scrollToItem(currentItem, centreOffset)
-                stripPrimed = true
-            } else {
-                listState.animateScrollToItem(currentItem, centreOffset)
+            val animate = !state.isScanning && stripPrimed
+            if (animate) listState.animateScrollToItem(currentItem) else listState.scrollToItem(currentItem)
+            stripPrimed = true
+            // Centre the selected item exactly: jump to it first, then
+            // nudge by the measured offset from the viewport centre (the
+            // second step is clamped at the list ends, as in the reference).
+            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == currentItem }
+            if (info != null) {
+                val delta = (info.offset + info.size / 2) - (listState.layoutInfo.viewportSize.width / 2) - centreShiftPx
+                if (delta != 0f) {
+                    if (animate) listState.animateScrollBy(delta) else listState.scrollBy(delta)
+                }
             }
         }
     }
@@ -2110,7 +2133,7 @@ private fun EvalGraph(
                 analysis.evalWhiteCp != null -> analysis.evalWhiteCp
                 else -> return@mapNotNull null
             }
-            i to cp.coerceIn(-600, 600)
+            i to cp.coerceIn(-1000, 1000)
         }
     }
     val lineColor = Color(0xFF312E2B)
@@ -2132,7 +2155,7 @@ private fun EvalGraph(
             return@Canvas
         }
         fun xFor(index: Int): Float = if (game.moves.size == 0) w / 2f else index.toFloat() / game.moves.size * w
-        fun yFor(cp: Int): Float = midY - (cp / 600f) * (h / 2f * 0.9f)
+        fun yFor(cp: Int): Float = midY - kotlin.math.tanh(cp / 500f) * (h / 2f * 0.9f)
         for (k in 0 until points.size - 1) {
             val (i1, c1) = points[k]
             val (i2, c2) = points[k + 1]

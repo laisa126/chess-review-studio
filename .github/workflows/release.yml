@@ -154,7 +154,7 @@ jobs:
           set -euo pipefail
           mkdir -p release-package
           cp -R dist/. release-package/
-          cp README.md LICENSE THIRD_PARTY_NOTICES.md SOURCE_OFFER.md CHANGELOG.md release-package/
+          cp README.md LICENSE AGPL-3.0.txt THIRD_PARTY_NOTICES.md SOURCE_OFFER.md CHANGELOG.md release-package/
           COMMIT="$(git rev-parse HEAD)"
           BUILT_AT="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
           cat > release-package/RELEASE-METADATA.json <<EOF
