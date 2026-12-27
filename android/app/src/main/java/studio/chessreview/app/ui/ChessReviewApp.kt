@@ -48,6 +48,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
@@ -100,6 +102,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -125,6 +128,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -292,12 +296,11 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
             }
         )
     } else {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val boardSize = minOf(maxWidth - 16.dp, (maxHeight - 399.dp).coerceAtLeast(150.dp))
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().background(ScreenBackgroundBrush).statusBarsPadding().navigationBarsPadding()) {
+            val boardSize = minOf(maxWidth, (maxHeight - 399.dp).coerceAtLeast(150.dp))
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(ScreenBackgroundBrush)
                     .padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -550,12 +553,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         }
                     }
 
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        EvalBarPill(
-                            whiteShare = evalWhiteShare(analysis),
-                            flipped = state.flipped,
-                            modifier = Modifier.width(16.dp).height(boardSize)
-                        )
+                    Box(modifier = Modifier.size(boardSize)) {
                         Board(
                                 position = position,
                                 flipped = state.flipped,
@@ -570,8 +568,13 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 showArrows = state.showArrows,
                                 animateMoves = state.animateMoves && !state.isScanning && state.scanPreviewIndex == null,
                                 onSquare = { viewModel.selectSquare(it) },
-                                modifier = Modifier.size(boardSize)
+                                modifier = Modifier.fillMaxSize()
                             )
+                        EvalBarPill(
+                            whiteShare = evalWhiteShare(analysis),
+                            flipped = state.flipped,
+                            modifier = Modifier.align(Alignment.TopStart).width(16.dp).fillMaxHeight()
+                        )
                     }
                     if (state.selectedSquare >= 0) {
                         Text(
@@ -1737,11 +1740,13 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
     val centreShiftPx = with(LocalDensity.current) { 5.dp.toPx() }
     val currentItem = (state.displayIndex - 1).coerceIn(0, maxOf(0, game.moves.size - 1))
 
-    LaunchedEffect(state.displayIndex) {
-        if (game.moves.isNotEmpty() && !listState.isScrollInProgress) {
+    var stripPrimed by remember { mutableStateOf(false) }
+    LaunchedEffect(state.displayIndex, game.moves.size) {
+        if (game.moves.isNotEmpty()) {
             val centreOffset = (listState.layoutInfo.viewportSize.width * 0.50f).toInt() - centreShiftPx.toInt()
-            if (state.isScanning) {
+            if (state.isScanning || !stripPrimed) {
                 listState.scrollToItem(currentItem, centreOffset)
+                stripPrimed = true
             } else {
                 listState.animateScrollToItem(currentItem, centreOffset)
             }
@@ -1780,6 +1785,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                     val showBook = label == "Book" && opponentMove && !selected
                     val distance = kotlin.math.abs(ply - state.displayIndex)
                     val sanAlpha = if (selected || distance <= 1) 1f else 0.2f
+                        var chipWidthPx by remember { mutableIntStateOf(0) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (prefix.isNotBlank()) {
                             Text(
@@ -1818,6 +1824,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(4.dp))
                                         .clickable { onSelect(ply) }
+                                        .onSizeChanged { chipWidthPx = it.width }
                                 ) {
                                     Text(
                                         text = game.sans[index],
@@ -1833,7 +1840,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                                         Modifier
                                             .align(Alignment.BottomCenter)
                                             .padding(bottom = 1.dp)
-                                            .fillMaxWidth(0.84f)
+                                            .width(with(LocalDensity.current) { (chipWidthPx * 0.84f).toDp() })
                                             .height(2.5.dp)
                                             .clip(RoundedCornerShape(2.dp))
                                             .background(Color(0xFFC9C4BC))
@@ -2195,6 +2202,8 @@ private fun SummaryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(ScreenBackgroundBrush)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -2889,7 +2898,6 @@ private fun Board(
                                 }
                             }
                             val pieceScale = remember(square) { Animatable(1f) }
-                            val badgeScale = remember(square) { Animatable(1f) }
                             val slide = pieceSlides[square]
                             val slideProgress = remember(square) { Animatable(1f) }
                             LaunchedEffect(slide) {
@@ -2909,12 +2917,6 @@ private fun Board(
                                     pieceScale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f))
                                 } else {
                                     pieceScale.snapTo(1f)
-                                }
-                            }
-                            LaunchedEffect(badgeSymbol, lastMove) {
-                                if (badgeSymbol != null && lastMove != null && square == lastMove.to) {
-                                    badgeScale.snapTo(0.35f)
-                                    badgeScale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
                                 }
                             }
                             if (piece != null) {
@@ -2937,30 +2939,6 @@ private fun Board(
                                             }
                                         }
                                 )
-                            }
-                            if (badgeSymbol != null && lastMove != null && square == lastMove.to) {
-                                Box(
-                                    Modifier
-                                        .align(Alignment.TopEnd)
-                                        .offset(x = squareDp * 0.38f, y = (-squareDp * 0.22f))
-                                        .size(squareDp * 0.55f)
-                                        .clip(CircleShape)
-                                        .background(badgeColor)
-                                        .graphicsLayer { scaleX = badgeScale.value; scaleY = badgeScale.value },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (badgeIsBook) {
-                                        BookGlyph(color = Color.White, modifier = Modifier.size(squareDp * 0.34f))
-                                    } else {
-                                        Text(
-                                            text = badgeSymbol,
-                                            color = Color.White,
-                                            fontSize = with(density) { (squareDp.toPx() * 0.24f).toSp() },
-                                            fontWeight = FontWeight.ExtraBold,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -3015,6 +2993,39 @@ private fun Board(
                         close()
                     }
                     drawPath(head, arrowColor)
+                }
+            }
+        }
+        // Classification badge as a board-level overlay: inside a square
+        // cell it was clipped by later-painted sibling squares.
+        if (badgeSymbol != null && lastMove != null) {
+            val badgeRow = rowForSquare(lastMove.to, flipped)
+            val badgeCol = colForSquare(lastMove.to, flipped)
+            val badgeSize = squareDp * 0.55f
+            val badgeScale = remember(lastMove.to, badgeSymbol) { Animatable(1f) }
+            LaunchedEffect(badgeSymbol, lastMove) {
+                badgeScale.snapTo(0.35f)
+                badgeScale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
+            }
+            Box(
+                Modifier
+                    .offset(x = squareDp * (badgeCol + 1) - squareDp * 0.17f, y = squareDp * badgeRow - squareDp * 0.22f)
+                    .size(badgeSize)
+                    .clip(CircleShape)
+                    .background(badgeColor)
+                    .graphicsLayer { scaleX = badgeScale.value; scaleY = badgeScale.value },
+                contentAlignment = Alignment.Center
+            ) {
+                if (badgeIsBook) {
+                    BookGlyph(color = Color.White, modifier = Modifier.size(squareDp * 0.34f))
+                } else {
+                    Text(
+                        text = badgeSymbol,
+                        color = Color.White,
+                        fontSize = with(density) { (squareDp.toPx() * 0.24f).toSp() },
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
                 }
             }
         }

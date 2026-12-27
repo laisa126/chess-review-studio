@@ -7,10 +7,10 @@ import studio.chessreview.app.R
 
 /**
  * Tiny synthesized board-sound player (move / capture / castle / check /
- * promote / select / illegal), modelled on the local-WAV SoundPool setup
- * used by public Compose chess-review apps (e.g. Pha4tom/ChessLens) but
- * with sounds synthesized for this project. Sounds are short generated
- * WAVs in res/raw, so playback is instant and works offline.
+ * promote / select / illegal). Sounds are warm wooden knocks synthesized
+ * for this project (piece slide + resonant tok, clatter on capture) in
+ * the character of chess.com's board sounds, stored as short WAVs in
+ * res/raw so playback is instant and works offline.
  */
 class BoardSoundPlayer(context: Context) {
 
