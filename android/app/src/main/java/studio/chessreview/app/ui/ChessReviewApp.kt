@@ -1763,14 +1763,16 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
             val animate = !state.isScanning && stripPrimed
             if (animate) listState.animateScrollToItem(currentItem) else listState.scrollToItem(currentItem)
             stripPrimed = true
-            // Centre the selected item exactly: jump to it first, then
-            // nudge by the measured offset from the viewport centre (the
-            // second step is clamped at the list ends, as in the reference).
+            // Centre the selected item exactly. scrollToItem's scrollOffset
+            // counts pixels past the item start (positive scrolls the item
+            // offscreen), so centreing = size/2 + shift - viewportCentre.
+            // The offset clamps at the list ends, as in the reference.
             val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == currentItem }
             if (info != null) {
-                val delta = (info.offset + info.size / 2) - (listState.layoutInfo.viewportSize.width / 2) - centreShiftPx
-                if (delta != 0f) {
-                    if (animate) listState.animateScrollBy(delta) else listState.scrollBy(delta)
+                val offset = (info.size / 2) + centreShiftPx.toInt() - (listState.layoutInfo.viewportSize.width / 2)
+                if (offset != 0) {
+                    if (animate) listState.animateScrollToItem(currentItem, offset)
+                    else listState.scrollToItem(currentItem, offset)
                 }
             }
         }
