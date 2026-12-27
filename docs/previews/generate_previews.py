@@ -15,11 +15,7 @@ original drawings made for this project (no copied artwork/assets).
 Chess piece SVGs are the cburnett set by Colin M. L. Burnett
 (https://github.com/lichess-org/lila/tree/master/public/piece/cburnett,
 GFDL/BSD licences), stored in ./pieces/; black pieces are recoloured
-from pure black to the grey fill used by the reference board.
-Preview panel/card/badge/button styling is adapted for mobile from
-the popup and move-review card UI of n5za/chess-mate (popup.css
-design tokens and content.js review card/badges), credited in the
-README; board and piece rendering above is unchanged. The
+from pure black to the grey fill used by the reference board. The
 review screen's board layer (board-review.png) is rendered with the
 renderer from GiorgioMegrelli/chess.com-boards-and-pieces (Green
 board, ejgfv pieces, black perspective) plus last-move highlight and
@@ -118,16 +114,16 @@ ICON_BOOKS = svg_wrap(
     '<rect x="13" y="4" width="8.5" height="21" rx="1.6" fill="#4A7FD4" stroke="#2F549C" stroke-width="1.1"/><rect x="15.5" y="6.5" width="3.2" height="16" fill="#F6ECD4"/>'
     '<g transform="rotate(11 26 16)"><rect x="21.5" y="8" width="8.5" height="17" rx="1.6" fill="#E8B93B" stroke="#A87F16" stroke-width="1.1"/><rect x="24" y="10.5" width="3.2" height="12" fill="#F6ECD4"/></g>', 40)
 ICON_CHECK = svg_wrap("0 0 24 24",
-                      '<path d="M4.5 12.8l4.7 4.7L19.5 6.8" stroke="#101822" stroke-width="3.2" '
+                      '<path d="M4.5 12.8l4.7 4.7L19.5 6.8" stroke="#FFFFFF" stroke-width="3.2" '
                       'fill="none" stroke-linecap="round" stroke-linejoin="round"/>', 20)
 ICON_THUMB = svg_wrap(
     "0 0 24 24",
     '<path d="M7 11v9H4.5v-9H7Zm0 0l3.8-6.6c1.7.1 2.7 1.2 2.6 2.8L12.8 10h6.9c1 0 1.7.9 1.5 1.9l-1.1 6.2c-.2 1.1-1.1 1.9-2.2 1.9H7" '
-    'fill="#101822"/>', 19)
+    'fill="#FFFFFF"/>', 19)
 ICON_LOCK = svg_wrap(
     "0 0 24 24",
-    '<rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="#AFC0CE"/>'
-    '<path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" stroke="#AFC0CE" stroke-width="2.4" fill="none"/>'
+    '<rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="#9A9A9A"/>'
+    '<path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" stroke="#9A9A9A" stroke-width="2.4" fill="none"/>'
     '<circle cx="12" cy="15" r="1.8" fill="#2B2926"/>', 29)
 ICON_SHARE = svg_wrap(
     "0 0 24 24",
@@ -211,47 +207,39 @@ HERO_AVATAR = svg_wrap(
 
 # ------------------------------------------------------------------ CSS
 CSS = """
-:root { color-scheme:dark; --bg:#101822; --surface:#172330; --border:#304454;
-  --text:#e4edf5; --muted:#afc0ce; --accent:#9be5c3; --control-border:#496174; }
 * { margin:0; padding:0; box-sizing:border-box; }
 html,body { width:412px; height:915px; overflow:hidden; }
-body { font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; color:var(--text);
-       background:linear-gradient(180deg,#101822 0%,#0d141e 100%); }
+body { font-family:'Roboto',sans-serif; color:#F2F2F2;
+       background:linear-gradient(180deg,#33302B 0%,#292622 45%,#26231F 100%); }
 .screen { height:915px; display:flex; flex-direction:column; }
 .statusbar { height:32px; padding:2px 20px 0; display:flex; align-items:center;
-             justify-content:space-between; font-size:15px; font-weight:700; color:#e4edf5; }
-.statusbar .right { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:#afc0ce; }
-.header { height:58px; display:flex; align-items:center; padding:0 16px; gap:8px; color:#afc0ce; position:relative; }
-.header .title { flex:1; text-align:center; font-size:18px; font-weight:750; color:#e4edf5; letter-spacing:-.3px; }
-.header .ricons { display:flex; align-items:center; gap:20px; }
-.header.bordered { box-shadow:inset 0 -1px 0 #304454; }
-.coachrow { display:flex; align-items:stretch; padding:12px 16px 0 8px; }
+             justify-content:space-between; font-size:15px; font-weight:700; color:#FFFFFF; }
+.statusbar .right { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; }
+.header { height:56px; display:flex; align-items:center; padding:0 16px; gap:8px;
+          color:#A9A9A9; position:relative; }
+.header .title { flex:1; text-align:center; font-size:21px; font-weight:900; color:#F5F5F5; letter-spacing:.2px; }
+.header .ricons { display:flex; align-items:center; gap:22px; }
+.header.bordered { box-shadow:inset 0 -1px 0 rgba(255,255,255,.07); }
+
+/* coach bubble */
+.coachrow { display:flex; align-items:stretch; padding:12px 10px 0 4px; }
 .coach { width:90px; display:flex; align-items:flex-end; overflow:hidden; }
 .coach svg { width:90px; height:auto; margin-bottom:-4px; }
-.bubble { flex:1; background:linear-gradient(135deg,#17342f,#14202b); border:1px solid #36515e;
-          border-radius:14px; padding:14px 16px 12px; margin-left:-4px; position:relative; color:#edf4f8; }
-.bubble::before { content:''; position:absolute; left:-14px; top:40px; width:0; height:0;
-          border-top:11px solid transparent; border-bottom:11px solid transparent;
-          border-right:15px solid #1d3a34; }
-.brandline { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
-.brandeyebrow { color:#a5e7c5; font-size:10px; font-weight:800; letter-spacing:1.5px; }
-.pill2 { padding:3px 9px; border:1px solid #4a665f; border-radius:20px; color:#b6edd0;
-         font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; }
-.bubble-head { display:flex; align-items:center; gap:10px; }
-.bookdot { width:34px; height:34px; border-radius:7px; background:#14212b; border:1px solid #d9b48c;
+.bubble { flex:1; background:#FFFFFF; border-radius:16px; padding:13px 15px 14px;
+          margin-left:-4px; position:relative; box-shadow:0 3px 10px rgba(0,0,0,.35); }
+.bubble::before { content:''; position:absolute; left:-16px; top:42px; width:0; height:0;
+          border-top:13px solid transparent; border-bottom:13px solid transparent;
+          border-right:17px solid #FFFFFF; }
+.bubble-head { display:flex; align-items:center; gap:11px; }
+.bookdot { width:34px; height:34px; border-radius:50%; background:#D9B48C;
            display:grid; place-items:center; flex:none; }
-.bubble-title { flex:1; font-size:18px; font-weight:750; color:#edf4f8; line-height:1.25; letter-spacing:-.2px; }
-.evalchip { padding:3px 9px; border:1px solid #4a665f; border-radius:20px; color:#b6edd0;
-            font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
-.bubble-body { margin-top:7px; font-size:14px; font-weight:500; color:#bacbd6; line-height:1.45; }
-.bubble-body.plain { margin-top:2px; font-size:16px; font-weight:650; color:#edf4f8; line-height:1.35; }
-.metrics3 { display:flex; gap:8px; margin-top:12px; }
-.metric { flex:1; padding:8px 10px; background:#101c25; border:1px solid #324956; border-radius:8px; }
-.metric span { display:block; font-size:10.5px; color:#bacbd6; margin-bottom:2px; }
-.metric strong { font-size:16px; font-weight:700; color:#e4edf5; font-variant-numeric:tabular-nums; }
-.track2 { height:4px; background:#344652; border-radius:3px; margin:12px 0 6px; overflow:hidden; }
-.trackfill { height:100%; width:9%; background:#9be5c3; }
-.trackmeta { font-size:11.5px; color:#a9bdc9; }
+.bubble-title { flex:1; font-size:15.5px; font-weight:800; color:#232323; line-height:1.2; letter-spacing:-.3px; font-stretch:82%; }
+.evalchip { background:#ECECEC; border-radius:8px; padding:4px 9px; font-size:14px;
+            font-weight:800; color:#333333; }
+.bubble-body { margin-top:6px; font-size:13.5px; font-weight:600; color:#262626; line-height:1.28; letter-spacing:-.35px; font-stretch:82%; }
+.bubble-body.plain { margin-top:0; font-size:14.5px; font-weight:700; line-height:1.32; letter-spacing:-.2px; font-stretch:82%; }
+
+/* board */
 .board { position:relative; display:grid; margin-top:10px;
          grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); width:412px; height:412px; }
 .sq { position:relative; display:flex; align-items:center; justify-content:center; }
@@ -264,73 +252,82 @@ body { font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; color:v
 .badge { position:absolute; top:-10px; right:-10px; width:31px; height:31px; border-radius:50%;
          background:#D9B48C; border:2px solid rgba(255,255,255,.9); display:grid;
          place-items:center; z-index:4; box-shadow:0 1px 3px rgba(0,0,0,.35); }
-.boardwrap { position:relative; margin-top:12px; width:412px; height:412px; }
+
+.boardwrap { position:relative; margin-top:10px; width:412px; height:412px; }
 .boardimg { width:412px; height:412px; display:block; }
 .boardbadge { position:absolute; width:31px; height:31px; border-radius:50%;
          background:#D9B48C; border:2px solid rgba(255,255,255,.9); display:grid;
          place-items:center; z-index:4; box-shadow:0 1px 3px rgba(0,0,0,.35); }
-.movestrip { height:58px; display:flex; align-items:center; padding:0 16px; gap:12px;
-             font-size:16px; font-weight:600; color:#e4edf5; margin-top:2px; }
-.movestrip .chev { color:#afc0ce; display:flex; }
-.mnum { color:#afc0ce; font-variant-numeric:tabular-nums; }
-.mmove { color:#e4edf5; padding:2px; }
-.mmove.dim { color:#7d8fa0; }
-.mmove.current { background:#1b2d3b; border:1px solid #526b7b; border-radius:7px; padding:5px 9px; color:#edf4f8; }
-.bookdot.sm { width:26px; height:26px; border-radius:7px; }
-.bottombar { margin-top:auto; padding:12px 16px 24px; display:flex; align-items:stretch; gap:8px; }
-.bbtn { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
-        min-height:58px; border:1px solid #496174; border-radius:9px; background:#101822;
-        color:#afc0ce; font-size:12.5px; font-weight:600; }
-.bbtn.pressed { border-color:#9be5c3; background:#19352f; color:#9be5c3; }
-.bbtn.dim { opacity:.45; }
-.nextbtn { flex:1.4; display:grid; place-items:center; border-radius:12px;
-           background:linear-gradient(180deg,#2b8f66,#1f6f4e); border:1px solid #35a878;
-           box-shadow:0 4px 0 #14532d, 0 8px 14px rgba(0,0,0,.4);
-           color:#FFFFFF; font-size:18px; font-weight:750; letter-spacing:.2px; }
-.cardbox { margin:12px 16px 0; border:1px solid #304454; border-radius:14px; background:#172330; padding:12px 16px; }
-.grid3 { display:grid; grid-template-columns:86px 1fr 1fr; padding:0; align-items:center; }
-.grid4 { display:grid; grid-template-columns:104px 1fr 44px 1fr; padding:0 4px; align-items:center; }
-.pname { text-align:center; font-size:12px; font-weight:700; color:#e4edf5; padding-top:2px; white-space:nowrap; letter-spacing:-.2px; }
-.avatars { margin-top:8px; }
-.plabel { font-size:16px; font-weight:650; color:#e4edf5; }
-.avatar { width:84px; height:84px; border-radius:12px; overflow:hidden; justify-self:center; }
+
+/* move strip + bottom bar */
+.movestrip { height:64px; display:flex; align-items:center; padding:0 20px; gap:13px;
+             font-size:19px; font-weight:700; color:#EDEDED; }
+.movestrip .chev { color:#9A9A9A; display:flex; }
+.mnum { color:#DCDCDC; }
+.mmove { color:#F2F2F2; padding:2px; }
+.mmove.dim { color:#7E7E7E; }
+.mmove.current { background:#383430; border-radius:7px; padding:5px 9px;
+                 box-shadow:inset 0 -3px 0 #AFA98F; }
+.bookdot.sm { width:25px; height:25px; }
+.bottombar { margin-top:auto; padding:12px 20px 28px; display:flex; align-items:flex-end; gap:6px; }
+.bbtn { width:66px; flex:none; display:flex; flex-direction:column; align-items:center; gap:6px;
+        color:#969592; font-size:14px; font-weight:600; }
+.bbtn.dim { opacity:.42; }
+.nextbtn { flex:1; height:70px; margin-left:8px; border-radius:14px; display:grid; place-items:center;
+           background:linear-gradient(180deg,#93C65F 0%,#74B33E 55%,#6AA838 100%);
+           box-shadow:0 5px 0 #4C7A26, 0 10px 16px rgba(0,0,0,.45);
+           color:#FFFFFF; font-size:27px; font-weight:800; letter-spacing:.3px; }
+
+/* summary shared */
+.grid3 { display:grid; grid-template-columns:94px 1fr 1fr; padding:0 22px; align-items:center; }
+.grid4 { display:grid; grid-template-columns:112px 1fr 54px 1fr; padding:0 22px; align-items:center; }
+.pname { text-align:center; font-size:15px; font-weight:700; color:#F5F5F5; padding-top:16px; white-space:nowrap; letter-spacing:-.3px; }
+.avatars { margin-top:9px; }
+.plabel { font-size:18px; font-weight:700; color:#F0F0F0; }
+.avatar { width:98px; height:98px; border-radius:14px; overflow:hidden; justify-self:center; }
 .avatar svg { width:100%; height:100%; display:block; }
-.avatar.white { border:3px solid #86c94c; } .avatar.black { border:3px solid #0b0b0b; }
-.accrow { margin-top:10px; }
-.accbox { height:50px; border-radius:8px; display:grid; place-items:center; font-size:21px; font-weight:750;
-          font-variant-numeric:tabular-nums; background:#101c25; border:1px solid #324956; color:#e4edf5; }
-.accbox.white { border-color:#4a665f; margin-right:7px; }
-.accbox.black { margin-left:7px; }
-.divider { height:1px; background:#304454; margin:10px 2px 0; }
-.classrow { min-height:38px; }
-.classlabel { font-size:15.5px; font-weight:650; color:#e4edf5; }
-.count { text-align:center; font-size:18px; font-weight:750; font-variant-numeric:tabular-nums; }
-.classicon { min-width:30px; height:30px; padding:0 5px; border-radius:7px; background:#14212b;
-             border:1px solid; display:grid; place-items:center; justify-self:center;
-             font-size:12px; font-weight:800; }
-.chevrond { display:flex; justify-content:center; margin-top:6px; color:#afc0ce; }
-.startbtn { margin:auto 16px 20px; height:60px; border-radius:12px; display:grid; place-items:center;
-            background:linear-gradient(180deg,#2b8f66,#1f6f4e); border:1px solid #35a878;
-            box-shadow:0 4px 0 #14532d, 0 8px 14px rgba(0,0,0,.4);
-            color:#FFFFFF; font-size:19px; font-weight:750; letter-spacing:.2px; }
-.evalcard { margin:12px 16px 0; border:1px solid #304454; border-radius:14px;
-            background:linear-gradient(135deg,#19352f,#182433); padding:10px 16px; }
-.evalhead { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
-.ratingbox { height:54px; border-radius:8px; display:grid; place-items:center; font-size:21px; font-weight:750;
-             font-variant-numeric:tabular-nums; background:#101c25; border:1px solid #324956; color:#e4edf5; }
-.ratingbox.white { border-color:#4a665f; margin-right:7px; }
-.ratingbox.black { margin-left:7px; }
-.advtitle { text-align:center; font-size:20px; font-weight:700; color:#e4edf5; padding:18px 0 8px; }
-.advrow { min-height:44px; }
-.advicon { width:36px; height:36px; border-radius:50%; background:#9be5c3; justify-self:center;
+.avatar.white { border:4px solid #86C94C; } .avatar.black { border:4px solid #141414; }
+.accrow { margin-top:16px; }
+.accbox { height:60px; border-radius:10px; display:grid; place-items:center;
+          font-size:22px; font-weight:800; }
+.accbox.white { background:#F4F4F4; color:#222222; margin-right:7px; }
+.accbox.black { background:#4C4C4C; color:#FFFFFF; margin-left:7px; }
+.divider { height:1px; background:rgba(255,255,255,.13); margin:18px 22px 0; }
+.classrow { height:46px; }
+.classlabel { font-size:17.5px; font-weight:700; color:#F0F0F0; }
+.count { text-align:center; font-size:20px; font-weight:800; }
+.classicon { width:37px; height:37px; border-radius:50%; justify-self:center; display:grid;
+             place-items:center; color:#FFFFFF; font-size:17px; font-weight:800; }
+.chevrond { display:flex; justify-content:center; margin-top:6px; color:#8E8E8E; }
+.startbtn { margin:auto 22px 22px; height:80px; border-radius:14px; display:grid; place-items:center;
+            background:linear-gradient(180deg,#93C65F 0%,#74B33E 55%,#6AA838 100%);
+            box-shadow:0 5px 0 #4C7A26, 0 10px 16px rgba(0,0,0,.45);
+            color:#FFFFFF; font-size:27px; font-weight:800; letter-spacing:.3px; }
+
+/* eval card (summary top) */
+.evalcard { margin:16px 22px 0; height:106px; border-radius:18px; position:relative; overflow:hidden;
+            background:linear-gradient(180deg,#403D39 0%,#403D39 46%,#F3F3F3 46%,#F3F3F3 100%); }
+.evalcard .line { position:absolute; left:0; right:0; top:46%; height:2px; background:#9A9A9A; }
+.evalcard .dot { position:absolute; right:4px; top:46%; transform:translateY(-50%);
+                 width:11px; height:11px; border-radius:50%; background:#E8A15C;
+                 border:2px solid #FFFFFF; }
+
+/* details screen */
+.ratingbox { height:62px; border-radius:9px; display:grid; place-items:center;
+             font-size:22px; font-weight:800; }
+.ratingbox.white { background:#F4F4F4; color:#222222; margin-right:7px; }
+.ratingbox.black { background:#4C4C4C; color:#FFFFFF; margin-left:7px; }
+.advtitle { text-align:center; font-size:24px; font-weight:800; color:#F5F5F5; padding:12px 0 6px; }
+.advrow { height:45px; }
+.advicon { width:38px; height:38px; border-radius:50%; background:#82BC46; justify-self:center;
            display:grid; place-items:center; }
-.lockicon { justify-self:center; display:flex; color:#afc0ce; }
-.viewstats { display:flex; align-items:center; justify-content:center; gap:9px; padding:12px 0 2px;
-             font-size:14px; font-weight:600; color:#afc0ce; }
-.actionrow { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px 16px 0; }
-.actionbtn { height:54px; border-radius:12px; background:#1b2d3b; border:1px solid #526b7b;
-             display:flex; align-items:center; justify-content:center; gap:10px;
-             font-size:15px; font-weight:650; color:#edf4f8; }
+.lockicon { justify-self:center; display:flex; color:#9A9A9A; }
+.viewstats { display:flex; align-items:center; justify-content:center; gap:9px; padding:10px 0 2px;
+             font-size:16.5px; font-weight:700; color:#C9C9C9; }
+.actionrow { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 22px 0; }
+.actionbtn { height:59px; border-radius:13px; background:#3B3834; display:flex; align-items:center;
+             justify-content:center; gap:11px; font-size:19px; font-weight:800; color:#FFFFFF;
+             box-shadow:0 4px 0 rgba(0,0,0,.4); }
 """
 
 BOARD_JS = """
@@ -395,41 +392,31 @@ def statusbar() -> str:
 
 def header(bordered: bool = False) -> str:
     cls = "header bordered" if bordered else "header"
-    return (f'<div class="{cls}"><span style="display:flex;color:#AFC0CE">{ICON_BACK}</span>'
+    return (f'<div class="{cls}"><span style="display:flex;color:#B8B8B8">{ICON_BACK}</span>'
             f'<span class="title">Game Review</span>'
             f'<span class="ricons"><span style="display:flex">{ICON_COACH_SEARCH}</span>'
             f'<span style="display:flex">{ICON_GEAR}</span></span></div>')
 
 
-def coach_bubble(title=None, eval_chip=None, body="", plain=False, metrics=None) -> str:
-    if plain:
-        inner = (f'<div class="brandline"><span class="brandeyebrow">GAME REVIEW</span>'
-                 f'<span class="pill2">Review complete</span></div>'
-                 f'<div class="bubble-body plain">{body}</div>')
-    else:
+def coach_bubble(title=None, eval_chip=None, body="", plain=False) -> str:
+    body_cls = "bubble-body plain" if plain else "bubble-body"
+    head = ""
+    if title is not None:
         chip = f'<span class="evalchip">{eval_chip}</span>' if eval_chip else ""
-        metrics_html = ""
-        if metrics:
-            boxes = "".join(
-                f'<div class="metric"><span>{k}</span><strong>{v}</strong></div>'
-                for k, v in metrics)
-            metrics_html = f'<div class="metrics3">{boxes}</div>'
-        inner = (f'<div class="brandline"><span class="brandeyebrow">GAME REVIEW / COACH</span>{chip}</div>'
-                 f'<div class="bubble-head"><span class="bookdot">{ICON_BOOK}</span>'
-                 f'<span class="bubble-title">{title}</span></div>'
-                 f'<div class="bubble-body">{body}</div>{metrics_html}'
-                 f'<div class="track2"><div class="trackfill"></div></div>'
-                 f'<div class="trackmeta">Move 3 of 33 · Black to move</div>')
+        head = (f'<div class="bubble-head"><span class="bookdot">{ICON_BOOK}</span>'
+                f'<span class="bubble-title">{title}</span>{chip}</div>')
     return (f'<div class="coachrow"><div class="coach">{COACH_AVATAR}</div>'
-            f'<div class="bubble">{inner}</div></div>')
+            f'<div class="bubble">{head}<div class="{body_cls}">{body}</div></div></div>')
+
+
 CLASS_ROWS = [
-    # label, left, icon html, right, colour (chess-mate review badge palette)
-    ("Brilliant", "0", '<span>!!</span>', "0", "#A7E3AD", "#A7E3AD"),
-    ("Great", "0", '<span>!</span>', "0", "#9BD8C0", "#9BD8C0"),
-    ("Book", "2", ICON_BOOK, "1", "#9BE5C3", "#9BE5C3"),
-    ("Mistake", "0", '<span>?</span>', "0", "#F3B17D", "#F3B17D"),
-    ("Miss", "0", '<span>&#10005;</span>', "0", "#EAB0F4", "#EAB0F4"),
-    ("Blunder", "0", '<span>??</span>', "0", "#FF9999", "#FF9999"),
+    # label, left, icon html, right, colour
+    ("Brilliant", "0", '<span>!!</span>', "0", "#2BD9C4", "#25B7A5"),
+    ("Great", "0", '<span>!</span>', "0", "#7FA8DC", "#84A9D6"),
+    ("Book", "2", ICON_BOOK, "1", "#DDB98E", "#D3A97E"),
+    ("Mistake", "0", '<span>?</span>', "0", "#F6A95C", "#EE9B4B"),
+    ("Miss", "0", '<span>&#10005;</span>', "0", "#F57F72", "#EE6F63"),
+    ("Blunder", "0", '<span>??</span>', "0", "#F5503F", "#F23E33"),
 ]
 
 
@@ -439,7 +426,7 @@ def class_rows() -> str:
         out.append(
             f'<div class="grid4 classrow"><span class="classlabel">{label}</span>'
             f'<span class="count" style="color:{colour}">{left}</span>'
-            f'<span class="classicon" style="border-color:{bg};color:{bg}">{icon}</span>'
+            f'<span class="classicon" style="background:{bg}">{icon}</span>'
             f'<span class="count" style="color:{colour}">{right}</span></div>')
     return "".join(out)
 
@@ -457,28 +444,20 @@ def players_block() -> str:
         '<span class="accbox black">100.0</span></div>')
 
 
-def graph_svg() -> str:
-    pts = "0,52 30,50 60,54 90,47 120,49 150,42 180,38 210,41 240,30 270,26 300,20 330,15 338,15"
-    return ('<svg viewBox="0 0 340 60" preserveAspectRatio="none" style="width:100%;height:32px;display:block">'
-            '<line x1="0" y1="38" x2="340" y2="38" stroke="#304454" stroke-width="1.5"/>'
-            f'<polyline points="{pts}" fill="none" stroke="#9BE5C3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
-            '<circle cx="338" cy="15" r="4" fill="#9BE5C3"/></svg>')
-
-
 def summary_page() -> str:
     bubble = coach_bubble(
         body="There are some great moves to review in an otherwise tough game. Let&#8217;s take a look!",
         plain=True)
-    evalcard = (f'<div class="evalcard"><div class="evalhead"><span class="brandeyebrow">EVALUATION</span>'
-                f'<span class="pill2">M1</span></div>{graph_svg()}</div>')
     return (
         '<div class="screen">' + statusbar() + header() + bubble
-        + evalcard
-        + '<div class="cardbox">' + players_block() + '<div class="divider"></div>'
-        + '<div style="padding-top:8px">' + class_rows() + '</div>'
-        + f'<div class="chevrond">{ICON_CHEV_D}</div></div>'
+        + '<div class="evalcard"><div class="line"></div><div class="dot"></div></div>'
+        + players_block()
+        + '<div class="divider"></div>'
+        + '<div style="padding-top:12px">' + class_rows() + '</div>'
+        + f'<div class="chevrond">{ICON_CHEV_D}</div>'
         + '<div class="startbtn">Start Review</div>'
         + '</div>')
+
 
 def details_page() -> str:
     adv = [
@@ -492,26 +471,25 @@ def details_page() -> str:
         f'<span class="lockicon">{ICON_LOCK}</span></div>' for label, icon in adv)
     return (
         '<div class="screen">' + statusbar() + header(bordered=True)
-        + '<div class="cardbox">' + class_rows()
-        + f'<div class="chevrond">{ICON_CHEV_D}</div></div>'
-        + '<div class="cardbox">'
-        + '<div class="grid4"><span class="classlabel">Game Rating</span>'
+        + '<div style="padding-top:10px">' + class_rows() + '</div>'
+        + f'<div class="chevrond">{ICON_CHEV_D}</div>'
+        + '<div class="divider"></div>'
+        + '<div class="grid4" style="margin-top:22px"><span class="classlabel">Game Rating</span>'
           '<span class="ratingbox white">1650</span><span></span>'
           '<span class="ratingbox black">1650</span></div>'
         + '<div class="advtitle">Advanced Stats</div>'
         + adv_rows
         + f'<div class="viewstats">{ICON_BARS}<span>View All Stats</span></div>'
-        + '</div>'
         + f'<div class="actionrow"><span class="actionbtn">{ICON_SHARE}Share</span>'
           f'<span class="actionbtn">{ICON_PLUS}New Game</span></div>'
         + '<div class="startbtn">Start Review</div>'
         + '</div>')
 
+
 def review_page() -> str:
     bubble = coach_bubble(
         title="c4 is the last book move", eval_chip="+0.31",
-        body="Immediately pressuring you with a wing pawn.",
-        metrics=[("Eval", "+0.31"), ("Best move", "c4"), ("Book", "Last")])
+        body="Immediately pressuring you with a wing pawn.")
     movestrip = (
         '<div class="movestrip">'
         f'<span class="chev">{ICON_CHEV_L}</span>'
@@ -525,7 +503,7 @@ def review_page() -> str:
         + ICON_CHEV_R + '</span></div>')
     bottom = (
         '<div class="bottombar">'
-        f'<span class="bbtn pressed">{ICON_BULB}<span>Explain</span></span>'
+        f'<span class="bbtn">{ICON_BULB}<span>Explain</span></span>'
         f'<span class="bbtn dim">{ICON_BEST}<span>Best</span></span>'
         f'<span class="bbtn">{ICON_STAR}<span>Skills</span></span>'
         '<span class="nextbtn">Next</span></div>')
@@ -550,7 +528,8 @@ def review_page() -> str:
 
 def page(body: str) -> str:
     return ("<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
-            "<style>" + CSS + "</style>"
+            "<style>@font-face{font-family:'Roboto';src:url('fonts/roboto-var.woff2') "
+            "format('woff2');font-weight:100 900;}" + CSS + "</style>"
             "<script>" + BOARD_JS + "</script></head><body>"
             + body + "</body></html>")
 
