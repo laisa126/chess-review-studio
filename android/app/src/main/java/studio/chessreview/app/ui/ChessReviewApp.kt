@@ -552,6 +552,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 badgeSymbol = badgeSymbol,
                                 badgeColor = badgeColor,
                                 badgeIsBook = lastLabel?.label == "Book",
+                                evalWhiteShare = evalWhiteShare(analysis),
                                 lastMoveSan = if (displayIndex > 0) game.sans[displayIndex - 1] else null,
                                 soundEnabled = state.soundEnabled && !state.isScanning && state.scanPreviewIndex == null,
                                 showArrows = state.showArrows,
@@ -1115,6 +1116,31 @@ private fun GreenCtaButton(
     }
 }
 @Composable
+private fun EvalBarPill(whiteShare: Float, flipped: Boolean, modifier: Modifier = Modifier) {
+    val animatedShare by animateFloatAsState(
+        whiteShare.coerceIn(0.03f, 0.97f),
+        tween(350),
+        label = "evalBarShare"
+    )
+    // From Black's perspective the top of the board is White's home side,
+    // so White's portion sits at the top of the pill.
+    val topShare = if (flipped) animatedShare else 1f - animatedShare
+    val topColor = if (flipped) Color(0xFFF1F1F1) else Color(0xFF171410)
+    val bottomColor = if (flipped) Color(0xFF171410) else Color(0xFFF1F1F1)
+    Column(
+        modifier = modifier
+            .width(16.dp)
+            .height(68.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .border(1.dp, Color(0xFF4C4847), RoundedCornerShape(8.dp))
+            .background(Color(0xFF171410))
+    ) {
+        Box(Modifier.fillMaxWidth().weight(topShare).background(topColor))
+        Box(Modifier.fillMaxWidth().weight(1f - topShare).background(bottomColor))
+    }
+}
+
+@Composable
 private fun BulbGlyph(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
@@ -1450,6 +1476,19 @@ private fun classificationSymbol(label: String?): String? = when (label) {
     "Blunder" -> "??"
     else -> null
 }
+private fun evalWhiteShare(analysis: PositionAnalysis?): Float {
+    if (analysis != null) {
+        val mate = analysis.mateWhite
+        if (mate != null && mate != 0) return if (mate > 0) 0.97f else 0.03f
+        val cp = analysis.evalWhiteCp
+        if (cp != null) {
+            val share = 1.0 / (1.0 + kotlin.math.pow(10.0, -cp / 400.0))
+            return (0.04 + share * 0.92).toFloat()
+        }
+    }
+    return 0.5f
+}
+
 private fun evalChipText(analysis: PositionAnalysis?): String = when {
     analysis == null -> "—"
     analysis.mateWhite != null && analysis.mateWhite != 0 ->
@@ -2681,6 +2720,7 @@ private fun Board(
     badgeSymbol: String? = null,
     badgeColor: Color = Color(0xFF43A047),
     badgeIsBook: Boolean = false,
+    evalWhiteShare: Float = 0.5f,
     lastMoveSan: String? = null,
     soundEnabled: Boolean = true,
     showArrows: Boolean = true,
@@ -2931,6 +2971,11 @@ private fun Board(
             }
         }
 
+        EvalBarPill(
+            whiteShare = evalWhiteShare,
+            flipped = flipped,
+            modifier = Modifier.align(Alignment.CenterStart).offset(x = (-8).dp)
+        )
         if (bestMove != null && showArrows) {
             val arrowProgress = remember(bestMove, flipped) { Animatable(0f) }
             LaunchedEffect(bestMove, flipped) {

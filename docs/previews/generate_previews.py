@@ -292,7 +292,11 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .gchip.sel { background:#81B64C; color:#FFFFFF; }
 
 /* board */
-.boardwrap { flex:none; display:flex; justify-content:center; }
+.boardwrap { flex:none; display:flex; justify-content:center; position:relative; }
+.evalpill-v { position:absolute; left:-7px; top:50%; transform:translateY(-50%); width:16px; height:68px;
+              border-radius:8px; overflow:hidden; border:1px solid #4C4847; display:flex; flex-direction:column; z-index:2; }
+.evalpill-v .ep-top { background:#F1F1F1; flex:none; }
+.evalpill-v .ep-bot { background:#171410; flex:1; }
 .boardwrap.grow { flex:1; align-items:center; }
 .boardimg { width:412px; height:412px; display:block; }
 .hint { height:18px; flex:none; padding:0 12px; font-size:12px; color:#F7C631;
@@ -743,7 +747,7 @@ def coach_html() -> str:
         '<div class="bubble"><div class="bubble-head">'
         f'{badge}<span class="bubble-title">d4 is a book move</span>'
         '<span class="evalpill">+0.21</span></div>'
-        '<div class="bubble-body">This is the second-most successful starting move.</div>'
+        '<div class="bubble-body">This is the second-most popular starting move.</div>'
         '</div></div></div>')
 
 
@@ -769,6 +773,7 @@ def chips_html() -> str:
 def board_html(grow: bool = False) -> str:
     cls = "boardwrap grow" if grow else "boardwrap"
     return (f'<div class="{cls}" style="margin-top:8px">'
+            '<span class="evalpill-v"><span class="ep-top" style="height:53%"></span><span class="ep-bot"></span></span>'
             f'<img class="boardimg" src="{BOARD_URI}" alt=""></div>')
 
 
