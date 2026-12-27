@@ -126,7 +126,7 @@ jobs:
       - name: Build native Stockfish from source
         shell: bash
         env:
-          STOCKFISH_REF: sf_19
+          STOCKFISH_REF: sf_18
         run: bash android/scripts/build-stockfish.sh
 
       - name: Build native Kotlin release APK (debug-signed)
@@ -167,23 +167,23 @@ jobs:
             "runtime": "static web application and native Kotlin Android app",
             "androidApk": "chess-review-studio-$TAG-android-release.apk",
             "androidSigning": "debug",
-            "androidBuild": "Kotlin/Jetpack Compose; native Stockfish sf_19 compiled from source in GitHub Actions with the Android NDK",
-            "engine": "Stockfish.js 19 lite WASM for web; native Stockfish sf_19 (arm64) for Android"
+            "androidBuild": "Kotlin/Jetpack Compose; native Stockfish sf_18 compiled from source in GitHub Actions with the Android NDK",
+            "engine": "Stockfish.js 18 lite-single WASM for web; native Stockfish sf_18 full NNUE (arm64) for Android"
           }
           EOF
           (cd release-package && zip -q -r "../chess-review-studio-$TAG-web.zip" .)
           curl --fail --location --silent --show-error \
-            https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.2.tar.gz \
-            --output stockfish-js-v19.0.2-corresponding-source.tar.gz
-          tar -tzf stockfish-js-v19.0.2-corresponding-source.tar.gz >/dev/null
-          tar -tzf stockfish-sf_19-corresponding-source.tar.gz >/dev/null
+            https://github.com/nmrugg/stockfish.js/archive/refs/tags/v18.0.8.tar.gz \
+            --output stockfish-js-v18.0.8-corresponding-source.tar.gz
+          tar -tzf stockfish-js-v18.0.8-corresponding-source.tar.gz >/dev/null
+          tar -tzf stockfish-sf_18-corresponding-source.tar.gz >/dev/null
           sha256sum \
             "chess-review-studio-$TAG-web.zip" \
             "chess-review-studio-$TAG-android-release.apk" \
-            stockfish-js-v19.0.2-corresponding-source.tar.gz \
-            stockfish-sf_19-corresponding-source.tar.gz \
-            release-package/engine/stockfish-19-lite.js \
-            release-package/engine/stockfish-19-lite.wasm \
+            stockfish-js-v18.0.8-corresponding-source.tar.gz \
+            stockfish-sf_18-corresponding-source.tar.gz \
+            release-package/engine/stockfish-18-lite-single.js \
+            release-package/engine/stockfish-18-lite-single.wasm \
             > "chess-review-studio-$TAG-SHA256SUMS.txt"
 
       - name: Upload workflow artifacts
@@ -194,8 +194,8 @@ jobs:
             chess-review-studio-${{ steps.version.outputs.tag }}-web.zip
             chess-review-studio-${{ steps.version.outputs.tag }}-android-release.apk
             chess-review-studio-${{ steps.version.outputs.tag }}-SHA256SUMS.txt
-            stockfish-js-v19.0.2-corresponding-source.tar.gz
-            stockfish-sf_19-corresponding-source.tar.gz
+            stockfish-js-v18.0.8-corresponding-source.tar.gz
+            stockfish-sf_18-corresponding-source.tar.gz
             release-package/RELEASE-METADATA.json
           if-no-files-found: error
           retention-days: 90
@@ -223,8 +223,8 @@ jobs:
             "chess-review-studio-$TAG-web.zip" \
             "chess-review-studio-$TAG-android-release.apk" \
             "chess-review-studio-$TAG-SHA256SUMS.txt" \
-            stockfish-js-v19.0.2-corresponding-source.tar.gz \
-            stockfish-sf_19-corresponding-source.tar.gz \
+            stockfish-js-v18.0.8-corresponding-source.tar.gz \
+            stockfish-sf_18-corresponding-source.tar.gz \
             release-package/RELEASE-METADATA.json \
             --clobber
 

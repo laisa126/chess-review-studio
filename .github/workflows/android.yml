@@ -62,7 +62,7 @@ jobs:
       - name: Build native Stockfish from source
         shell: bash
         env:
-          STOCKFISH_REF: sf_19
+          STOCKFISH_REF: sf_18
         run: bash android/scripts/build-stockfish.sh
 
       - name: Test and build Kotlin app

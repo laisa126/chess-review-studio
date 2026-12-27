@@ -6,10 +6,10 @@ Chess Review Studio does not include Chess.com proprietary application code, bra
 
 - Component: Stockfish.js 19 lite worker and matching WebAssembly binary
 - Package: `stockfish@19.0.2`
-- Files: `public/engine/stockfish-19-lite.js`, `public/engine/stockfish-19-lite.wasm`
+- Files: `public/engine/stockfish-18-lite-single.js`, `public/engine/stockfish-18-lite-single.wasm`
 - Copyright notice: Stockfish.js © 2026 Chess.com, LLC; based on Stockfish by T. Romstad, M. Costalba, J. Kiiski, G. Linscott, and contributors; network attribution appears in the worker header.
 - License: GNU General Public License version 3
-- Exact upstream tag: https://github.com/nmrugg/stockfish.js/tree/v19.0.2 (`6ab3d63f7fe06d609b113f1caff2eac039542843`)
+- Exact upstream tag: https://github.com/nmrugg/stockfish.js/tree/v18.0.8 (`6ab3d63f7fe06d609b113f1caff2eac039542843`)
 - Package version: https://www.npmjs.com/package/stockfish/v/19.0.2
 - Stockfish source: https://github.com/official-stockfish/Stockfish
 
@@ -17,12 +17,12 @@ The JavaScript file retains its upstream copyright and GPL header. The distribut
 
 ## Native Android Stockfish
 
-- Component: Stockfish `sf_19` compiled from source in GitHub Actions for Android `arm64-v8a`
+- Component: Stockfish `sf_18` compiled from source in GitHub Actions for Android `arm64-v8a`
 - Packaging: `lib/arm64-v8a/libstockfish.so` (a PIE executable launched by the Kotlin app over UCI)
-- Build: `android/scripts/build-stockfish.sh` downloads the official `sf_19` tag archive, builds with Android NDK `28.2.13676358` (`ARCH=armv8 COMP=ndk`, 16 KB max-page-size alignment), strips the binary, and verifies it by SHA-256 in CI
+- Build: `android/scripts/build-stockfish.sh` downloads the official `sf_18` tag archive, builds with Android NDK `28.2.13676358` (`ARCH=armv8 COMP=ndk`, 16 KB max-page-size alignment), strips the binary, and verifies it by SHA-256 in CI
 - License: GNU General Public License version 3
-- Source: https://github.com/official-stockfish/Stockfish/tree/sf_19
-- Release asset: `stockfish-sf_19-corresponding-source.tar.gz` (exact tarball used for the build, listed in `SHA256SUMS.txt`)
+- Source: https://github.com/official-stockfish/Stockfish/tree/sf_18
+- Release asset: `stockfish-sf_18-corresponding-source.tar.gz` (exact tarball used for the build, listed in `SHA256SUMS.txt`)
 
 ## chess.js
 

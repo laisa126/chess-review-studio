@@ -422,7 +422,7 @@ export function exportAnnotatedPgn(game: GameRecord): string {
     ...(game.meta.blackRating ? { BlackElo: String(game.meta.blackRating) } : {}),
     ...(game.meta.eco ? { ECO: game.meta.eco } : {}),
     ...(game.meta.opening ? { Opening: game.meta.opening } : {}),
-    Annotator: 'Chess Review Studio · Stockfish 19',
+    Annotator: 'Chess Review Studio · Stockfish 18',
   };
   const root = game.nodes[game.rootId];
   if (root.fen !== DEFAULT_POSITION) {

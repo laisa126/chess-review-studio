@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds Stockfish sf_19 from the pinned official source tarball with the
+# Builds Stockfish sf_18 from the pinned official source tarball with the
 # Android NDK and packages the resulting arm64 executable as
 # app/src/main/jniLibs/arm64-v8a/libstockfish.so. GitHub Actions runs this
 # script (see .github/workflows/android.yml and release.yml); it is also the
 # local-development path when ANDROID_NDK_HOME is configured.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-REF="${STOCKFISH_REF:-sf_19}"
+REF="${STOCKFISH_REF:-sf_18}"
 WORK_DIR="${STOCKFISH_WORK_DIR:-$ROOT_DIR/android/build/stockfish}"
 SRC_DIR="$WORK_DIR/$REF"
 ARCHIVE="$ROOT_DIR/stockfish-$REF-corresponding-source.tar.gz"

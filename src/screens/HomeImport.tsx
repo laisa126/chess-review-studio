@@ -19,7 +19,7 @@ export function HomeScreen({ recentGames, quota, onImport, onOpenGame, onLoadSam
     <main className="home-screen screen-scroll">
       <header className="home-topbar">
         <div><span className="eyebrow">LOCAL-FIRST CHESS INTELLIGENCE</span><h1>Review deeper.<br /><em>Play the position.</em></h1></div>
-        <div className="home-engine-status glass"><span className="status-orb" /><div><b>Stockfish 19</b><small>WASM · runs on your device</small></div></div>
+        <div className="home-engine-status glass"><span className="status-orb" /><div><b>Stockfish 18</b><small>WASM · runs on your device</small></div></div>
       </header>
 
       <section className="hero-review-card">

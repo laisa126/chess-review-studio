@@ -1,6 +1,6 @@
 # Chess Review Studio
 
-A local-first chess game review and interactive analysis application built with React, TypeScript, chess.js, IndexedDB, and **real Stockfish 19 WASM**.
+A local-first chess game review and interactive analysis application built with React, TypeScript, chess.js, IndexedDB, and **real Stockfish 18 WASM**.
 
 Chess Review Studio provides a familiar green-and-cream analysis board, move-by-move engine review, MultiPV alternatives, Retry training, evaluation graphs, transparent accuracy reporting, and an immutable “what if?” variation tree. All core chess and engine work runs in the browser. No Chess.com account or analysis server is required.
 
@@ -54,7 +54,7 @@ Renders of **every screen in the Android (Kotlin/Compose) app**, matching the cu
 
 <p align="center">
   <img src="docs/previews/android-engine.png" width="250" alt="Engine tab showing the analysis panel: Analyze game, This position and Stop buttons, Stockfish +0.31 card, Best move and Next above the bottom tabs">
-  <img src="docs/previews/android-engine-setup.png" width="250" alt="Engine tab top view: Stockfish sf_19 ready status card (34/34 positions scanned, Balanced), Quick/Balanced/Deep scan preset buttons, Auto-analyze position toggle and Board options (Move sounds, Best-move arrow, Piece animation)">
+  <img src="docs/previews/android-engine-setup.png" width="250" alt="Engine tab top view: Stockfish sf_18 ready status card (34/34 positions scanned, Balanced), Quick/Balanced/Deep scan preset buttons, Auto-analyze position toggle and Board options (Move sounds, Best-move arrow, Piece animation)">
   <img src="docs/previews/android-game.png" width="250" alt="Game tab: Review summary primary button and Import dropdown, Import game from Chess.com button, and the PGN title card (Paul Morphy vs Duke Karl / Count Isouard, Paris 1858, 1-0)">
 </p>
 
@@ -109,8 +109,8 @@ The engine boundary accepts and returns typed position-analysis objects. A serve
 
 The checked-in matching engine pair is:
 
-- `public/engine/stockfish-19-lite.js`
-- `public/engine/stockfish-19-lite.wasm`
+- `public/engine/stockfish-18-lite-single.js`
+- `public/engine/stockfish-18-lite-single.wasm`
 
 Both come from the `stockfish` npm package version `19.0.2`. The JavaScript worker resolves the WASM file beside itself. The production verification script checks that both assets exist, checks the WASM magic bytes and minimum size, and confirms the Stockfish.js identity/license header.
 
@@ -223,7 +223,7 @@ npm run build
 npm run verify:build
 ```
 
-The Android app is a separate native **Kotlin/Jetpack Compose** project under `android/`. GitHub Actions builds it entirely in CI: the workflow installs the Android SDK/NDK, compiles Stockfish `sf_19` from the pinned official source tarball (`android/scripts/build-stockfish.sh`), packages the arm64 engine as `lib/arm64-v8a/libstockfish.so`, runs the Kotlin unit tests, and assembles the R8-minified release APK signed with the debug key (`chess-review-studio-<tag>-android-release.apk`). The Kotlin app launches that native binary as a UCI child process — no WebView and no WASM worker — so position/game scanning is serialized, cancellable, and restartable like a desktop engine. Because the APK uses a debug signature, treat it as an evaluation/sideload build rather than a store-ready signed release.
+The Android app is a separate native **Kotlin/Jetpack Compose** project under `android/`. GitHub Actions builds it entirely in CI: the workflow installs the Android SDK/NDK, compiles Stockfish `sf_18` from the pinned official source tarball (`android/scripts/build-stockfish.sh`), packages the arm64 engine as `lib/arm64-v8a/libstockfish.so`, runs the Kotlin unit tests, and assembles the R8-minified release APK signed with the debug key (`chess-review-studio-<tag>-android-release.apk`). The Kotlin app launches that native binary as a UCI child process — no WebView and no WASM worker — so position/game scanning is serialized, cancellable, and restartable like a desktop engine. Because the APK uses a debug signature, treat it as an evaluation/sideload build rather than a store-ready signed release.
 
 ## GitHub Actions
 
@@ -242,7 +242,7 @@ The Android app is a separate native **Kotlin/Jetpack Compose** project under `a
 
 ### Android Kotlin CI
 
-`.github/workflows/android.yml` runs on `main` pushes and pull requests that touch `android/**` (and on manual dispatch). It installs JDK 17, Android SDK platform 35/build-tools, and NDK `28.2.13676358`; builds Stockfish `sf_19` from source for `arm64-v8a` with 16 KB page-size alignment; runs `./gradlew testDebugUnitTest assembleDebug`; verifies `lib/arm64-v8a/libstockfish.so` and `classes.dex` are packaged; and uploads the debug APK as a workflow artifact.
+`.github/workflows/android.yml` runs on `main` pushes and pull requests that touch `android/**` (and on manual dispatch). It installs JDK 17, Android SDK platform 35/build-tools, and NDK `28.2.13676358`; builds Stockfish `sf_18` from source for `arm64-v8a` with 16 KB page-size alignment; runs `./gradlew testDebugUnitTest assembleDebug`; verifies `lib/arm64-v8a/libstockfish.so` and `classes.dex` are packaged; and uploads the debug APK as a workflow artifact.
 
 The Android review flow follows a Game Review pattern: a summary screen (coach bubble, tappable evaluation graph, per-player accuracy and classification counts, key moments, Start Review) opens automatically when a scan finishes, and the review screen pins the coach bubble (classification badge, headline, eval chip, explanation), the board with a destination-square classification badge, a horizontal move strip, and a Moves/Explain/Best/Skills + Next bottom bar, while presets/engine detail and the auto-scrolling paired move list live in the tabs below. The web review keeps its topbar — and, on larger screens, the board — sticky while the coach and move panels scroll. See `docs/ANALYSIS_UI_PLAN.md` for the sticky-vs-scrollable rationale.
 
@@ -288,7 +288,7 @@ public/
   engine/      Stockfish.js/WASM plus license and source notices
   icons/       original app icon
 android/       native Kotlin/Jetpack Compose app (Stockfish UCI process, chess/PGN core)
-  scripts/     build-stockfish.sh — compiles Stockfish sf_19 with the NDK in CI
+  scripts/     build-stockfish.sh — compiles Stockfish sf_18 with the NDK in CI
 .github/
   workflows/   web CI, Android Kotlin CI, and production release automation
 scripts/       production artifact verification

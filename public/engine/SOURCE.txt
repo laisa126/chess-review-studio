@@ -1,13 +1,11 @@
-Stockfish.js 19 lite Web Worker and matching WASM binary
-Package version: stockfish@19.0.2
-License: GNU General Public License version 3
-
-Corresponding source and build system:
-https://github.com/nmrugg/stockfish.js/tree/v19.0.2
-Tag commit: 6ab3d63f7fe06d609b113f1caff2eac039542843
-https://www.npmjs.com/package/stockfish/v/19.0.2
-
-Official Stockfish source:
-https://github.com/official-stockfish/Stockfish
-
-The exact distributed files are retained in this project's tagged source under public/engine/.
+Stockfish.js 18 — lite single-threaded WASM build
+Source: https://github.com/nmrugg/stockfish.js — npm package stockfish@18.0.8
+Files: bin/stockfish-18-lite-single.js and bin/stockfish-18-lite-single.wasm
+Based on Stockfish 18: https://github.com/official-stockfish/Stockfish (tag sf_18)
+License: GPLv3 (see COPYING.txt). Stockfish.js (c) 2026 Chess.com, LLC;
+Stockfish (c) its contributors.
+Note: this lite build uses Stockfish's small NNUE network so it loads and
+scans fast in a browser, with no cross-origin-isolation headers required.
+The Android app bundles the exact engine Chess.com uses for Game Review —
+native Stockfish 18 with the full NNUE network — compiled in CI from the
+pinned official sf_18 source (see android/scripts/build-stockfish.sh).

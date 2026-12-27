@@ -87,7 +87,7 @@ export function SettingsScreen({ settings, quota, onChange, onClearCache }: Sett
       <header className="screen-header-row"><div><span className="eyebrow">PREFERENCES</span><h1>Studio settings</h1><p>Analysis strength, board behavior, appearance, and local review allowance.</p></div><span className="version-pill">v{APP_VERSION}</span></header>
       <div className="settings-layout">
         <section className="settings-card glass-panel">
-          <header><span className="settings-icon"><Icon name="engine" /></span><div><h2>Engine analysis</h2><p>Real Stockfish 19 WASM · all search happens locally.</p></div></header>
+          <header><span className="settings-icon"><Icon name="engine" /></span><div><h2>Engine analysis</h2><p>Real Stockfish 18 WASM · all search happens locally.</p></div></header>
           <div className="preset-grid">
             {(Object.keys(ENGINE_PRESETS) as Array<keyof typeof ENGINE_PRESETS>).map((preset) => { const config = ENGINE_PRESETS[preset]; const active = settings.engine.depth === config.depth && settings.engine.timeMs === config.timeMs && settings.engine.multiPv === config.multiPv; return <button type="button" key={preset} className={active ? 'active' : ''} onClick={() => patch({ engine: { ...config } })}><strong>{preset[0].toUpperCase() + preset.slice(1)}</strong><small>Depth {config.depth} · {config.multiPv} lines</small></button>; })}
           </div>

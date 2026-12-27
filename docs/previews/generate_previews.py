@@ -242,6 +242,8 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .hchip.back svg { width:28px; height:28px; }
 .hchip.srch svg { width:30px; height:30px; }
 .hchip.gear svg { width:24px; height:24px; }
+.hchip.flip svg { width:26px; height:26px; }
+.hdr.sum .hchip.gear svg { width:26px; height:26px; }
 .htitle { position:absolute; left:50%; top:50%; transform:translate(-50%,-56%); font-size:17.5px; font-weight:800; letter-spacing:-0.4px; color:#F1F1F1; white-space:nowrap; }
 .apptitle { flex:1; font-size:17px; font-weight:800; color:#F1F1F1; white-space:nowrap; }
 .importbtn { border:1px solid #4C4847; border-radius:12px; padding:8px 16px; font-size:14px; background:#3E3B38;
@@ -363,7 +365,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* game tab */
 .gametop { display:flex; gap:8px; flex:none; }
 .gametop .btn { height:40px; padding:0 14px; }
-.card-title { font-size:14px; font-weight:700; letter-spacing:.4px; color:#F1F1F1; margin-bottom:6px; }
+.card-title { font-size:14px; font-weight:700; letter-spacing:-0.2px; color:#F1F1F1; margin-bottom:6px; }
 .card-line { font-size:14px; line-height:20px; color:#F1F1F1; }
 .card-line.mut { color:#969592; }
 .mt12 { margin-top:12px; }
@@ -594,11 +596,13 @@ def header(back_enabled: bool = True, summary: bool = False) -> str:
     """App header: back arrow, centred title, search + settings icons."""
     cls = "hdr sum" if summary else "hdr"
     dis = "" if back_enabled else " dis"
+    right = (f'<span class="hchip flip">{ICON_FLIP}</span>' if summary
+             else f'<span class="hchip srch">{ICON_SEARCHSTAR}</span>')
     return (f'<div class="{cls}">'
             f'<span class="hchip back{dis}">{ICON_BACK}</span>'
             f'<span class="htitle">Game Review</span>'
             '<span style="flex:1"></span>'
-            f'<span class="hchip srch">{ICON_SEARCHSTAR}</span>'
+            + right +
             f'<span class="hchip gear">{ICON_GEAR}</span>'
             f'</div>')
 
@@ -843,7 +847,7 @@ def engine_tab_html() -> str:
 
 def engine_tab_top_html() -> str:
     return (
-        '<div class="card"><div class="st-status">Stockfish sf_19 ready</div>'
+        '<div class="card"><div class="st-status">Stockfish sf_18 ready</div>'
         '<div class="st-line">34/34 positions scanned · Balanced</div></div>'
         '<div class="eng-title">Scan preset</div>'
         '<div class="presetrow"><span class="preset">Quick</span>'
@@ -871,7 +875,7 @@ def game_tab_html() -> str:
         '<div class="card-line">Result 1-0 • 33 moves</div>'
         '<div class="card-line">Move 12/33</div></div>'
         '<div class="copybtn mt12">Copy PGN</div>'
-        '<div class="tip">Native Kotlin app · Stockfish sf_19 runs on-device. '
+        '<div class="tip">Native Kotlin app · Stockfish sf_18 runs on-device. '
         'Move labels appear in the Moves tab after a scan.</div>')
 
 
@@ -1159,7 +1163,8 @@ def main() -> None:
         print(f"wrote {html_path}")
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(
+            args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
         ctx = browser.new_context(viewport={"width": W, "height": H},
                                   device_scale_factor=2)
         for name, _ in PAGES:

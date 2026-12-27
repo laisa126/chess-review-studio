@@ -1,12 +1,12 @@
 /* Chess Review Studio offline runtime cache. */
-const CACHE = 'chess-review-studio-v1';
+const CACHE = 'chess-review-studio-v2';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/app-icon.svg',
-  './engine/stockfish-19-lite.js',
-  './engine/stockfish-19-lite.wasm'
+  './engine/stockfish-18-lite-single.js',
+  './engine/stockfish-18-lite-single.wasm'
 ];
 
 self.addEventListener('install', (event) => {

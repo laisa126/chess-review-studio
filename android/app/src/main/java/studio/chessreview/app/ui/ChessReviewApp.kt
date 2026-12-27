@@ -1475,7 +1475,7 @@ private fun GameTabContent(
             Text("Copy PGN")
         }
         Text(
-            text = "Native Kotlin app · Stockfish sf_19 runs on-device. Move labels appear in the Moves tab after a scan.",
+            text = "Native Kotlin app · Stockfish sf_18 runs on-device. Move labels appear in the Moves tab after a scan.",
             fontSize = 13.sp, lineHeight = 17.sp,
             color = CmMuted
         )
@@ -2206,28 +2206,29 @@ private fun SummaryScreen(
                 onClick = onCloseReview,
                 
             ) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Back to review", tint = CmMuted)
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Back to review", tint = HeaderIconTint, modifier = Modifier.size(32.dp))
             }
             Text(
                 text = "Game Review",
                 color = CmText,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 17.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.4).sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).offset(y = (-1).dp)
             )
             IconButton(
                 onClick = onFlip,
                 
             ) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Flip board", tint = CmText)
+                Icon(Icons.Filled.Refresh, contentDescription = "Flip board", tint = HeaderIconTint, modifier = Modifier.size(26.dp))
             }
             IconButton(
                 onClick = onEngine,
                 
             ) {
-                Icon(Icons.Filled.Settings, contentDescription = "Engine settings", tint = CmText)
+                Icon(Icons.Filled.Settings, contentDescription = "Engine settings", tint = HeaderIconTint, modifier = Modifier.size(26.dp))
             }
         }
 
@@ -2492,7 +2493,7 @@ private fun SummaryScreen(
                                     Icons.Filled.Lock,
                                     contentDescription = null,
                                     tint = CmMuted,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
@@ -3029,7 +3030,7 @@ private fun AnalysisPanel(state: ChessUiState) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Stockfish", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+            Text("Stockfish", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp)
             Text(
                 text = state.currentEvalText,
                 fontSize = 24.sp,

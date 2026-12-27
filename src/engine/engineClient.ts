@@ -65,7 +65,7 @@ export class StockfishClient {
       try {
         // Keep the engine and its matching WASM binary together. document.baseURI
         // makes this work both at / and in a portable release subdirectory.
-        const url = new URL('engine/stockfish-19-lite.js', document.baseURI);
+        const url = new URL('engine/stockfish-18-lite-single.js', document.baseURI);
         this.worker = new Worker(url, { name: 'chess-review-stockfish' });
         this.worker.addEventListener('message', this.handleMessage);
         this.worker.addEventListener('error', this.handleWorkerError);

@@ -8,8 +8,8 @@ const required = [
   'manifest.webmanifest',
   'sw.js',
   'icons/app-icon.svg',
-  'engine/stockfish-19-lite.js',
-  'engine/stockfish-19-lite.wasm',
+  'engine/stockfish-18-lite-single.js',
+  'engine/stockfish-18-lite-single.wasm',
   'engine/COPYING.txt',
   'engine/SOURCE.txt',
 ];
@@ -22,15 +22,15 @@ for (const relative of required) {
   console.log(`✓ ${relative} (${info.size.toLocaleString()} bytes)`);
 }
 
-const wasmPath = resolve(root, 'engine/stockfish-19-lite.wasm');
+const wasmPath = resolve(root, 'engine/stockfish-18-lite-single.wasm');
 const wasm = await readFile(wasmPath);
 if (wasm.length < 1_000_000) throw new Error('Stockfish WASM is unexpectedly small.');
 if (!wasm.subarray(0, 4).equals(Buffer.from([0x00, 0x61, 0x73, 0x6d]))) {
   throw new Error('Stockfish asset does not have a valid WebAssembly magic header.');
 }
 
-const engineJs = await readFile(resolve(root, 'engine/stockfish-19-lite.js'), 'utf8');
-if (!engineJs.includes('Stockfish.js 19') || !engineJs.includes('GPLv3')) {
+const engineJs = await readFile(resolve(root, 'engine/stockfish-18-lite-single.js'), 'utf8');
+if (!engineJs.includes('Stockfish.js 18') || !engineJs.includes('GPLv3')) {
   throw new Error('Stockfish worker identity/license header is missing.');
 }
 

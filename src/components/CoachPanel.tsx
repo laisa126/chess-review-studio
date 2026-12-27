@@ -41,7 +41,7 @@ export function CoachPanel({
       {analyzing && (
         <div className="engine-progress-card">
           <div className="engine-progress-row">
-            <span><Icon name="engine" size={16} /> Stockfish 19</span>
+            <span><Icon name="engine" size={16} /> Stockfish 18</span>
             <b>{progress.depth ? `depth ${progress.depth} · ${progress.nodes.toLocaleString()} nodes` : 'starting'}</b>
           </div>
           <div className="progress-track"><span style={{ width: `${Math.max(2, progress.fraction * 100)}%` }} /></div>
