@@ -27,6 +27,9 @@ import studio.chessreview.app.chess.PgnParser
 import studio.chessreview.app.chess.Position
 import studio.chessreview.app.chess.OpeningBook
 import studio.chessreview.app.chess.fileOf
+import studio.chessreview.app.chess.Piece
+import studio.chessreview.app.chess.rankOf
+import studio.chessreview.app.chess.squareAt
 import kotlin.math.pow
 import studio.chessreview.app.engine.EngineInfo
 import studio.chessreview.app.engine.SearchRequest
@@ -85,13 +88,15 @@ data class PositionAnalysis(
     val nodes: Long?,
     val nps: Int?,
     val secondEvalWhiteCp: Int? = null,
-    val secondMateWhite: Int? = null
+    val secondMateWhite: Int? = null,
+    val pvUci: List<String> = emptyList()
 )
 
 data class MoveLabel(
     val label: String,
     val cpLoss: Int,
-    val bestMove: String?
+    val bestMove: String?,
+    val expectedLoss: Double = 0.0
 )
 
 data class ChessComGameSummary(
@@ -603,7 +608,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             nodes = info?.nodes,
             nps = info?.nps,
             secondEvalWhiteCp = scoreToWhiteCp(secondInfo?.score, turnIsWhite),
-            secondMateWhite = scoreToWhiteMate(secondInfo?.score, turnIsWhite)
+            secondMateWhite = scoreToWhiteMate(secondInfo?.score, turnIsWhite),
+            pvUci = info?.pv ?: emptyList()
         )
     }
 
@@ -735,20 +741,66 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun materialCp(position: Position, color: Color): Int {
-        var total = 0
-        for (piece in position.board) {
-            if (piece == null || piece.color != color) continue
-            total += when (piece.type) {
-                PieceType.PAWN -> 100
-                PieceType.KNIGHT -> 320
-                PieceType.BISHOP -> 330
-                PieceType.ROOK -> 500
-                PieceType.QUEEN -> 900
-                else -> 0
-            }
+    private fun pieceValueCp(type: PieceType): Int = when (type) {
+        PieceType.PAWN -> 100
+        PieceType.KNIGHT -> 300
+        PieceType.BISHOP -> 315
+        PieceType.ROOK -> 500
+        PieceType.QUEEN -> 900
+        PieceType.KING -> 10000
+    }
+
+    private fun isCaptureMove(position: Position, move: Move): Boolean {
+        val target = position.board.getOrNull(move.to)
+        if (target != null) return target.color != position.turn
+        val moving = position.board.getOrNull(move.from)
+        return moving?.type == PieceType.PAWN && fileOf(move.from) != fileOf(move.to)
+    }
+
+    private fun capturedPiece(position: Position, move: Move): Piece? {
+        val target = position.board.getOrNull(move.to)
+        if (target != null) return target
+        val moving = position.board.getOrNull(move.from)
+        if (moving?.type == PieceType.PAWN && fileOf(move.from) != fileOf(move.to)) {
+            val capSquare = squareAt(fileOf(move.to), rankOf(move.from))
+            return position.board.getOrNull(capSquare)
         }
-        return total
+        return null
+    }
+
+    /**
+     * Sacrifice detection ported from the web engine (tactics.ts): the move
+     * offers a piece the opponent can capture on the target square, the
+     * capture is unfavourable (moving piece worth more than what it takes),
+     * and the engine PV either accepts the offer or the piece is worth a
+     * rook or more. Instant material swing after the move is always zero
+     * for sacrifices (the loss only happens on the recapture), so swing-based
+     * detection can never fire.
+     */
+    private fun isSacrificeMove(position: Position, uci: String?, pvUci: List<String>): Boolean {
+        if (uci.isNullOrBlank()) return false
+        val move = position.findLegalByUci(uci) ?: return false
+        val moving = position.board.getOrNull(move.from) ?: return false
+        if (moving.type == PieceType.KING) return false
+        val captured = capturedPiece(position, move)
+        val after = position.apply(move)
+        val opponentCaptures = after.legalMoves().any { reply ->
+            reply.to == move.to && isCaptureMove(after, reply)
+        }
+        if (!opponentCaptures) return false
+        val movingValue = pieceValueCp(moving.type)
+        val unfavorable = if (captured != null) {
+            movingValue >= pieceValueCp(captured.type) + 200
+        } else {
+            movingValue >= 300
+        }
+        if (!unfavorable) return false
+        if (pvUci.size > 1) {
+            val reply = Move.parseUci(pvUci[1])
+            val accepted = reply != null && reply.to == move.to
+            return accepted || movingValue >= 500
+        }
+        return true
     }
 
     private fun expectedWhite(cpWhite: Int): Double {
@@ -774,12 +826,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         if (uci.isNullOrBlank()) return false
         val move = position.findLegalByUci(uci) ?: return false
         if (move.promotion != null) return true
-        val target = position.board.getOrNull(move.to)
-        if (target != null && target.color != position.turn) return true
-        val moving = position.board.getOrNull(move.from)
-        if (moving?.type == PieceType.PAWN && target == null && fileOf(move.from) != fileOf(move.to)) {
-            return true // en passant capture
-        }
+        if (isCaptureMove(position, move)) return true
         val after = position.apply(move)
         return after.isInCheck(after.turn)
     }
@@ -800,8 +847,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             // Brilliant is rare: the engine-best move must also be a real
             // sacrifice (net material given up) or deliver checkmate.
             // An ordinary best move is only Great, however clean it looks.
-            val isSacrifice = materialCp(game.positions[index + 1], mover) -
-                materialCp(game.positions[index], mover) <= -250
+            val isSacrifice = isSacrificeMove(game.positions[index], playedUci, before.pvUci)
             val deliversMate = game.positions[index + 1].status() == GameStatus.CHECKMATE
             // Smart labels (parity with the web engine): losses are measured
             // in expected-score (win%) points and thresholds scale with the
@@ -850,7 +896,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 expectedLoss <= thMistake -> "Mistake"
                 else -> "Blunder"
             }
-            moveLabels[index] = MoveLabel(label, cpLoss, before.bestMove)
+            moveLabels[index] = MoveLabel(label, cpLoss, before.bestMove, expectedLoss)
         }
     }
 
@@ -864,7 +910,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         fun averageLoss(color: Color): Int? {
             val losses = moveLabels.entries
                 .filter { game.positions[it.key].turn == color }
-                .map { it.value.cpLoss }
+                .map { minOf(it.value.cpLoss, 1000) }
             return losses.takeIf { it.isNotEmpty() }?.average()?.toInt()
         }
 

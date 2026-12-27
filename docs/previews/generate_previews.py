@@ -711,19 +711,19 @@ LABEL_SYMBOLS = {
 }
 # ply (1-based) -> (san, label)
 MOVE_LABELS = {
-    1: ("e4", "Book"), 2: ("e5", "Book"), 3: ("Nf3", "Book"), 4: ("d6", "Inaccuracy"),
-    5: ("d4", "Best"), 6: ("Bg4", "Inaccuracy"), 7: ("dxe5", "Excellent"), 8: ("Bxf3", "Mistake"),
-    9: ("Qxf3", "Good"), 10: ("dxe5", "Book"), 11: ("Bc4", "Good"), 12: ("Nf6", "Mistake"),
+    1: ("e4", "Book"), 2: ("e5", "Book"), 3: ("Nf3", "Book"), 4: ("d6", "Book"),
+    5: ("d4", "Best"), 6: ("Bg4", "Inaccuracy"), 7: ("dxe5", "Good"), 8: ("Bxf3", "Inaccuracy"),
+    9: ("Qxf3", "Best"), 10: ("dxe5", "Book"), 11: ("Bc4", "Good"), 12: ("Nf6", "Mistake"),
     13: ("Qb3", "Great"), 14: ("Qe7", "Excellent"), 15: ("Nc3", "Excellent"), 16: ("c6", "Book"),
-    17: ("Bg5", "Best"), 18: ("b5", "Inaccuracy"), 19: ("Nxb5", "Great"), 20: ("cxb5", "Inaccuracy"),
+    17: ("Bg5", "Great"), 18: ("b5", "Inaccuracy"), 19: ("Nxb5", "Great"), 20: ("cxb5", "Inaccuracy"),
     21: ("Bxb5+", "Great"), 22: ("Nbd7", "Best"), 23: ("O-O-O", "Great"), 24: ("Rd8", "Best"),
-    25: ("Rxd7", "Best"), 26: ("Rxd7", "Excellent"), 27: ("Rd1", "Great"), 28: ("Qe6", "Excellent"),
-    29: ("Bxd7+", "Best"), 30: ("Nxd7", "Excellent"), 31: ("Qb8+", "Great"), 32: ("Nxb8", "Best"),
+    25: ("Rxd7", "Brilliant"), 26: ("Rxd7", "Excellent"), 27: ("Rd1", "Great"), 28: ("Qe6", "Excellent"),
+    29: ("Bxd7+", "Best"), 30: ("Nxd7", "Excellent"), 31: ("Qb8+", "Brilliant"), 32: ("Nxb8", "Best"),
     33: ("Rd8#", "Brilliant"),
 }
 CURRENT_PLY = 12
-SUMMARY_TEXT = ("Brilliant 1 • Great 6 • Best 7 • Excellent 6 • Good 2 • Book 5 • Inaccuracy 4 • Mistake 2 • Miss 0 • Blunder 0\n"
-                "White avg loss 8 cp • Black avg loss 6246 cp")
+SUMMARY_TEXT = ("Brilliant 3 • Great 6 • Best 6 • Excellent 5 • Good 2 • Book 6 • Inaccuracy 4 • Mistake 1 • Miss 0 • Blunder 0\n"
+                "White avg loss 6 cp • Black avg loss 112 cp")
 
 
 def coach_html() -> str:
@@ -733,8 +733,8 @@ def coach_html() -> str:
         f'<div class="coachava">{COACH_AVATAR}</div>'
         '<div class="bubble"><div class="bubble-head">'
         f'{badge}<span class="bubble-title">Nf6 is a mistake</span>'
-        '<span class="evalpill">+2.51</span></div>'
-        '<div class="bubble-body">Best was Qf6. (133 cp lost)</div>'
+        '<span class="evalpill">+2.53</span></div>'
+        '<div class="bubble-body">Best was Qf6. (121 cp lost)</div>'
         '</div></div></div>')
 
 
@@ -992,14 +992,14 @@ def eval_graph_svg() -> str:
 
 
 CLASS_COUNTS = [
-    ("Brilliant", "1", "!!", "0"),
+    ("Brilliant", "3", "!!", "0"),
     ("Great", "6", "!", "0"),
-    ("Best", "4", "★", "3"),
-    ("Excellent", "2", "!", "4"),
+    ("Best", "3", "★", "3"),
+    ("Excellent", "1", "!", "4"),
     ("Good", "2", "✓", "0"),
-    ("Book", "2", "📖", "3"),
+    ("Book", "2", "📖", "4"),
     ("Inaccuracy", "0", "?!", "4"),
-    ("Mistake", "0", "?", "2"),
+    ("Mistake", "0", "?", "1"),
     ("Miss", "0", "✕", "0"),
     ("Blunder", "0", "??", "0"),
 ]
@@ -1019,9 +1019,9 @@ def class_rows_html() -> str:
 
 def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
     adv = [
-        ("Opening", ICON_THUMB, "Book moves — White 2 • Black 3 • Book until 8… c6"),
-        ("Tactics", ICON_CHECK, "No mistakes or blunders found"),
-        ("Strategy", ICON_CHECK, "Avg cp loss — White 8 • Black 6246"),
+        ("Opening", ICON_THUMB, "Book moves — White 2 • Black 4 • Book until 8… c6"),
+        ("Tactics", ICON_CHECK, "6… Nf6 • Mistake (121 cp lost)"),
+        ("Strategy", ICON_CHECK, "Avg cp loss — White 6 • Black 112"),
     ]
     adv_html = []
     for label, icon, detail in adv:
@@ -1038,11 +1038,11 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
         avg_html = (
             '<div class="grid4" style="height:36px">'
             '<span class="classlabel" style="font-size:15px;font-weight:700">Avg cp loss</span>'
-            '<span class="avgnum">8</span><span></span><span class="avgnum">6246</span></div>')
+            '<span class="avgnum">6</span><span></span><span class="avgnum">112</span></div>')
     key_cards = [
-        ("15… Nxd7 • Excellent", "99023 cp lost", "!", "#81B64C"),
-        ("14… Qe6 • Excellent", "215 cp lost", "!", "#81B64C"),
-        ("10… cxb5 • Inaccuracy", "190 cp lost", "?!", "#F7C631"),
+        ("6… Nf6 • Mistake", "121 cp lost", "?", "#FFA459"),
+        ("3… Bg4 • Inaccuracy", "58 cp lost", "?!", "#F7C631"),
+        ("9… b5 • Inaccuracy", "102 cp lost", "?!", "#F7C631"),
     ]
     keys_html = "".join(
         f'<div class="keycard"><span class="keybadge" style="background:{c}">{s}</span>'
@@ -1064,14 +1064,14 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
         '<div class="pcol"><span class="pname">Duke Karl / Count Isouard</span>'
         '<span class="pava b">D</span></div></div>'
         '<div class="grid3p"><span class="plabel">Accuracy</span>'
-        '<span class="accbox w">66.6</span><span class="accbox b">9.6</span></div>'
+        '<span class="accbox w">95.5</span><span class="accbox b">81.7</span></div>'
         '<div class="divider"></div>'
         + class_rows_html()
         + f'<div class="chevbtn"><span{chev_rot}>⌄</span></div>'
         + avg_html
         + '<div class="divider"></div>'
         + '<div class="grid3g"><span class="classlabel" style="font-size:15px;font-weight:700">Game Rating</span>'
-          '<span class="accbox w">1433</span><span class="accbox b">1062</span></div>'
+          '<span class="accbox w">1455</span><span class="accbox b">1217</span></div>'
         + '<div class="advtitle">Advanced Stats</div>'
         + "".join(adv_html)
         + f'<div class="viewstats">{ICON_BARS}<span>View All Stats</span>'

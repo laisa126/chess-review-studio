@@ -1725,21 +1725,46 @@ private fun classificationCounts(game: LoadedGame, state: ChessUiState): Map<Str
 }
 
 private fun averageCpLoss(game: LoadedGame, state: ChessUiState, isWhite: Boolean): Int? {
+    // Mate swings convert to ~100000cp; cap each move at 1000cp so one
+    // mate distance does not poison the average.
     val losses = state.moveLabels.entries
         .filter { (game.positions[it.key].turn == ChessColor.WHITE) == isWhite }
-        .map { it.value.cpLoss }
+        .map { minOf(it.value.cpLoss, 1000) }
     return losses.takeIf { it.isNotEmpty() }?.average()?.toInt()
 }
 
+private fun accuracyValueForColor(game: LoadedGame, state: ChessUiState, isWhite: Boolean): Double? {
+    // Win%-based accuracy (parity with web report.ts): mean of per-move
+    // scores 100 * exp(-8.5 * expectedLoss); book moves score 100.
+    val scores = state.moveLabels.entries
+        .filter { (game.positions[it.key].turn == ChessColor.WHITE) == isWhite }
+        .map { (_, label) ->
+            if (label.label == "Book") 100.0 else 100.0 * exp(-8.5 * label.expectedLoss)
+        }
+    return scores.takeIf { it.isNotEmpty() }?.average()
+}
+
 private fun accuracyForColor(game: LoadedGame, state: ChessUiState, isWhite: Boolean): String {
-    val avgLoss = averageCpLoss(game, state, isWhite) ?: return "\u2014"
-    val accuracy = (103.1668 * exp(-0.04354 * avgLoss) - 3.1669).coerceIn(0.0, 100.0)
+    val accuracy = accuracyValueForColor(game, state, isWhite) ?: return "\u2014"
     return String.format(Locale.US, "%.1f", accuracy)
 }
 
 private fun gameRatingForColor(game: LoadedGame, state: ChessUiState, isWhite: Boolean): String {
-    val accuracy = accuracyForColor(game, state, isWhite).toFloatOrNull() ?: return "\u2014"
-    return (1000.0 + accuracy * 6.5).roundToInt().toString()
+    val accuracy = accuracyValueForColor(game, state, isWhite) ?: return "\u2014"
+    // Studio estimate (parity with web report.ts): anchored to the
+    // player's PGN rating (opponent's rating, else 1200), adjusted for
+    // accuracy and the game result, clamped to 400..3000.
+    val ownRating = (if (isWhite) game.headers["WhiteElo"] else game.headers["BlackElo"])?.toIntOrNull()
+    val opponentRating = (if (isWhite) game.headers["BlackElo"] else game.headers["WhiteElo"])?.toIntOrNull()
+    val anchor = (ownRating ?: opponentRating ?: 1200).toDouble()
+    val whiteScore = when (game.result) {
+        "1-0" -> 1.0
+        "0-1" -> 0.0
+        else -> 0.5
+    }
+    val scoreAdjustment = (((if (isWhite) whiteScore else 1.0 - whiteScore)) - 0.5) * 100.0
+    val estimate = (anchor + (accuracy - 75.0) * 10.0 + scoreAdjustment).coerceIn(400.0, 3000.0)
+    return estimate.roundToInt().toString()
 }
 
 private fun coachSummarySentence(state: ChessUiState): String {
@@ -1964,7 +1989,7 @@ private fun SummaryScreen(
         Triple("Miss", "✕", "Miss"),
         Triple("Blunder", "??", "Blunder")
     )
-    val worstMoves = state.moveLabels.entries.sortedByDescending { it.value.cpLoss }.take(3)
+    val worstMoves = state.moveLabels.entries.sortedByDescending { it.value.expectedLoss }.take(3)
     var openStat by remember { mutableStateOf<String?>(null) }
     var showAllStats by remember { mutableStateOf(false) }
     val statsChevronRot by animateFloatAsState(if (showAllStats) 180f else 0f, tween(220), label = "statsChevron")
