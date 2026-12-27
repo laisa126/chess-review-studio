@@ -717,19 +717,21 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun materialCp(position: Position, color: Color): Int =
-        position.board.filterNotNull()
-            .filter { it.color == color }
-            .sumOf { piece ->
-                when (piece.type) {
-                    PieceType.PAWN -> 100
-                    PieceType.KNIGHT -> 320
-                    PieceType.BISHOP -> 330
-                    PieceType.ROOK -> 500
-                    PieceType.QUEEN -> 900
-                    PieceType.KING -> 0
-                }
+    private fun materialCp(position: Position, color: Color): Int {
+        var total = 0
+        for (piece in position.board) {
+            if (piece == null || piece.color != color) continue
+            total += when (piece.type) {
+                PieceType.PAWN -> 100
+                PieceType.KNIGHT -> 320
+                PieceType.BISHOP -> 330
+                PieceType.ROOK -> 500
+                PieceType.QUEEN -> 900
+                else -> 0
             }
+        }
+        return total
+    }
 
     private fun computeMoveLabels(game: LoadedGame) {
         moveLabels.clear()
