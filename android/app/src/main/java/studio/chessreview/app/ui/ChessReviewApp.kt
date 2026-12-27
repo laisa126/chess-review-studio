@@ -110,6 +110,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
@@ -304,7 +305,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     ) {
                         Text(
                             text = "♞ Chess Review Studio",
-                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -331,7 +332,6 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         }
                         Text(
                             text = "Game Review",
-                            style = MaterialTheme.typography.titleMedium,
                             color = CmText,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -363,13 +363,13 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             val selected = index == state.gameIndex
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                color = if (selected) CmAccent else CmTrack,
                                 modifier = Modifier.clickable { viewModel.selectGame(index) }
                             ) {
                                 Text(
                                     text = label,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    style = MaterialTheme.typography.labelLarge,
+                                    fontSize = 14.sp,
                                     maxLines = 1
                                 )
                             }
@@ -408,31 +408,30 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 }
                                 Text(
                                     text = "Import a game to start reviewing",
-                                    style = MaterialTheme.typography.titleLarge,
+                                    fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = CmText,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = "Paste a PGN, open a file, load the sample game \u2014 or pull your latest games straight from Chess.com.",
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontSize = 15.sp, lineHeight = 21.sp,
                                     color = CmMuted,
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(Modifier.height(4.dp))
-                                Button(
-                                    onClick = { showChessComDialog = true },
-                                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                                    shape = RoundedCornerShape(14.dp)
-                                ) {
-                                    Text("Import from Chess.com", fontWeight = FontWeight.SemiBold)
-                                }
+                                GreenCtaButton(text = "Import from Chess.com", onClick = { showChessComDialog = true }, modifier = Modifier.fillMaxWidth().height(52.dp))
                                 OutlinedButton(
                                     onClick = { viewModel.loadSample() },
                                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, CmButtonBorder),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = CmButtonBg,
+                                        contentColor = CmText
+                                    ),
                                 ) {
-                                    Text("Load sample game", fontWeight = FontWeight.SemiBold)
+                                    Text("Load sample game", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -441,22 +440,32 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                     OutlinedButton(
                                         onClick = { showPasteDialog = true },
                                         modifier = Modifier.weight(1f).height(52.dp),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.dp, CmButtonBorder),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            containerColor = CmButtonBg,
+                                            contentColor = CmText
+                                        ),
                                     ) {
-                                        Text("Paste PGN", fontWeight = FontWeight.SemiBold)
+                                        Text("Paste PGN", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                     OutlinedButton(
                                         onClick = openFilePicker,
                                         modifier = Modifier.weight(1f).height(52.dp),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.dp, CmButtonBorder),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            containerColor = CmButtonBg,
+                                            contentColor = CmText
+                                        ),
                                     ) {
-                                        Text("Open file", fontWeight = FontWeight.SemiBold)
+                                        Text("Open file", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    shape = RoundedCornerShape(16.dp),
-                                    border = BorderStroke(1.dp, CmBorder),
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = CmSurface,
+                                    contentColor = CmText,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
@@ -465,7 +474,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                     ) {
                                         Text(
                                             "Review options",
-                                            style = MaterialTheme.typography.titleSmall,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 0.4.sp
                                         )
@@ -475,16 +484,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                         ) {
                                             AnalysisPreset.entries.forEach { preset ->
                                                 val selected = preset == state.preset
-                                                Button(
-                                                    onClick = { viewModel.setPreset(preset) },
-                                                    modifier = Modifier.weight(1f),
-                                                    colors = ButtonDefaults.buttonColors(
-                                                        containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                                                    )
-                                                ) {
-                                                    Text(preset.label)
-                                                }
+                                                ChessPresetChip(preset.label, selected, { viewModel.setPreset(preset) }, Modifier.weight(1f))
                                             }
                                         }
                                         BoardOptionRow("Auto-analyze on import", state.autoAnalyze) {
@@ -543,7 +543,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         } else {
                             Text(
                                 text = "",
-                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 14.sp,
                                 color = CmMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -568,8 +568,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     )
                     Text(
                         text = if (state.selectedSquare >= 0) "Selected ${squareName(state.selectedSquare)} \u2014 tap a highlighted square to move." else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary,
+                        fontSize = 13.sp, lineHeight = 17.sp,
+                        color = CmAccent,
                         modifier = Modifier.fillMaxWidth().height(18.dp).padding(horizontal = 12.dp),
                         maxLines = 1
                     )
@@ -651,7 +651,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 Text(
                     text = "Enter a Chess.com username to load their most recent games.",
                     color = CmMuted,
-                    style = MaterialTheme.typography.bodyMedium
+                    fontSize = 15.sp, lineHeight = 21.sp
                 )
                 ChessDialogTextField(
                     value = chessComUsername,
@@ -663,7 +663,10 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = CmAccent
+                            color = CmAccent,
+                            strokeWidth = 2.5.dp,
+                            trackColor = CmTrack,
+                            strokeCap = StrokeCap.Round
                         )
                         Spacer(Modifier.width(8.dp))
                         Text("Loading games…", color = CmText)
@@ -673,7 +676,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     Text(
                         text = state.chessComError,
                         color = Color(0xFFFF7769),
-                        style = MaterialTheme.typography.bodySmall
+                        fontSize = 13.sp, lineHeight = 17.sp
                     )
                 }
             }
@@ -712,7 +715,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         )
                         Text(
                             text = "${chessGame.whiteRating ?: "—"} vs ${chessGame.blackRating ?: "—"} • ${chessGame.resultText} • ${chessGame.timeClass}" + if (chessGame.rated) " • rated" else "",
-                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 13.sp, lineHeight = 17.sp,
                             color = CmMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -742,7 +745,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 Text(
                     text = "Paste a PGN from Chess.com, Lichess, or a file.",
                     color = CmMuted,
-                    style = MaterialTheme.typography.bodyMedium
+                    fontSize = 15.sp, lineHeight = 21.sp
                 )
                 ChessDialogTextField(
                     value = pasteText,
@@ -794,7 +797,7 @@ private fun ChessDialogShell(
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f).height(48.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, CmBorder),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = Color(0xFF45413B),
@@ -858,20 +861,19 @@ private fun ChessDialogTextField(
 
 @Composable
 private fun StatusCard(engineStatus: String, message: String, scanProgress: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, CmBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = CmSurface,
+        contentColor = CmText,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(engineStatus, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(engineStatus, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             if (scanProgress.isNotBlank()) {
-                Text(scanProgress, style = MaterialTheme.typography.bodyMedium)
+                Text(scanProgress, fontSize = 15.sp, lineHeight = 21.sp)
             }
             if (message.isNotBlank()) {
-                Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(message, fontSize = 15.sp, lineHeight = 21.sp, color = CmMuted)
             }
         }
     }
@@ -911,7 +913,7 @@ private fun ImportMenu(
                 Text(buttonLabel, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         } else {
-            OutlinedButton(onClick = { expanded = true }) { Text(buttonLabel) }
+            OutlinedButton(onClick = { expanded = true }, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, CmButtonBorder), colors = ButtonDefaults.outlinedButtonColors(containerColor = CmButtonBg, contentColor = CmText), contentPadding = PaddingValues(horizontal = 16.dp)) { Text(buttonLabel) }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Paste PGN") }, onClick = { expanded = false; onPaste() })
@@ -942,11 +944,10 @@ private fun AnalysisStatusStrip(
     statusText: String,
     onStop: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, CmBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = CmSurface,
+        contentColor = CmText,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -960,7 +961,7 @@ private fun AnalysisStatusStrip(
                 Text(
                     text = "Move $displayIndex/$totalMoves \u2022 $turnText to move \u2022 $statusText" +
                         (if (state.isScanning) " \u2022 " + state.scanProgressText.ifBlank { "Scanning\u2026" } else ""),
-                    style = MaterialTheme.typography.labelLarge,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -970,15 +971,21 @@ private fun AnalysisStatusStrip(
                 if (meta.isNotBlank()) {
                     Text(
                         text = meta,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 11.sp,
+                        color = CmMuted,
                         maxLines = 1
                     )
                 }
                 if (state.isScanning || state.isSearching) {
                     OutlinedButton(
                         onClick = onStop,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CmButtonBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = CmButtonBg,
+                            contentColor = CmText
+                        ),
                     ) { Text("Stop") }
                 }
             }
@@ -990,16 +997,44 @@ private fun AnalysisStatusStrip(
                 }
                 LinearProgressIndicator(
                     progress = { fraction.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    color = CmAccent,
+                    trackColor = CmTrack,
+                    strokeCap = StrokeCap.Round
                 )
             } else if (state.isSearching) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = CmAccent, trackColor = CmTrack, strokeCap = StrokeCap.Round)
             }
         }
     }
 }
 
 @Composable
+@Composable
+private fun ChessPresetChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .clip(CircleShape)
+            .background(if (selected) CmAccent else CmTrack)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = if (selected) Color.White else CmText,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
 private fun GreenCtaButton(
     text: String,
     onClick: () -> Unit,
@@ -1016,11 +1051,11 @@ private fun GreenCtaButton(
     )
     Box(
         modifier = modifier
-            .shadow(if (pressed) 3.dp else 7.dp, RoundedCornerShape(10.dp), clip = false, ambientColor = Color(0x66000000), spotColor = CmGreenShadow)
+            .shadow(if (pressed) 3.dp else 7.dp, RoundedCornerShape(12.dp), clip = false, ambientColor = Color(0x66000000), spotColor = CmGreenShadow)
             .alpha(if (enabled) 1f else 0.45f)
-            .clip(RoundedCornerShape(10.dp))
-            .background(CmGreenBrush, RoundedCornerShape(10.dp))
-            .border(1.dp, CmGreenBorder, RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(CmGreenBrush, RoundedCornerShape(12.dp))
+            .border(1.dp, CmGreenBorder, RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, interactionSource = interactionSource, indication = null) { onClick() }
             .graphicsLayer {
                 scaleX = pressScale
@@ -1054,10 +1089,10 @@ private fun BottomActionBar(
             OutlinedButton(
                 onClick = onBest,
                 modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, CmBorder),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, CmButtonBorder),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = CmSurface,
+                    containerColor = CmButtonBg,
                     contentColor = CmText
                 )
             ) {
@@ -1161,7 +1196,7 @@ private fun BottomTabItem(
         Spacer(Modifier.height(2.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            fontSize = 11.sp,
             color = contentColor,
             letterSpacing = 0.4.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
@@ -1194,20 +1229,11 @@ private fun EngineTabContent(
             message = state.message,
             scanProgress = state.scanProgressText
         )
-        Text("Scan preset", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+        Text("Scan preset", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             AnalysisPreset.entries.forEach { preset ->
                 val selected = preset == state.preset
-                Button(
-                    onClick = { onPreset(preset) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    Text(preset.label)
-                }
+                ChessPresetChip(preset.label, selected, { onPreset(preset) }, Modifier.weight(1f))
             }
         }
         Row(
@@ -1229,34 +1255,46 @@ private fun EngineTabContent(
             )
             )
         }
-        Text("Board", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+        Text("Board", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
         BoardOptionRow("Move sounds", state.soundEnabled, onSoundChange)
         BoardOptionRow("Best-move arrow", state.showArrows, onArrowsChange)
         BoardOptionRow("Piece animation", state.animateMoves, onAnimateChange)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(
-                onClick = onAnalyzeGame,
-                enabled = !state.isScanning,
-                modifier = Modifier.weight(1.25f)
-            ) {
-                Text(if (state.isScanning) "Scanning…" else "Analyze game")
-            }
+            GreenCtaButton(text = if (state.isScanning) "Scanning…" else "Analyze game", onClick = onAnalyzeGame, enabled = !state.isScanning, modifier = Modifier.weight(1.25f).height(48.dp))
             OutlinedButton(
                 onClick = onAnalyzeCurrent,
                 enabled = !state.isScanning,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, CmButtonBorder),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = CmButtonBg,
+                    contentColor = CmText,
+                    disabledContainerColor = CmButtonBg,
+                    disabledContentColor = CmMuted,
+                    disabledBorderColor = CmButtonBorder
+                ),
             ) { Text("This position") }
             OutlinedButton(
                 onClick = onStop,
                 enabled = state.isScanning || state.isSearching,
-                modifier = Modifier.weight(0.85f)
+                modifier = Modifier.weight(0.85f),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, CmButtonBorder),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = CmButtonBg,
+                    contentColor = CmText,
+                    disabledContainerColor = CmButtonBg,
+                    disabledContentColor = CmMuted,
+                    disabledBorderColor = CmButtonBorder
+                ),
             ) { Text("Stop") }
         }
         AnalysisPanel(state = state)
         Text(
             text = "Tip: while a scan runs, the board, evaluation, best move, move counter, navigation and Stop stay pinned above. The Moves tab follows the scan automatically.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            fontSize = 13.sp, lineHeight = 17.sp,
+            color = CmMuted
         )
     }
 }
@@ -1293,47 +1331,45 @@ private fun GameTabContent(
             }
             ImportMenu(onPaste = onPaste, onOpenFile = onOpenFile, onSample = onSample, onChessCom = onChessCom)
         }
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, CmBorder),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = CmSurface,
+            contentColor = CmText,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Review summary", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+                Text("Review summary", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
                 if (state.summaryText.isNotBlank()) {
-                    Text(state.summaryText, style = MaterialTheme.typography.bodyMedium)
+                    Text(state.summaryText, fontSize = 15.sp, lineHeight = 21.sp)
                 } else {
                     Text(
                         text = "No scan summary yet. Open Explain and tap \u201cAnalyze game\u201d to classify every move with native Stockfish.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 15.sp, lineHeight = 21.sp,
+                        color = CmMuted
                     )
                 }
             }
         }
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, CmBorder),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = CmSurface,
+            contentColor = CmText,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Game", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
-                Text(game.title, style = MaterialTheme.typography.bodyMedium)
-                Text("Result ${game.result} • ${game.moves.size} moves", style = MaterialTheme.typography.bodyMedium)
-                Text("Move ${state.displayIndex}/${game.moves.size}", style = MaterialTheme.typography.bodyMedium)
+                Text("Game", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+                Text(game.title, fontSize = 15.sp, lineHeight = 21.sp)
+                Text("Result ${game.result} • ${game.moves.size} moves", fontSize = 15.sp, lineHeight = 21.sp)
+                Text("Move ${state.displayIndex}/${game.moves.size}", fontSize = 15.sp, lineHeight = 21.sp)
             }
         }
-        OutlinedButton(onClick = onCopyPgn, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onCopyPgn, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, CmButtonBorder), colors = ButtonDefaults.outlinedButtonColors(containerColor = CmButtonBg, contentColor = CmText)) {
             Text("Copy PGN")
         }
         Text(
             text = "Native Kotlin app · Stockfish sf_19 runs on-device. Move labels appear in the Moves tab after a scan.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            fontSize = 13.sp, lineHeight = 17.sp,
+            color = CmMuted
         )
     }
 }
@@ -1556,7 +1592,7 @@ private fun CoachBubble(
                                 Text(
                                     text = badgeSymbol,
                                     color = Color.White,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     maxLines = 1
                                 )
@@ -1566,8 +1602,8 @@ private fun CoachBubble(
                             text = headline,
                             modifier = Modifier.weight(1f),
                             color = Color(0xFF191919),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1580,7 +1616,7 @@ private fun CoachBubble(
                             Text(
                                 text = evalText,
                                 color = Color(0xFF191919),
-                                style = MaterialTheme.typography.labelMedium,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
@@ -1588,8 +1624,10 @@ private fun CoachBubble(
                     }
                     Text(
                         text = body,
-                        color = Color(0xFF3A3A3A),
-                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF33302B),
+                        fontSize = 14.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1656,7 +1694,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                         Text(
                             text = prefix.trim(),
                             color = CmMuted,
-                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1
                         )
@@ -1688,7 +1726,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                                 Text(
                                     text = symbol,
                                     color = labelColor(label, false),
-                                    style = MaterialTheme.typography.labelLarge,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     maxLines = 1
                                 )
@@ -1696,7 +1734,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                             Text(
                                 text = game.sans[index],
                                 color = if (selected) CmBubbleText else CmText,
-                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
@@ -1796,8 +1834,7 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
     ) {
         Text(
             text = name,
-            fontSize = 15.sp,
-            style = MaterialTheme.typography.labelLarge,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1859,7 +1896,7 @@ private fun SummaryClassRow(
         Text(
             text = displayName,
             modifier = Modifier.width(104.dp),
-            style = MaterialTheme.typography.bodyLarge,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -2397,18 +2434,17 @@ private fun SummaryScreen(
                     Text(
                         text = "Key moments",
                         color = CmText,
-                        style = MaterialTheme.typography.titleMedium,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                     worstMoves.forEach { (index, label) ->
                         val ply = index + 1
                         val symbol = classificationSymbol(label.label) ?: "•"
                         val chipColor = labelColor(label.label, false)
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = CmSurface),
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, CmBorder),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = CmSurface,
+                            contentColor = CmText,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
@@ -2437,14 +2473,14 @@ private fun SummaryScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "${moveNumberLabel(game, index)} ${game.sans[index]} • ${label.label}",
-                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${label.cpLoss} cp lost",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        fontSize = 13.sp, lineHeight = 17.sp,
                                         color = CmMuted,
                                         maxLines = 1
                                     )
@@ -2837,28 +2873,27 @@ private fun Board(
 
 @Composable
 private fun AnalysisPanel(state: ChessUiState) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, CmBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = CmSurface,
+        contentColor = CmText,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Stockfish", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+            Text("Stockfish", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
             Text(
                 text = state.currentEvalText,
-                style = MaterialTheme.typography.headlineSmall,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = CmAccent
             )
-            Text("Best: ${state.currentBestText}", style = MaterialTheme.typography.bodyMedium)
+            Text("Best: ${state.currentBestText}", fontSize = 15.sp, lineHeight = 21.sp)
             if (state.currentPvText.isNotBlank()) {
-                Text(state.currentPvText, style = MaterialTheme.typography.bodyMedium)
+                Text(state.currentPvText, fontSize = 15.sp, lineHeight = 21.sp)
             }
             val engineMeta = engineMetaText(state)
             if (engineMeta.isNotBlank()) {
-                Text(engineMeta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(engineMeta, fontSize = 13.sp, lineHeight = 17.sp, color = CmMuted)
             }
         }
     }
@@ -2932,8 +2967,8 @@ private fun MoveList(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> U
                 Text(
                     text = "${row.number}.",
                     modifier = Modifier.width(30.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    color = CmMuted,
                     maxLines = 1
                 )
                 MoveCellForPly(
@@ -2984,8 +3019,10 @@ private fun MovePlyCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Chess.com-style neutral cells: dark row, coloured classification dot,
+    // white move text; the current move sits on a raised grey cell.
     val animatedColor by animateColorAsState(
-        labelColor(moveLabel?.label, selected),
+        if (selected) CmTrack else Color(0xFF2B2825),
         tween(200),
         label = "moveCellBg"
     )
@@ -2993,11 +3030,6 @@ private fun MovePlyCell(
         if (selected) 1.04f else 1f,
         spring(dampingRatio = 0.6f, stiffness = 420f),
         label = "moveCellScale"
-    )
-    val textColor by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        tween(200),
-        label = "moveCellText"
     )
     Surface(
         shape = RoundedCornerShape(10.dp),
@@ -3019,19 +3051,20 @@ private fun MovePlyCell(
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                text = san + moveLabel?.let { " \u2022 ${shortLabel(it.label)}" }.orEmpty(),
-                style = MaterialTheme.typography.labelLarge,
+                text = san + moveLabel?.let { " • ${shortLabel(it.label)}" }.orEmpty(),
+                fontSize = 14.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                color = textColor,
+                color = CmText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
+
 @Composable
 private fun labelColor(label: String?, selected: Boolean): Color {
-    if (selected) return MaterialTheme.colorScheme.primary
+    if (selected) return CmAccent
     // Colours measured from the reference screens; identical to the
     // chess.com tokens documented in ALL-CHESS docs/CHESSCOM_REFERENCE.md
     // (Brilliant #26C2A3, Great #749BBF, Book #D5A47D, Inaccuracy #F7C631,
@@ -3047,7 +3080,7 @@ private fun labelColor(label: String?, selected: Boolean): Color {
         "Mistake" -> Color(0xFFFFA459)
         "Miss" -> Color(0xFFFF7769)
         "Blunder" -> Color(0xFFFA412D)
-        else -> MaterialTheme.colorScheme.surfaceVariant
+        else -> CmTrack
     }
 }
 private fun shortLabel(label: String): String = when (label) {

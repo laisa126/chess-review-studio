@@ -238,16 +238,15 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .hchip svg { width:21px; height:21px; display:block; }
 .htitle { flex:1; text-align:center; font-size:20px; font-weight:800; color:#F1F1F1; }
 .apptitle { flex:1; font-size:16px; font-weight:500; color:#F1F1F1; white-space:nowrap; }
-.importbtn { border:1px solid #938F99; border-radius:999px; padding:8px 16px; font-size:14px;
-             font-weight:500; color:#81B64C; flex:none; }
+.importbtn { border:1px solid #4C4847; border-radius:12px; padding:8px 16px; font-size:14px; background:#3E3B38;
+             font-weight:600; color:#F1F1F1; flex:none; }
 
-/* generic buttons (Material defaults: pill shape) */
-.btn { display:grid; place-items:center; font-size:14px; font-weight:500; border-radius:999px; }
-.btn.primary { background:#81B64C; color:#FFFFFF; }
-.btn.outline { border:1px solid #938F99; color:#81B64C; background:transparent; }
+/* generic buttons (chess.com language: 12px radii, flat dark secondaries) */
+.btn { display:grid; place-items:center; font-size:15px; font-weight:600; border-radius:12px; }
+.btn.primary { background:linear-gradient(180deg,#81B64C,#639F49); box-shadow:0 4px 9px rgba(76,122,38,.45); color:#FFFFFF; font-weight:700; }
+.btn.outline { border:1px solid #4C4847; color:#F1F1F1; background:#3E3B38; }
 .btn.dis { opacity:.38; }
-.card { background:#332F2B; border:1px solid #45413B; border-radius:16px;
-        box-shadow:0 2px 6px rgba(0,0,0,.25); padding:12px; flex:none; }
+.card { background:#332F2B; border-radius:12px; padding:12px; flex:none; }
 
 /* coach bubble */
 .coachwrap { padding:0 12px; flex:none; }
@@ -269,20 +268,19 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .bubble-title { flex:1; font-size:16px; font-weight:700; color:#191919; line-height:1.25; }
 .evalpill { background:#F0F0F0; border-radius:6px; padding:3px 8px; font-size:12px;
             font-weight:700; color:#191919; flex:none; }
-.bubble-body { margin-top:4px; font-size:14px; color:#3A3A3A; line-height:20px; }
+.bubble-body { margin-top:4px; font-size:14px; color:#33302B; font-weight:700; line-height:20px; }
 
 /* status slot above the board (fixed 48px) */
 .slot { height:48px; flex:none; padding:0 12px; display:flex; align-items:center; }
 .slotline { font-size:14px; font-weight:600; color:#969592; white-space:nowrap;
             overflow:hidden; text-overflow:ellipsis; }
-.strip { flex:1; background:#332F2B; border:1px solid #45413B; border-radius:16px;
-         box-shadow:0 2px 6px rgba(0,0,0,.25); padding:6px 12px; }
+.strip { flex:1; background:#332F2B; border-radius:12px; padding:6px 12px; }
 .strip-row { display:flex; align-items:center; gap:10px; }
 .strip-label { flex:1; min-width:0; font-size:14px; font-weight:600; color:#F1F1F1; white-space:nowrap;
                overflow:hidden; text-overflow:ellipsis; }
 .strip-meta { font-size:12px; color:#969592; white-space:nowrap; flex:none; }
-.stopbtn { border:1px solid #938F99; color:#81B64C; border-radius:999px; padding:5px 12px;
-           font-size:14px; font-weight:500; flex:none; }
+.stopbtn { border:1px solid #4C4847; color:#F1F1F1; background:#3E3B38; border-radius:12px; padding:5px 12px;
+           font-size:14px; font-weight:600; flex:none; }
 .strip-bar { height:4px; border-radius:2px; background:#45413B; margin-top:5px; overflow:hidden; }
 .strip-bar i { display:block; height:100%; background:#81B64C; }
 
@@ -315,11 +313,12 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .mlist { display:flex; flex-direction:column; gap:2px; padding-top:2px; }
 .mrow { display:flex; align-items:center; gap:6px; height:36px; flex:none; }
 .mnum2 { width:30px; font-size:12px; font-weight:600; color:#969592; flex:none; }
-.mcell { flex:1; border-radius:10px; padding:7px 8px; display:flex; align-items:center; gap:6px;
+.mcell { flex:1; border-radius:10px; background:#2B2825; padding:7px 8px; display:flex; align-items:center; gap:6px;
          height:36px; overflow:hidden; }
 .mdot { width:8px; height:8px; border-radius:50%; flex:none; }
 .mtext { font-size:14px; font-weight:600; color:#F1F1F1; white-space:nowrap;
          overflow:hidden; text-overflow:ellipsis; }
+.mcell.sel { background:#45413B; }
 .mcell.sel .mtext { color:#FFFFFF; font-weight:700; }
 
 /* engine tab */
@@ -350,17 +349,17 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .card-line { font-size:14px; line-height:20px; color:#F1F1F1; }
 .card-line.mut { color:#969592; }
 .mt12 { margin-top:12px; }
-.copybtn { height:40px; border-radius:999px; border:1px solid #938F99; color:#81B64C;
+.copybtn { height:40px; border-radius:12px; border:1px solid #4C4847; color:#F1F1F1; background:#3E3B38;
            display:grid; place-items:center; font-size:14px; font-weight:500; flex:none; }
 
 /* bottom chrome: action row + tab bar */
 .bottomchrome { flex:none; padding:0 12px 8px; display:flex; flex-direction:column; gap:8px; }
 .actrow { display:flex; gap:8px; align-items:center; }
-.bestbtn { flex:1; height:48px; border-radius:14px; background:#332F2B; border:1px solid #45413B;
+.bestbtn { flex:1; height:48px; border-radius:12px; background:#3E3B38; border:1px solid #4C4847;
            color:#F1F1F1; display:flex; align-items:center; justify-content:center; gap:7px;
            font-size:14px; font-weight:600; }
 .bestbtn svg { width:19px; height:19px; }
-.nextbtn { flex:1.45; height:48px; border-radius:10px; background:linear-gradient(180deg,#81B64C,#639F49);
+.nextbtn { flex:1.45; height:48px; border-radius:12px; background:linear-gradient(180deg,#81B64C,#639F49);
            box-shadow:0 4px 9px rgba(76,122,38,.45); color:#FFFFFF; display:grid; place-items:center;
            font-size:18px; font-weight:700; }
 .nextbtn.dis { opacity:.45; }
@@ -420,8 +419,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
           font-size:16px; font-weight:700; }
 .sumact svg { width:20px; height:20px; }
 .keyhead { font-size:16px; font-weight:700; color:#F1F1F1; flex:none; }
-.keycard { background:#332F2B; border:1px solid #45413B; border-radius:16px;
-           box-shadow:0 2px 6px rgba(0,0,0,.25); padding:12px; display:flex; align-items:center;
+.keycard { background:#332F2B; border-radius:12px; padding:12px; display:flex; align-items:center;
            gap:10px; flex:none; }
 .keybadge { width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
             color:#FFFFFF; font-size:13px; font-weight:800; flex:none;
@@ -431,7 +429,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
         text-overflow:ellipsis; }
 .keys { font-size:12px; color:#969592; margin-top:2px; }
 .keychev { font-size:22px; color:#969592; flex:none; }
-.cta { flex:none; margin:0 16px 8px; height:64px; border-radius:10px;
+.cta { flex:none; margin:0 16px 8px; height:64px; border-radius:12px;
        background:linear-gradient(180deg,#81B64C,#639F49);
        box-shadow:0 5px 11px rgba(76,122,38,.45); color:#FFFFFF; display:grid; place-items:center;
        font-size:22px; font-weight:800; }
@@ -466,8 +464,8 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .field .fval { font-size:15px; color:#F1F1F1; }
 .field .fph { font-size:15px; color:#969592; }
 .dlg-row { display:flex; gap:10px; }
-.dlg-btn { flex:1; height:48px; border-radius:10px; background:#45413B;
-           border:1px solid #5A564F; color:#F1F1F1; font-size:15px; font-weight:700;
+.dlg-btn { flex:1; height:48px; border-radius:12px; background:#3E3B38;
+           border:1px solid #4C4847; color:#F1F1F1; font-size:15px; font-weight:700;
            display:flex; align-items:center; justify-content:center; }
 .dlg-btn.pri { flex:1.2; background:linear-gradient(#79B04B,#649F49); border:none;
                color:#FFFFFF; box-shadow:0 3px 0 #4C7A26; }
@@ -743,9 +741,7 @@ def slot_html(scanning: bool) -> str:
         return (
             '<div class="slot" style="margin-top:8px"><div class="strip">'
             '<div class="strip-row">'
-            '<span class="strip-label">Move 12/33 • White to move • ongoing • '
-            'Scanning 12/34 (Balanced)</span>'
-            '<span class="strip-meta">depth 14 • nodes 182340 • 421000 nps</span>'
+            '<span class="strip-label">Move 12/33 • White to move • Scanning 12/34</span>'
             '<span class="stopbtn">Stop</span></div>'
             '<div class="strip-bar"><i style="width:35%"></i></div>'
             '</div></div>')
@@ -790,7 +786,7 @@ def movestrip_html() -> str:
 
 def move_cell(san: str, label: str) -> str:
     color = LABEL_COLORS[label]
-    return (f'<span class="mcell" style="background:{color}">'
+    return (f'<span class="mcell">'
             f'<span class="mdot" style="background:{color}"></span>'
             f'<span class="mtext">{san} • {label}</span></span>')
 
