@@ -542,8 +542,14 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         contentAlignment = Alignment.Center
                     ) {
                         BoxWithConstraints {
-                            val boardSize = minOf(maxWidth, maxHeight)
-                            Board(
+                            val boardSize = minOf(maxWidth - 28.dp, maxHeight)
+                            Row(modifier = Modifier.align(Alignment.Center)) {
+                                EvalBarPill(
+                                    whiteShare = evalWhiteShare(analysis),
+                                    flipped = state.flipped,
+                                    modifier = Modifier.width(14.dp).height(boardSize)
+                                )
+                                Board(
                                 position = position,
                                 flipped = state.flipped,
                                 selectedSquare = state.selectedSquare,
@@ -552,7 +558,6 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 badgeSymbol = badgeSymbol,
                                 badgeColor = badgeColor,
                                 badgeIsBook = lastLabel?.label == "Book",
-                                evalWhiteShare = evalWhiteShare(analysis),
                                 lastMoveSan = if (displayIndex > 0) game.sans[displayIndex - 1] else null,
                                 soundEnabled = state.soundEnabled && !state.isScanning && state.scanPreviewIndex == null,
                                 showArrows = state.showArrows,
@@ -560,6 +565,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 onSquare = { viewModel.selectSquare(it) },
                                 modifier = Modifier.size(boardSize)
                             )
+                            }
                         }
                     }
                     if (state.selectedSquare >= 0) {
@@ -1122,19 +1128,13 @@ private fun EvalBarPill(whiteShare: Float, flipped: Boolean, modifier: Modifier 
         tween(350),
         label = "evalBarShare"
     )
-    // From Black's perspective the top of the board is White's home side,
-    // so White's portion sits at the top of the pill.
+    // White's portion sits on White's home side: at the top when the
+    // board is flipped (Black perspective, as in the reference), at the
+    // bottom otherwise. Full board height, flush left of the squares.
     val topShare = if (flipped) animatedShare else 1f - animatedShare
-    val topColor = if (flipped) Color(0xFFF1F1F1) else Color(0xFF171410)
-    val bottomColor = if (flipped) Color(0xFF171410) else Color(0xFFF1F1F1)
-    Column(
-        modifier = modifier
-            .width(16.dp)
-            .height(68.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.dp, Color(0xFF4C4847), RoundedCornerShape(8.dp))
-            .background(Color(0xFF171410))
-    ) {
+    val topColor = if (flipped) Color(0xFFF5F4F0) else Color(0xFF3A3A3A)
+    val bottomColor = if (flipped) Color(0xFF3A3A3A) else Color(0xFFF5F4F0)
+    Column(modifier = modifier.background(Color(0xFF3A3A3A))) {
         Box(Modifier.fillMaxWidth().weight(topShare).background(topColor))
         Box(Modifier.fillMaxWidth().weight(1f - topShare).background(bottomColor))
     }
@@ -1681,7 +1681,7 @@ private fun CoachBubble(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.Bottom
     ) {
-        CoachAvatar(modifier = Modifier.width(94.dp).height(106.dp))
+        CoachAvatar(modifier = Modifier.width(70.dp).height(88.dp))
         Box(modifier = Modifier.weight(1f)) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -2720,7 +2720,6 @@ private fun Board(
     badgeSymbol: String? = null,
     badgeColor: Color = Color(0xFF43A047),
     badgeIsBook: Boolean = false,
-    evalWhiteShare: Float = 0.5f,
     lastMoveSan: String? = null,
     soundEnabled: Boolean = true,
     showArrows: Boolean = true,
@@ -2971,11 +2970,6 @@ private fun Board(
             }
         }
 
-        EvalBarPill(
-            whiteShare = evalWhiteShare,
-            flipped = flipped,
-            modifier = Modifier.align(Alignment.CenterStart).offset(x = (-8).dp)
-        )
         if (bestMove != null && showArrows) {
             val arrowProgress = remember(bestMove, flipped) { Animatable(0f) }
             LaunchedEffect(bestMove, flipped) {

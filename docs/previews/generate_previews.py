@@ -251,8 +251,8 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* coach bubble */
 .coachwrap { padding:0 12px; flex:none; }
 .coachrow { display:flex; align-items:flex-end; gap:6px; }
-.coachava { width:94px; flex:none; display:flex; align-items:flex-end; }
-.coachava svg { width:94px; height:106px; display:block; }
+.coachava { width:70px; flex:none; display:flex; align-items:flex-end; }
+.coachava svg { width:70px; height:88px; display:block; }
 .coachava.sum { width:90px; }
 .coachava.sum svg { width:90px; height:99px; }
 .bubble { flex:1; min-height:102px; background:#FFFFFF; border-radius:16px;
@@ -292,13 +292,12 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .gchip.sel { background:#81B64C; color:#FFFFFF; }
 
 /* board */
-.boardwrap { flex:none; display:flex; justify-content:center; position:relative; }
-.evalpill-v { position:absolute; left:-7px; top:50%; transform:translateY(-50%); width:16px; height:68px;
-              border-radius:8px; overflow:hidden; border:1px solid #4C4847; display:flex; flex-direction:column; z-index:2; }
-.evalpill-v .ep-top { background:#F1F1F1; flex:none; }
-.evalpill-v .ep-bot { background:#171410; flex:1; }
+.boardwrap { flex:none; display:flex; justify-content:center; position:relative; padding:0 7px; }
+.evalbar-v { width:14px; height:384px; flex:none; display:flex; flex-direction:column; }
+.evalbar-v .ep-top { background:#F5F4F0; flex:none; }
+.evalbar-v .ep-bot { background:#3A3A3A; flex:1; }
 .boardwrap.grow { flex:1; align-items:center; }
-.boardimg { width:412px; height:412px; display:block; }
+.boardimg { width:384px; height:384px; display:block; }
 .hint { height:18px; flex:none; padding:0 12px; font-size:12px; color:#F7C631;
         display:flex; align-items:center; white-space:nowrap; overflow:hidden; }
 
@@ -773,7 +772,7 @@ def chips_html() -> str:
 def board_html(grow: bool = False) -> str:
     cls = "boardwrap grow" if grow else "boardwrap"
     return (f'<div class="{cls}" style="margin-top:8px">'
-            '<span class="evalpill-v"><span class="ep-top" style="height:53%"></span><span class="ep-bot"></span></span>'
+            '<span class="evalbar-v"><span class="ep-top" style="height:52%"></span><span class="ep-bot"></span></span>'
             f'<img class="boardimg" src="{BOARD_URI}" alt=""></div>')
 
 
