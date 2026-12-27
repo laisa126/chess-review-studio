@@ -1341,7 +1341,11 @@ private fun GameTabContent(
 private fun classificationSymbol(label: String?): String? = when (label) {
     "Brilliant" -> "!!"
     "Great" -> "!"
+    "Best" -> "★"
+    "Excellent" -> "!"
+    "Good" -> "✓"
     "Book" -> "📖"
+    "Inaccuracy" -> "?!"
     "Mistake" -> "?"
     "Miss" -> "✕"
     "Blunder" -> "??"
@@ -1361,7 +1365,11 @@ private fun coachHeadline(game: LoadedGame, state: ChessUiState, ply: Int): Stri
     val label = state.moveLabels[ply - 1]
     return when (label?.label) {
         "Brilliant" -> "$san is brilliant!!"
-        "Great" -> if (label.cpLoss <= 10) "$san is the best move" else "$san is a great move"
+        "Great" -> "$san is a great move"
+        "Best" -> "$san is the best move"
+        "Excellent" -> "$san is an excellent move"
+        "Good" -> "$san is a good move"
+        "Inaccuracy" -> "$san is an inaccuracy"
         "Book" -> if (OpeningBook.isLastBookMove(game.sans.take(ply))) {
             "$san is the last book move"
         } else {
@@ -1389,7 +1397,7 @@ private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String {
     val san = game.sans.getOrNull(ply - 1).orEmpty()
     return when (label?.label) {
         "Book" -> OpeningBook.commentary(game.sans.take(ply)) ?: "A well-known opening move."
-        "Brilliant", "Great" -> {
+        "Brilliant", "Great", "Best" -> {
             val line = before?.pvSan?.take(4)?.joinToString(" ")
             if (!line.isNullOrBlank()) {
                 if (label.label == "Brilliant") "Stockfish loves it. Line: $line"
@@ -1405,6 +1413,10 @@ private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String {
             } else {
                 "${bestText}(${label.cpLoss} cp lost)"
             }
+        }
+        "Excellent", "Good", "Inaccuracy" -> {
+            val bestText = if (!bestSan.isNullOrBlank()) "Best was $bestSan. " else ""
+            "${bestText}(${label.cpLoss} cp lost)"
         }
         else -> if (!bestSan.isNullOrBlank()) {
             "Best was $bestSan. Open Explain to scan the full game."
@@ -1732,7 +1744,7 @@ private fun gameRatingForColor(game: LoadedGame, state: ChessUiState, isWhite: B
 
 private fun coachSummarySentence(state: ChessUiState): String {
     val labels = state.moveLabels.values
-    val good = labels.count { it.label == "Brilliant" || it.label == "Great" || it.label == "Book" }
+    val good = labels.count { it.label == "Brilliant" || it.label == "Great" || it.label == "Best" || it.label == "Excellent" || it.label == "Good" || it.label == "Book" }
     val bad = labels.count { it.label == "Mistake" || it.label == "Miss" || it.label == "Blunder" }
     return when {
         labels.isEmpty() -> "Press Start Review, or run Analyze game in Explain to see your results."
@@ -1943,7 +1955,11 @@ private fun SummaryScreen(
     val classRows = listOf(
         Triple("Brilliant", "!!", "Brilliant"),
         Triple("Great", "!", "Great"),
+        Triple("Best", "★", "Best"),
+        Triple("Excellent", "!", "Excellent"),
+        Triple("Good", "✓", "Good"),
         Triple("Book", "📖", "Book"),
+        Triple("Inaccuracy", "?!", "Inaccuracy"),
         Triple("Mistake", "?", "Mistake"),
         Triple("Miss", "✕", "Miss"),
         Triple("Blunder", "??", "Blunder")
@@ -2998,6 +3014,7 @@ private fun labelColor(label: String?, selected: Boolean): Color {
     return when (label) {
         "Brilliant" -> Color(0xFF26C2A3)
         "Great" -> Color(0xFF749BBF)
+        "Best" -> Color(0xFF79B64C)
         "Excellent" -> Color(0xFF81B64C)
         "Good" -> Color(0xFF95B776)
         "Book" -> Color(0xFFD5A47D)

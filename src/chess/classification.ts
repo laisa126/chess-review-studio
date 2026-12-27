@@ -90,6 +90,8 @@ function isMissedMate(before: EngineEval | null, after: EngineEval | null, mover
   const moverHadMate = mover === 'w' ? before.mate > 0 : before.mate < 0;
   if (!moverHadMate) return false;
   if (after?.mate === null || after?.mate === undefined) return true;
+  const afterMateForOpponent = mover === 'w' ? after.mate < 0 : after.mate > 0;
+  if (afterMateForOpponent) return false; // handing the opponent mate is a Blunder, not a Miss
   return mover === 'w' ? after.mate <= 0 : after.mate >= 0;
 }
 

@@ -223,7 +223,7 @@ npm run build
 npm run verify:build
 ```
 
-The Android app is a separate native **Kotlin/Jetpack Compose** project under `android/`. GitHub Actions builds it entirely in CI: the workflow installs the Android SDK/NDK, compiles Stockfish `sf_19` from the pinned official source tarball (`android/scripts/build-stockfish.sh`), packages the arm64 engine as `lib/arm64-v8a/libstockfish.so`, runs the Kotlin unit tests, and assembles the debug-signed APK (`chess-review-studio-<tag>-android-debug.apk`). The Kotlin app launches that native binary as a UCI child process — no WebView and no WASM worker — so position/game scanning is serialized, cancellable, and restartable like a desktop engine. Because the APK uses a debug signature, treat it as an evaluation/sideload build rather than a store-ready signed release.
+The Android app is a separate native **Kotlin/Jetpack Compose** project under `android/`. GitHub Actions builds it entirely in CI: the workflow installs the Android SDK/NDK, compiles Stockfish `sf_19` from the pinned official source tarball (`android/scripts/build-stockfish.sh`), packages the arm64 engine as `lib/arm64-v8a/libstockfish.so`, runs the Kotlin unit tests, and assembles the R8-minified release APK signed with the debug key (`chess-review-studio-<tag>-android-release.apk`). The Kotlin app launches that native binary as a UCI child process — no WebView and no WASM worker — so position/game scanning is serialized, cancellable, and restartable like a desktop engine. Because the APK uses a debug signature, treat it as an evaluation/sideload build rather than a store-ready signed release.
 
 ## GitHub Actions
 

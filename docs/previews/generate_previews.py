@@ -301,10 +301,10 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* move strip */
 .movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:44px; }
 .ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:30px; flex:none; }
-.ms-list { flex:1; display:flex; align-items:center; gap:6px; overflow:hidden; }
+.ms-list { flex:1; display:flex; align-items:center; gap:4px; overflow:hidden; }
 .ms-item { display:flex; align-items:center; gap:4px; flex:none; }
 .ms-num { font-size:14px; font-weight:600; color:#969592; }
-.ms-chip { display:flex; align-items:center; gap:4px; border-radius:7px; padding:5px 7px; }
+.ms-chip { display:flex; align-items:center; gap:3px; border-radius:7px; padding:5px 6px; }
 .ms-chip.sel { background:#4C4847; }
 .ms-sym { font-size:14px; font-weight:800; }
 .ms-san { font-size:14px; font-weight:700; color:#F1F1F1; }
@@ -393,12 +393,12 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .accbox.w { background:#F1F1F1; color:#191919; }
 .accbox.b { background:#4C4847; color:#FFFFFF; }
 .divider { height:1px; background:#45413B; flex:none; }
-.classrow { height:38px; }
+.classrow { height:30px; }
 .classlabel { font-size:16px; font-weight:700; color:#F1F1F1; }
 .count { text-align:center; font-size:18px; font-weight:800; }
-.classicon { width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+.classicon { width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
              color:#FFFFFF; font-size:16px; font-weight:800; }
-.chevbtn { display:grid; place-items:center; height:40px; color:#969592; font-size:22px; flex:none; }
+.chevbtn { display:grid; place-items:center; height:30px; color:#969592; font-size:22px; flex:none; }
 .chevbtn .rot { transform:rotate(180deg); display:block; }
 .avgnum { text-align:center; font-size:15px; font-weight:700; color:#F1F1F1; }
 .advtitle { text-align:center; font-size:20px; font-weight:700; letter-spacing:.6px;
@@ -678,13 +678,13 @@ def _board_uri() -> str:
         tw = d.textlength(txt, font=font)
         d.text(((c + 1) * sq - 6 - tw, S - 4 - int(sq * 0.18)), txt, font=font, fill=col)
 
-    # Great (!) badge on f6: top-end, -6dp y offset, 0.46 * square
+    # Mistake (?) badge on f6: top-end, -6dp y offset, 0.46 * square
     bc, br, bd = 2, 5, int(sq * 0.46)
     bx, by = (bc + 1) * sq - bd, br * sq - 12
-    d.ellipse([bx, by, bx + bd, by + bd], fill=(116, 154, 191), outline=(255, 255, 255), width=3)
+    d.ellipse([bx, by, bx + bd, by + bd], fill=(255, 164, 89), outline=(255, 255, 255), width=3)
     f2 = _pil_font(int(sq * 0.24))
-    tw = d.textlength("!", font=f2)
-    d.text((bx + (bd - tw) / 2, by + bd / 2 - sq * 0.13), "!", font=f2, fill=(255, 255, 255))
+    tw = d.textlength("?", font=f2)
+    d.text((bx + (bd - tw) / 2, by + bd / 2 - sq * 0.13), "?", font=f2, fill=(255, 255, 255))
 
     buf = io.BytesIO()
     img.save(buf, "PNG")
@@ -696,43 +696,45 @@ BOARD_URI = _board_uri()
 # ------------------------------------------------------- sample game data
 # Opera Game (Paul Morphy vs Duke Karl / Count Isouard, Paris 1858) -
 # the app's built-in sample game, shown after a full scan at ply 12
-# (…Nf6, labelled Great). Labels/colours mirror labelColor() +
+# (…Nf6, labelled Mistake). Labels/colours mirror labelColor() +
 # shortLabel() (full label word) in the app.
 LABEL_COLORS = {
-    "Brilliant": "#26C2A3", "Great": "#749BBF", "Book": "#D5A47D",
-    "Mistake": "#FFA459", "Miss": "#FF7769", "Blunder": "#FA412D",
+    "Brilliant": "#26C2A3", "Great": "#749BBF", "Best": "#79B64C",
+    "Excellent": "#81B64C", "Good": "#95B776", "Book": "#D5A47D",
+    "Inaccuracy": "#F7C631", "Mistake": "#FFA459", "Miss": "#FF7769",
+    "Blunder": "#FA412D",
 }
 LABEL_SYMBOLS = {
-    "Brilliant": "!!", "Great": "!", "Book": "📖",
-    "Mistake": "?", "Miss": "✕", "Blunder": "??",
+    "Brilliant": "!!", "Great": "!", "Best": "★", "Excellent": "!",
+    "Good": "✓", "Book": "📖", "Inaccuracy": "?!", "Mistake": "?",
+    "Miss": "✕", "Blunder": "??",
 }
 # ply (1-based) -> (san, label)
 MOVE_LABELS = {
-    1: ("e4", "Book"), 2: ("e5", "Book"), 3: ("Nf3", "Book"), 4: ("d6", "Book"),
-    5: ("d4", "Great"), 6: ("Bg4", "Book"), 7: ("dxe5", "Great"), 8: ("Bxf3", "Mistake"),
-    9: ("Qxf3", "Great"), 10: ("dxe5", "Book"), 11: ("Bc4", "Great"), 12: ("Nf6", "Great"),
-    13: ("Qb3", "Great"), 14: ("Qe7", "Mistake"), 15: ("Nc3", "Great"), 16: ("c6", "Book"),
-    17: ("Bg5", "Great"), 18: ("b5", "Miss"), 19: ("Nxb5", "Great"),
-    20: ("cxb5", "Mistake"), 21: ("Bxb5+", "Great"), 22: ("Nbd7", "Great"),
-    23: ("O-O-O", "Great"), 24: ("Rd8", "Mistake"), 25: ("Rxd7", "Great"),
-    26: ("Rxd7", "Miss"), 27: ("Rd1", "Great"), 28: ("Qe6", "Mistake"),
-    29: ("Bxd7+", "Great"), 30: ("Nxd7", "Blunder"), 31: ("Qb8+", "Great"),
-    32: ("Nxb8", "Mistake"), 33: ("Rd8#", "Brilliant"),
+    1: ("e4", "Book"), 2: ("e5", "Book"), 3: ("Nf3", "Book"), 4: ("d6", "Inaccuracy"),
+    5: ("d4", "Best"), 6: ("Bg4", "Inaccuracy"), 7: ("dxe5", "Excellent"), 8: ("Bxf3", "Mistake"),
+    9: ("Qxf3", "Good"), 10: ("dxe5", "Book"), 11: ("Bc4", "Good"), 12: ("Nf6", "Mistake"),
+    13: ("Qb3", "Great"), 14: ("Qe7", "Excellent"), 15: ("Nc3", "Excellent"), 16: ("c6", "Book"),
+    17: ("Bg5", "Best"), 18: ("b5", "Inaccuracy"), 19: ("Nxb5", "Great"), 20: ("cxb5", "Inaccuracy"),
+    21: ("Bxb5+", "Great"), 22: ("Nbd7", "Best"), 23: ("O-O-O", "Great"), 24: ("Rd8", "Best"),
+    25: ("Rxd7", "Best"), 26: ("Rxd7", "Excellent"), 27: ("Rd1", "Great"), 28: ("Qe6", "Excellent"),
+    29: ("Bxd7+", "Best"), 30: ("Nxd7", "Excellent"), 31: ("Qb8+", "Great"), 32: ("Nxb8", "Best"),
+    33: ("Rd8#", "Brilliant"),
 }
 CURRENT_PLY = 12
-SUMMARY_TEXT = ("Brilliant 1 • Great 16 • Book 7 • Mistake 6 • Miss 2 • Blunder 1\n"
-                "White avg loss 9 cp • Black avg loss 48 cp")
+SUMMARY_TEXT = ("Brilliant 1 • Great 6 • Best 7 • Excellent 6 • Good 2 • Book 5 • Inaccuracy 4 • Mistake 2 • Miss 0 • Blunder 0\n"
+                "White avg loss 8 cp • Black avg loss 6246 cp")
 
 
 def coach_html() -> str:
-    badge = '<span class="bbadge" style="background:#749BBF">!</span>'
+    badge = '<span class="bbadge" style="background:#FFA459">?</span>'
     return (
         '<div class="coachwrap" style="margin-top:8px"><div class="coachrow">'
         f'<div class="coachava">{COACH_AVATAR}</div>'
         '<div class="bubble"><div class="bubble-head">'
-        f'{badge}<span class="bubble-title">Nf6 is the best move</span>'
-        '<span class="evalpill">+0.31</span></div>'
-        '<div class="bubble-body">Stockfish&#8217;s top choice. Line: Nf6 Be7 Qb3 Qe7</div>'
+        f'{badge}<span class="bubble-title">Nf6 is a mistake</span>'
+        '<span class="evalpill">+2.51</span></div>'
+        '<div class="bubble-body">Best was Qf6. (133 cp lost)</div>'
         '</div></div></div>')
 
 
@@ -765,11 +767,11 @@ def board_html() -> str:
 
 def movestrip_html() -> str:
     items = [
-        ("6.", "Bc4", "Great", False),
-        ("", "Nf6", "Great", True),
+        ("6.", "Bc4", "Good", False),
+        ("", "Nf6", "Mistake", True),
         ("7.", "Qb3", "Great", False),
-        ("", "Qe7", "Mistake", False),
-        ("8.", "Nc3", "Great", False),
+        ("", "Qe7", "Excellent", False),
+        ("8.", "Nc3", "Excellent", False),
     ]
     out = []
     for num, san, label, sel in items:
@@ -991,11 +993,15 @@ def eval_graph_svg() -> str:
 
 CLASS_COUNTS = [
     ("Brilliant", "1", "!!", "0"),
-    ("Great", "14", "!", "2"),
-    ("Book", "2", "📖", "5"),
-    ("Mistake", "0", "?", "6"),
-    ("Miss", "0", "✕", "2"),
-    ("Blunder", "0", "??", "1"),
+    ("Great", "6", "!", "0"),
+    ("Best", "4", "★", "3"),
+    ("Excellent", "2", "!", "4"),
+    ("Good", "2", "✓", "0"),
+    ("Book", "2", "📖", "3"),
+    ("Inaccuracy", "0", "?!", "4"),
+    ("Mistake", "0", "?", "2"),
+    ("Miss", "0", "✕", "0"),
+    ("Blunder", "0", "??", "0"),
 ]
 
 
@@ -1013,9 +1019,9 @@ def class_rows_html() -> str:
 
 def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
     adv = [
-        ("Opening", ICON_THUMB, "Book moves — White 2 • Black 5 • Book until 8… c6"),
-        ("Tactics", ICON_CHECK, "15… Nxd7 • Blunder (180 cp lost)"),
-        ("Strategy", ICON_CHECK, "Avg cp loss — White 9 • Black 48"),
+        ("Opening", ICON_THUMB, "Book moves — White 2 • Black 3 • Book until 8… c6"),
+        ("Tactics", ICON_CHECK, "No mistakes or blunders found"),
+        ("Strategy", ICON_CHECK, "Avg cp loss — White 8 • Black 6246"),
     ]
     adv_html = []
     for label, icon, detail in adv:
@@ -1032,11 +1038,11 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
         avg_html = (
             '<div class="grid4" style="height:36px">'
             '<span class="classlabel" style="font-size:15px;font-weight:700">Avg cp loss</span>'
-            '<span class="avgnum">9</span><span></span><span class="avgnum">48</span></div>')
+            '<span class="avgnum">8</span><span></span><span class="avgnum">6246</span></div>')
     key_cards = [
-        ("15… Nxd7 • Blunder", "180 cp lost", "??", "#FA412D"),
-        ("9… b5 • Miss", "130 cp lost", "✕", "#FF7769"),
-        ("13… Rxd7 • Miss", "115 cp lost", "✕", "#FF7769"),
+        ("15… Nxd7 • Excellent", "99023 cp lost", "!", "#81B64C"),
+        ("14… Qe6 • Excellent", "215 cp lost", "!", "#81B64C"),
+        ("10… cxb5 • Inaccuracy", "190 cp lost", "?!", "#F7C631"),
     ]
     keys_html = "".join(
         f'<div class="keycard"><span class="keybadge" style="background:{c}">{s}</span>'

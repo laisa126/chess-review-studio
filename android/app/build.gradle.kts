@@ -23,7 +23,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Sideloadable release build: R8-minified but signed with the
+            // debug key (CI has no store keystore). The APK is dominated
+            // by Stockfish's embedded NNUE net; minification trims the rest.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

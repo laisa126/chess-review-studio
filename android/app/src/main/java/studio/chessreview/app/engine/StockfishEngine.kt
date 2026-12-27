@@ -343,7 +343,11 @@ class StockfishEngine(context: Context) {
             line == "readyok" -> readyLatch?.countDown()
             line.startsWith("info ") -> {
                 val info = UciParser.parseInfo(line) ?: return
-                lastInfo = info
+                // Keep lastInfo on the MultiPV 1 line: with MultiPV > 1 the
+                // final info line before bestmove is the runner-up line.
+                if (info.multiPv == 1) {
+                    lastInfo = info
+                }
                 val callback = synchronized(stateLock) { activeOnInfo }
                 try {
                     callback?.invoke(info)

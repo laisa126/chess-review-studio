@@ -26,6 +26,8 @@ import studio.chessreview.app.chess.PgnGame
 import studio.chessreview.app.chess.PgnParser
 import studio.chessreview.app.chess.Position
 import studio.chessreview.app.chess.OpeningBook
+import studio.chessreview.app.chess.fileOf
+import kotlin.math.pow
 import studio.chessreview.app.engine.EngineInfo
 import studio.chessreview.app.engine.SearchRequest
 import studio.chessreview.app.engine.StockfishEngine
@@ -81,7 +83,9 @@ data class PositionAnalysis(
     val pvSan: List<String>,
     val depth: Int,
     val nodes: Long?,
-    val nps: Int?
+    val nps: Int?,
+    val secondEvalWhiteCp: Int? = null,
+    val secondMateWhite: Int? = null
 )
 
 data class MoveLabel(
@@ -564,15 +568,27 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             GameStatus.ONGOING -> Unit
         }
 
+        // MultiPV 2 provides the runner-up line: objective proof behind
+        // "Great" (only-move) classification. Runner-up info is captured
+        // here and kept out of the live UI callback.
+        var secondInfo: EngineInfo? = null
         val result = engine.search(
             SearchRequest(
                 fen = position.toFen(),
                 depth = preset.depth,
                 movetimeMs = preset.movetimeMs,
-                multiPv = 1
-            ),
-            onInfo
-        )
+                multiPv = 2
+            )
+        ) { info ->
+            if (info.multiPv == 2) {
+                val current = secondInfo
+                if (current == null || info.depth >= current.depth) {
+                    secondInfo = info
+                }
+            } else {
+                onInfo(info)
+            }
+        }
         val info = result.lastInfo
         val turnIsWhite = position.turn == Color.WHITE
         val pvSans = pvToSan(position, info?.pv?.takeIf { it.isNotEmpty() } ?: result.bestMove?.let { listOf(it) } ?: emptyList())
@@ -585,7 +601,9 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             pvSan = pvSans,
             depth = info?.depth ?: preset.depth,
             nodes = info?.nodes,
-            nps = info?.nps
+            nps = info?.nps,
+            secondEvalWhiteCp = scoreToWhiteCp(secondInfo?.score, turnIsWhite),
+            secondMateWhite = scoreToWhiteMate(secondInfo?.score, turnIsWhite)
         )
     }
 
@@ -733,6 +751,39 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         return total
     }
 
+    private fun expectedWhite(cpWhite: Int): Double {
+        val cp = cpWhite.coerceIn(-1800, 1800).toDouble()
+        return 1.0 / (1.0 + 10.0.pow(-cp / 400.0))
+    }
+
+    private fun moverExpected(cpWhite: Int, mover: Color): Double {
+        val white = expectedWhite(cpWhite)
+        return if (mover == Color.WHITE) white else 1.0 - white
+    }
+
+    private fun ratingFactor(rating: Int?): Double = when {
+        rating == null -> 1.0
+        rating < 900 -> 1.22
+        rating < 1300 -> 1.12
+        rating < 1900 -> 1.0
+        rating < 2300 -> 0.94
+        else -> 0.9
+    }
+
+    private fun isTacticalMove(position: Position, uci: String?): Boolean {
+        if (uci.isNullOrBlank()) return false
+        val move = position.findLegalByUci(uci) ?: return false
+        if (move.promotion != null) return true
+        val target = position.board.getOrNull(move.to)
+        if (target != null && target.color != position.turn) return true
+        val moving = position.board.getOrNull(move.from)
+        if (moving?.type == PieceType.PAWN && target == null && fileOf(move.from) != fileOf(move.to)) {
+            return true // en passant capture
+        }
+        val after = position.apply(move)
+        return after.isInCheck(after.turn)
+    }
+
     private fun computeMoveLabels(game: LoadedGame) {
         moveLabels.clear()
         for (index in game.moves.indices) {
@@ -752,12 +803,51 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             val isSacrifice = materialCp(game.positions[index + 1], mover) -
                 materialCp(game.positions[index], mover) <= -250
             val deliversMate = game.positions[index + 1].status() == GameStatus.CHECKMATE
+            // Smart labels (parity with the web engine): losses are measured
+            // in expected-score (win%) points and thresholds scale with the
+            // players' ratings. Brilliant needs a proven sacrifice or mate,
+            // Great needs MultiPV proof the runner-up loses clearly, and Miss
+            // means a verified mate/tactic was there to take. Raw cpLoss is
+            // still kept on the label for display and accuracy maths.
+            val isTopMove = before.bestMove != null && playedUci == before.bestMove
+            val beforeExpected = moverExpected(beforeCp, mover)
+            val afterExpected = moverExpected(afterCp, mover)
+            val expectedLoss = (beforeExpected - afterExpected).coerceAtLeast(0.0)
+            val rating = (if (mover == Color.WHITE) game.headers["WhiteElo"]
+            else game.headers["BlackElo"])?.toIntOrNull()
+            val factor = ratingFactor(rating)
+            val thBest = 0.006 * factor
+            val thExcellent = 0.022 * factor
+            val thGood = 0.055 * factor
+            val thInaccuracy = 0.105 * factor
+            val thMistake = 0.205 * factor
+            fun mateFor(mateWhite: Int?, forWhite: Boolean): Boolean =
+                mateWhite != null && mateWhite != 0 && ((mateWhite > 0) == forWhite)
+            val moverIsWhite = mover == Color.WHITE
+            val missedMate = mateFor(before.mateWhite, moverIsWhite) &&
+                !mateFor(after.mateWhite, moverIsWhite) &&
+                !mateFor(after.mateWhite, !moverIsWhite)
+            val missedTactic = !isTopMove && expectedLoss >= thGood &&
+                beforeExpected >= 0.62 &&
+                isTacticalMove(game.positions[index], before.bestMove)
+            val secondCp = before.secondEvalWhiteCp
+            val uniquenessGap =
+                if (secondCp != null) beforeExpected - moverExpected(secondCp, mover) else 0.0
+            val forced = game.positions[index].legalMoves().size == 1
             val label = when {
-                OpeningBook.isBookMove(game.sans.take(index), playedSan) -> "Book"
-                playedUci == before.bestMove && cpLoss <= 10 && (isSacrifice || deliversMate) -> "Brilliant"
-                cpLoss <= 30 -> "Great"
-                cpLoss <= 80 -> "Mistake"
-                cpLoss <= 200 -> "Miss"
+                OpeningBook.isBookMove(game.sans.take(index), playedSan) && expectedLoss <= 0.03 -> "Book"
+                forced -> "Best"
+                isTopMove && index >= 8 && (isSacrifice || deliversMate) &&
+                    expectedLoss <= thExcellent && afterExpected >= 0.45 -> "Brilliant"
+                isTopMove && index >= 6 && expectedLoss <= thExcellent &&
+                    secondCp != null && uniquenessGap >= 0.08 -> "Great"
+                missedMate || missedTactic -> "Miss"
+                isTopMove && expectedLoss <= thExcellent -> "Best"
+                expectedLoss <= thBest -> if (isTopMove) "Best" else "Excellent"
+                expectedLoss <= thExcellent -> "Excellent"
+                expectedLoss <= thGood -> "Good"
+                expectedLoss <= thInaccuracy -> "Inaccuracy"
+                expectedLoss <= thMistake -> "Mistake"
                 else -> "Blunder"
             }
             moveLabels[index] = MoveLabel(label, cpLoss, before.bestMove)
@@ -767,7 +857,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     private fun buildSummary(game: LoadedGame): String {
         if (moveLabels.isEmpty()) return ""
         val counts = moveLabels.values.groupingBy { it.label }.eachCount()
-        val order = listOf("Brilliant", "Great", "Book", "Mistake", "Miss", "Blunder")
+        val order = listOf("Brilliant", "Great", "Best", "Excellent", "Good", "Book", "Inaccuracy", "Mistake", "Miss", "Blunder")
         val countsText = order.filter { counts.containsKey(it) }
             .joinToString(" • ") { "$it ${counts[it]}" }
 
