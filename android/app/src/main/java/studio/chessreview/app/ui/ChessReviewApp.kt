@@ -1979,6 +1979,26 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
 }
 
 @Composable
+private fun ChevronGlyph(left: Boolean, color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val p = Path().apply {
+            if (left) {
+                moveTo(w * 0.62f, h * 0.12f)
+                lineTo(w * 0.26f, h * 0.5f)
+                lineTo(w * 0.62f, h * 0.88f)
+            } else {
+                moveTo(w * 0.38f, h * 0.12f)
+                lineTo(w * 0.74f, h * 0.5f)
+                lineTo(w * 0.38f, h * 0.88f)
+            }
+        }
+        drawPath(p, color, style = Stroke(width = w * 0.16f, cap = StrokeCap.Round))
+    }
+}
+
+@Composable
 private fun StripChevron(text: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
@@ -1987,11 +2007,9 @@ private fun StripChevron(text: String, enabled: Boolean, onClick: () -> Unit) {
             .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = if (text == "‹") androidx.compose.material.icons.Icons.Filled.ChevronLeft
-            else androidx.compose.material.icons.Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = CmMuted.copy(alpha = if (enabled) 1f else 0.35f),
+        ChevronGlyph(
+            left = text == "‹",
+            color = CmMuted.copy(alpha = if (enabled) 1f else 0.35f),
             modifier = Modifier.size(32.dp)
         )
     }
