@@ -14,20 +14,16 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "verify:build": "node scripts/verify-build.mjs dist",
-    "cap:sync": "cap sync android",
-    "android:apk:debug": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
+    "android:apk:debug": "bash android/scripts/build-stockfish.sh && cd android && ./gradlew testDebugUnitTest assembleDebug",
     "validate": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {
-    "@capacitor/android": "^8.7.2",
-    "@capacitor/core": "^8.7.2",
     "chess.js": "^1.4.0",
     "idb": "^8.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.7.2",
     "@eslint/js": "^9.39.5",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

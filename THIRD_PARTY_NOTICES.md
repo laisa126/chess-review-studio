@@ -15,6 +15,15 @@ Chess Review Studio does not include Chess.com proprietary application code, bra
 
 The JavaScript file retains its upstream copyright and GPL header. The distribution includes the GPL text and source-location notice beside the engine.
 
+## Native Android Stockfish
+
+- Component: Stockfish `sf_19` compiled from source in GitHub Actions for Android `arm64-v8a`
+- Packaging: `lib/arm64-v8a/libstockfish.so` (a PIE executable launched by the Kotlin app over UCI)
+- Build: `android/scripts/build-stockfish.sh` downloads the official `sf_19` tag archive, builds with Android NDK `28.2.13676358` (`ARCH=armv8 COMP=ndk`, 16 KB max-page-size alignment), strips the binary, and verifies it by SHA-256 in CI
+- License: GNU General Public License version 3
+- Source: https://github.com/official-stockfish/Stockfish/tree/sf_19
+- Release asset: `stockfish-sf_19-corresponding-source.tar.gz` (exact tarball used for the build, listed in `SHA256SUMS.txt`)
+
 ## chess.js
 
 - Component: `chess.js@1.4.0`

@@ -12,3 +12,10 @@ coverage/
 *.zip
 *-SHA256SUMS.txt
 release-package/
+# Android native build output (GitHub Actions builds the Stockfish binary + APK)
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/app/src/main/jniLibs/**/libstockfish.so
+stockfish-*-corresponding-source.tar.gz

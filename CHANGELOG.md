@@ -6,7 +6,9 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
-- Capacitor Android shell with a debug-signed APK produced by the release workflow.
+- Native Kotlin/Jetpack Compose Android app replacing the Capacitor/WebView shell.
+- Native Stockfish `sf_19` (arm64) compiled from pinned source in GitHub Actions and launched as a UCI child process for responsive on-device scanning.
+- Dedicated Android GitHub Actions workflow that builds Stockfish, runs Kotlin tests, assembles the debug APK, and verifies the engine binary is packaged.
 
 ## [1.0.0] - 2026-12-26
 

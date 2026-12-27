@@ -1,0 +1,711 @@
+package studio.chessreview.app.ui
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import studio.chessreview.app.chess.Color
+import studio.chessreview.app.chess.GameStatus
+import studio.chessreview.app.chess.Move
+import studio.chessreview.app.chess.PgnGame
+import studio.chessreview.app.chess.PgnParser
+import studio.chessreview.app.chess.Position
+import studio.chessreview.app.engine.EngineInfo
+import studio.chessreview.app.engine.SearchRequest
+import studio.chessreview.app.engine.StockfishEngine
+import studio.chessreview.app.engine.scoreToWhiteCp
+import studio.chessreview.app.engine.scoreToWhiteMate
+
+enum class AnalysisPreset(
+    val label: String,
+    val depth: Int,
+    val movetimeMs: Long
+) {
+    QUICK("Quick", depth = 12, movetimeMs = 150),
+    BALANCED("Balanced", depth = 16, movetimeMs = 400),
+    DEEP("Deep", depth = 20, movetimeMs = 1_000)
+}
+
+data class LoadedGame(
+    val title: String,
+    val headers: Map<String, String>,
+    val startPosition: Position,
+    val moves: List<Move>,
+    val sans: List<String>,
+    val result: String
+) {
+    val positions: List<Position> = run {
+        val resultPositions = mutableListOf(startPosition)
+        var current = startPosition
+        for (move in moves) {
+            current = current.apply(move)
+            resultPositions += current
+        }
+        resultPositions
+    }
+
+    companion object {
+        fun fromPgn(game: PgnGame): LoadedGame = LoadedGame(
+            title = game.title,
+            headers = game.headers,
+            startPosition = game.startPosition,
+            moves = game.moves,
+            sans = game.sans,
+            result = game.result
+        )
+    }
+}
+
+data class PositionAnalysis(
+    val fen: String,
+    val evalWhiteCp: Int?,
+    val mateWhite: Int?,
+    val bestMove: String?,
+    val bestSan: String?,
+    val pvSan: List<String>,
+    val depth: Int,
+    val nodes: Long?,
+    val nps: Int?
+)
+
+data class MoveLabel(
+    val label: String,
+    val cpLoss: Int,
+    val bestMove: String?
+)
+
+data class ChessUiState(
+    val game: LoadedGame? = null,
+    val gameLabels: List<String> = emptyList(),
+    val gameIndex: Int = 0,
+    val currentIndex: Int = 0,
+    val scanPreviewIndex: Int? = null,
+    val flipped: Boolean = false,
+    val selectedSquare: Int = -1,
+    val autoAnalyze: Boolean = true,
+    val preset: AnalysisPreset = AnalysisPreset.BALANCED,
+    val engineStatus: String = "Native Stockfish not started",
+    val isSearching: Boolean = false,
+    val isScanning: Boolean = false,
+    val scanProgressText: String = "",
+    val currentEvalText: String = "—",
+    val currentBestText: String = "—",
+    val currentPvText: String = "",
+    val liveDepth: Int = 0,
+    val liveNodes: Long? = null,
+    val liveNps: Int? = null,
+    val analyses: Map<Int, PositionAnalysis> = emptyMap(),
+    val moveLabels: Map<Int, MoveLabel> = emptyMap(),
+    val summaryText: String = "",
+    val message: String = ""
+) {
+    val displayIndex: Int
+        get() = scanPreviewIndex ?: currentIndex
+}
+
+class ChessViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val engine = StockfishEngine(application)
+
+    private val _uiState = MutableStateFlow(ChessUiState())
+    val uiState: StateFlow<ChessUiState> = _uiState
+
+    private var parsedGames: List<PgnGame> = emptyList()
+    private val positionAnalyses = mutableMapOf<Int, PositionAnalysis>()
+    private val moveLabels = mutableMapOf<Int, MoveLabel>()
+
+    private var currentJob: Job? = null
+    private var scanJob: Job? = null
+    private var generation = 0
+
+    init {
+        try {
+            parsedGames = PgnParser.parseGames(PgnParser.SAMPLE_PGN)
+            selectParsedGame(
+                index = 0,
+                autoAnalyzeCurrent = false,
+                message = "Sample game loaded. Tap Analyze game to scan it with native Stockfish."
+            )
+        } catch (e: Exception) {
+            _uiState.update {
+                it.copy(message = "Could not load the sample game: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    fun importText(text: String, source: String) {
+        try {
+            parsedGames = PgnParser.parseGames(text)
+            val message = if (parsedGames.size > 1) {
+                "Loaded ${parsedGames.size} games from $source. Showing Game 1."
+            } else {
+                "Loaded game from $source."
+            }
+            selectParsedGame(0, autoAnalyzeCurrent = true, message = message)
+        } catch (e: Exception) {
+            setMessage("Import failed: ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    fun importUri(uri: Uri) {
+        try {
+            val text = getApplication<Application>().contentResolver.openInputStream(uri)
+                ?.bufferedReader()
+                ?.use { it.readText() }
+                ?: throw IllegalArgumentException("Could not open the selected file")
+            importText(text, "file")
+        } catch (e: Exception) {
+            setMessage("Import failed: ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    fun loadSample() {
+        importText(PgnParser.SAMPLE_PGN, "sample game")
+    }
+
+    fun selectGame(index: Int) {
+        if (index !in parsedGames.indices) return
+        selectParsedGame(index, autoAnalyzeCurrent = true, message = "Loaded ${parsedGames[index].title}.")
+    }
+
+    fun setPreset(preset: AnalysisPreset) {
+        _uiState.update { it.copy(preset = preset) }
+    }
+
+    fun setAutoAnalyze(enabled: Boolean) {
+        _uiState.update { it.copy(autoAnalyze = enabled) }
+        if (enabled) analyzeCurrent()
+    }
+
+    fun toggleFlip() {
+        _uiState.update { it.copy(flipped = !it.flipped) }
+    }
+
+    fun goToStart() = goTo(0)
+
+    fun goBack() = goTo(_uiState.value.currentIndex - 1)
+
+    fun goForward() = goTo(_uiState.value.currentIndex + 1)
+
+    fun goToEnd() {
+        val game = _uiState.value.game ?: return
+        goTo(game.moves.size)
+    }
+
+    fun goTo(index: Int) {
+        val state = _uiState.value
+        val game = state.game ?: return
+        val target = index.coerceIn(0, game.moves.size)
+        val wasScanning = state.isScanning
+        scanJob?.cancel()
+        currentJob?.cancel()
+        generation++
+        _uiState.update {
+            it.copy(
+                currentIndex = target,
+                scanPreviewIndex = null,
+                isScanning = false,
+                isSearching = false,
+                scanProgressText = if (wasScanning) "Scan stopped" else it.scanProgressText,
+                selectedSquare = -1
+            )
+        }
+        syncCurrentTexts(target)
+        if (_uiState.value.autoAnalyze && positionAnalyses[target] == null) {
+            analyzeCurrent()
+        }
+    }
+
+    fun selectSquare(square: Int) {
+        val state = _uiState.value
+        if (state.isScanning) return
+        val game = state.game ?: return
+        val index = state.currentIndex
+        val position = game.positions[index]
+        val selected = state.selectedSquare
+
+        if (selected >= 0) {
+            val candidates = position.legalMoves().filter { it.from == selected && it.to == square }
+            if (candidates.isNotEmpty()) {
+                val move = candidates.sortedBy { promotionPreference(it.promotion) }.first()
+                makeMove(move)
+                return
+            }
+        }
+
+        val piece = position.pieceAt(square)
+        _uiState.update {
+            it.copy(selectedSquare = if (piece?.color == position.turn) square else -1)
+        }
+    }
+
+    fun analyzeCurrent() {
+        val state = _uiState.value
+        val game = state.game ?: return
+        val index = state.currentIndex
+        if (positionAnalyses.containsKey(index)) {
+            syncCurrentTexts(index)
+            setMessage("Showing cached Stockfish analysis.")
+            return
+        }
+        scanJob?.cancel()
+        currentJob?.cancel()
+        val gen = ++generation
+        val preset = state.preset
+        currentJob = viewModelScope.launch {
+            runSearchForPosition(game, index, preset, gen)
+        }
+    }
+
+    fun analyzeGame() {
+        val state = _uiState.value
+        val game = state.game ?: return
+        scanJob?.cancel()
+        currentJob?.cancel()
+        val gen = ++generation
+        val preset = state.preset
+        scanJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isScanning = true,
+                    isSearching = true,
+                    scanPreviewIndex = 0,
+                    scanProgressText = "Scanning 0/${game.positions.size} (${preset.label})",
+                    engineStatus = "Starting native Stockfish…",
+                    message = "Scanning with Stockfish ${preset.label}…"
+                )
+            }
+            try {
+                engine.ensureStarted()
+                for (index in game.positions.indices) {
+                    ensureActive()
+                    if (gen != generation) return@launch
+                    _uiState.update {
+                        it.copy(
+                            scanPreviewIndex = index,
+                            scanProgressText = "Scanning ${index + 1}/${game.positions.size} (${preset.label})",
+                            engineStatus = "Stockfish ready"
+                        )
+                    }
+                    val analysis = searchPosition(game, index, preset) { info ->
+                        if (gen == generation) updateLiveInfo(index, game.positions[index], info)
+                    }
+                    positionAnalyses[index] = analysis
+                    computeMoveLabels(game)
+                    _uiState.update {
+                        it.copy(
+                            analyses = positionAnalyses.toMap(),
+                            moveLabels = moveLabels.toMap(),
+                            summaryText = buildSummary(game)
+                        )
+                    }
+                    syncCurrentTexts(index)
+                }
+                computeMoveLabels(game)
+                _uiState.update {
+                    it.copy(
+                        isScanning = false,
+                        isSearching = false,
+                        scanPreviewIndex = null,
+                        currentIndex = game.moves.size,
+                        scanProgressText = "Scan complete",
+                        analyses = positionAnalyses.toMap(),
+                        moveLabels = moveLabels.toMap(),
+                        summaryText = buildSummary(game),
+                        message = "Game scanned with native Stockfish (${preset.label})."
+                    )
+                }
+                syncCurrentTexts(game.moves.size)
+            } catch (e: CancellationException) {
+                if (gen == generation) {
+                    computeMoveLabels(game)
+                    _uiState.update {
+                        it.copy(
+                            isScanning = false,
+                            isSearching = false,
+                            scanPreviewIndex = null,
+                            scanProgressText = "Scan stopped",
+                            analyses = positionAnalyses.toMap(),
+                            moveLabels = moveLabels.toMap(),
+                            summaryText = buildSummary(game),
+                            message = "Scan stopped."
+                        )
+                    }
+                }
+                throw e
+            } catch (e: Exception) {
+                if (gen == generation) {
+                    _uiState.update {
+                        it.copy(
+                            isScanning = false,
+                            isSearching = false,
+                            scanPreviewIndex = null,
+                            engineStatus = "Stockfish unavailable",
+                            message = e.message ?: "Stockfish failed: ${e.javaClass.simpleName}"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun stopAnalysis() {
+        scanJob?.cancel()
+        currentJob?.cancel()
+        engine.stop()
+        _uiState.update {
+            it.copy(
+                isScanning = false,
+                isSearching = false,
+                scanPreviewIndex = null,
+                scanProgressText = "Scan stopped"
+            )
+        }
+    }
+
+    fun setMessage(message: String) {
+        _uiState.update { it.copy(message = message) }
+    }
+
+    override fun onCleared() {
+        scanJob?.cancel()
+        currentJob?.cancel()
+        engine.shutdown()
+        super.onCleared()
+    }
+
+    private suspend fun runSearchForPosition(
+        game: LoadedGame,
+        index: Int,
+        preset: AnalysisPreset,
+        gen: Int
+    ) {
+        _uiState.update {
+            it.copy(
+                isSearching = true,
+                engineStatus = "Starting native Stockfish…",
+                message = "Analyzing position…"
+            )
+        }
+        try {
+            engine.ensureStarted()
+            if (gen != generation) return
+            _uiState.update { it.copy(engineStatus = "Stockfish ready") }
+            val analysis = searchPosition(game, index, preset) { info ->
+                if (gen == generation) updateLiveInfo(index, game.positions[index], info)
+            }
+            if (gen != generation) return
+            positionAnalyses[index] = analysis
+            computeMoveLabels(game)
+            _uiState.update {
+                it.copy(
+                    analyses = positionAnalyses.toMap(),
+                    moveLabels = moveLabels.toMap(),
+                    summaryText = buildSummary(game),
+                    isSearching = false
+                )
+            }
+            syncCurrentTexts(index)
+        } catch (e: CancellationException) {
+            if (gen == generation) {
+                _uiState.update { it.copy(isSearching = false) }
+            }
+            throw e
+        } catch (e: Exception) {
+            if (gen == generation) {
+                _uiState.update {
+                    it.copy(
+                        isSearching = false,
+                        engineStatus = "Stockfish unavailable",
+                        message = e.message ?: "Stockfish failed: ${e.javaClass.simpleName}"
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun searchPosition(
+        game: LoadedGame,
+        index: Int,
+        preset: AnalysisPreset,
+        onInfo: (EngineInfo) -> Unit = {}
+    ): PositionAnalysis {
+        val position = game.positions[index]
+        when (position.status()) {
+            GameStatus.CHECKMATE -> {
+                val evalWhite = if (position.turn == Color.WHITE) -100_000 else 100_000
+                val mateWhite = if (position.turn == Color.WHITE) -1 else 1
+                return PositionAnalysis(
+                    fen = position.toFen(),
+                    evalWhiteCp = evalWhite,
+                    mateWhite = mateWhite,
+                    bestMove = null,
+                    bestSan = null,
+                    pvSan = emptyList(),
+                    depth = 0,
+                    nodes = null,
+                    nps = null
+                )
+            }
+            GameStatus.STALEMATE,
+            GameStatus.DRAW -> {
+                return PositionAnalysis(
+                    fen = position.toFen(),
+                    evalWhiteCp = 0,
+                    mateWhite = null,
+                    bestMove = null,
+                    bestSan = null,
+                    pvSan = emptyList(),
+                    depth = 0,
+                    nodes = null,
+                    nps = null
+                )
+            }
+            GameStatus.ONGOING -> Unit
+        }
+
+        val result = engine.search(
+            SearchRequest(
+                fen = position.toFen(),
+                depth = preset.depth,
+                movetimeMs = preset.movetimeMs,
+                multiPv = 1
+            ),
+            onInfo
+        )
+        val info = result.lastInfo
+        val turnIsWhite = position.turn == Color.WHITE
+        val pvSans = pvToSan(position, info?.pv?.takeIf { it.isNotEmpty() } ?: result.bestMove?.let { listOf(it) } ?: emptyList())
+        return PositionAnalysis(
+            fen = position.toFen(),
+            evalWhiteCp = scoreToWhiteCp(info?.score, turnIsWhite),
+            mateWhite = scoreToWhiteMate(info?.score, turnIsWhite),
+            bestMove = result.bestMove,
+            bestSan = result.bestMove?.let { bestSanFor(position, it) },
+            pvSan = pvSans,
+            depth = info?.depth ?: preset.depth,
+            nodes = info?.nodes,
+            nps = info?.nps
+        )
+    }
+
+    private fun updateLiveInfo(index: Int, position: Position, info: EngineInfo) {
+        if (_uiState.value.displayIndex != index) return
+        val turnIsWhite = position.turn == Color.WHITE
+        val evalCp = scoreToWhiteCp(info.score, turnIsWhite)
+        val mateWhite = scoreToWhiteMate(info.score, turnIsWhite)
+        _uiState.update {
+            it.copy(
+                currentEvalText = formatEval(evalCp, mateWhite),
+                currentPvText = pvToSan(position, info.pv).joinToString(" "),
+                liveDepth = info.depth,
+                liveNodes = info.nodes,
+                liveNps = info.nps
+            )
+        }
+    }
+
+    private fun selectParsedGame(index: Int, autoAnalyzeCurrent: Boolean, message: String?) {
+        val pgn = parsedGames.getOrNull(index) ?: return
+        scanJob?.cancel()
+        currentJob?.cancel()
+        generation++
+        positionAnalyses.clear()
+        moveLabels.clear()
+        val loaded = LoadedGame.fromPgn(pgn)
+        _uiState.update {
+            it.copy(
+                game = loaded,
+                gameLabels = parsedGames.mapIndexed { gameIndex, game -> "Game ${gameIndex + 1}: ${game.title}" },
+                gameIndex = index,
+                currentIndex = 0,
+                scanPreviewIndex = null,
+                selectedSquare = -1,
+                isScanning = false,
+                isSearching = false,
+                scanProgressText = "",
+                analyses = emptyMap(),
+                moveLabels = emptyMap(),
+                summaryText = "",
+                currentEvalText = "—",
+                currentBestText = "—",
+                currentPvText = "",
+                liveDepth = 0,
+                liveNodes = null,
+                liveNps = null,
+                engineStatus = if (engine.isBinaryPresent()) {
+                    "Stockfish binary found"
+                } else {
+                    "Stockfish binary missing in this build"
+                },
+                message = message ?: "Loaded ${loaded.title}."
+            )
+        }
+        if (autoAnalyzeCurrent && _uiState.value.autoAnalyze) {
+            analyzeCurrent()
+        }
+    }
+
+    private fun makeMove(move: Move) {
+        val state = _uiState.value
+        val game = state.game ?: return
+        val index = state.currentIndex
+        val position = game.positions[index]
+        val san = position.toSan(move)
+        val newMoves = game.moves.take(index) + move
+        val newSans = game.sans.take(index) + san
+        val newPgn = PgnGame(game.headers, game.startPosition, newMoves, newSans, "*")
+        val gameIndex = state.gameIndex
+        if (gameIndex in parsedGames.indices) {
+            parsedGames = parsedGames.toMutableList().also { it[gameIndex] = newPgn }
+        }
+
+        positionAnalyses.keys.filter { it > index }.toList().forEach { positionAnalyses.remove(it) }
+        moveLabels.keys.filter { it >= index }.toList().forEach { moveLabels.remove(it) }
+
+        val newGame = LoadedGame.fromPgn(newPgn)
+        _uiState.update {
+            it.copy(
+                game = newGame,
+                currentIndex = index + 1,
+                selectedSquare = -1,
+                analyses = positionAnalyses.toMap(),
+                moveLabels = moveLabels.toMap(),
+                summaryText = buildSummary(newGame),
+                message = "Move played. Any future moves were replaced."
+            )
+        }
+        syncCurrentTexts(index + 1)
+        if (_uiState.value.autoAnalyze) analyzeCurrent()
+    }
+
+    private fun syncCurrentTexts(index: Int) {
+        val analysis = positionAnalyses[index]
+        if (analysis == null) {
+            _uiState.update {
+                it.copy(
+                    analyses = positionAnalyses.toMap(),
+                    currentEvalText = "—",
+                    currentBestText = "—",
+                    currentPvText = "",
+                    liveDepth = 0,
+                    liveNodes = null,
+                    liveNps = null
+                )
+            }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                analyses = positionAnalyses.toMap(),
+                currentEvalText = formatEval(analysis.evalWhiteCp, analysis.mateWhite),
+                currentBestText = analysis.bestSan ?: analysis.bestMove ?: "—",
+                currentPvText = analysis.pvSan.joinToString(" "),
+                liveDepth = analysis.depth,
+                liveNodes = analysis.nodes,
+                liveNps = analysis.nps,
+                engineStatus = "Stockfish ready"
+            )
+        }
+    }
+
+    private fun computeMoveLabels(game: LoadedGame) {
+        moveLabels.clear()
+        for (index in game.moves.indices) {
+            val before = positionAnalyses[index] ?: continue
+            val after = positionAnalyses[index + 1] ?: continue
+            val beforeCp = before.evalWhiteCp ?: continue
+            val afterCp = after.evalWhiteCp ?: continue
+            val mover = game.positions[index].turn
+            val beforeMover = if (mover == Color.WHITE) beforeCp else -beforeCp
+            val afterMover = if (mover == Color.WHITE) afterCp else -afterCp
+            val cpLoss = (beforeMover - afterMover).coerceIn(0, 100_000)
+            val playedUci = game.moves[index].uci()
+            val label = when {
+                playedUci == before.bestMove -> "Best"
+                cpLoss <= 10 -> "Excellent"
+                cpLoss <= 25 -> "Good"
+                cpLoss <= 50 -> "Inaccuracy"
+                cpLoss <= 120 -> "Mistake"
+                else -> "Blunder"
+            }
+            moveLabels[index] = MoveLabel(label, cpLoss, before.bestMove)
+        }
+    }
+
+    private fun buildSummary(game: LoadedGame): String {
+        if (moveLabels.isEmpty()) return ""
+        val counts = moveLabels.values.groupingBy { it.label }.eachCount()
+        val order = listOf("Best", "Excellent", "Good", "Inaccuracy", "Mistake", "Blunder")
+        val countsText = order.filter { counts.containsKey(it) }
+            .joinToString(" • ") { "$it ${counts[it]}" }
+
+        fun averageLoss(color: Color): Int? {
+            val losses = moveLabels.entries
+                .filter { game.positions[it.key].turn == color }
+                .map { it.value.cpLoss }
+            return losses.takeIf { it.isNotEmpty() }?.average()?.toInt()
+        }
+
+        val whiteLoss = averageLoss(Color.WHITE)
+        val blackLoss = averageLoss(Color.BLACK)
+        val lossText = buildString {
+            if (whiteLoss != null) append("White avg loss $whiteLoss cp")
+            if (whiteLoss != null && blackLoss != null) append(" • ")
+            if (blackLoss != null) append("Black avg loss $blackLoss cp")
+        }
+        return listOf(countsText, lossText).filter { it.isNotBlank() }.joinToString("\n")
+    }
+
+    private fun formatEval(evalWhiteCp: Int?, mateWhite: Int?): String {
+        if (mateWhite != null && mateWhite != 0) {
+            return if (mateWhite > 0) {
+                "White mates in $mateWhite"
+            } else {
+                "Black mates in ${-mateWhite}"
+            }
+        }
+        if (evalWhiteCp == null) return "—"
+        val pawns = evalWhiteCp / 100.0
+        val signed = String.format(Locale.US, "%+.2f", pawns)
+        return when {
+            evalWhiteCp > 0 -> "$signed White"
+            evalWhiteCp < 0 -> "$signed Black"
+            else -> signed
+        }
+    }
+
+    private fun bestSanFor(position: Position, bestMoveUci: String): String {
+        val move = position.findLegalByUci(bestMoveUci) ?: return bestMoveUci
+        return position.toSan(move)
+    }
+
+    private fun pvToSan(position: Position, pvUci: List<String>): List<String> {
+        val sans = mutableListOf<String>()
+        var current = position
+        for (uci in pvUci) {
+            val move = current.findLegalByUci(uci) ?: break
+            sans += current.toSan(move)
+            current = current.apply(move)
+        }
+        return sans
+    }
+
+    private fun promotionPreference(promotion: studio.chessreview.app.chess.PieceType?): Int =
+        when (promotion) {
+            studio.chessreview.app.chess.PieceType.QUEEN -> 0
+            null -> 1
+            studio.chessreview.app.chess.PieceType.KNIGHT -> 2
+            studio.chessreview.app.chess.PieceType.BISHOP -> 3
+            studio.chessreview.app.chess.PieceType.ROOK -> 4
+            else -> 5
+        }
+}

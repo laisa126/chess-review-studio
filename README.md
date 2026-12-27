@@ -180,7 +180,7 @@ npm run build
 npm run verify:build
 ```
 
-The release workflow also syncs the production web build into the Capacitor Android project and builds a debug-signed APK (`chess-review-studio-<tag>-android-debug.apk`) for sideloading. Because it uses a debug signature, treat it as an evaluation build rather than a store-ready signed release.
+The Android app is a separate native **Kotlin/Jetpack Compose** project under `android/`. GitHub Actions builds it entirely in CI: the workflow installs the Android SDK/NDK, compiles Stockfish `sf_19` from the pinned official source tarball (`android/scripts/build-stockfish.sh`), packages the arm64 engine as `lib/arm64-v8a/libstockfish.so`, runs the Kotlin unit tests, and assembles the debug-signed APK (`chess-review-studio-<tag>-android-debug.apk`). The Kotlin app launches that native binary as a UCI child process — no WebView and no WASM worker — so position/game scanning is serialized, cancellable, and restartable like a desktop engine. Because the APK uses a debug signature, treat it as an evaluation/sideload build rather than a store-ready signed release.
 
 ## GitHub Actions
 
@@ -197,9 +197,13 @@ The release workflow also syncs the production web build into the Capacitor Andr
 7. verifies all production and engine artifacts
 8. uploads the static web build
 
+### Android Kotlin CI
+
+`.github/workflows/android.yml` runs on `main` pushes and pull requests that touch `android/**` (and on manual dispatch). It installs JDK 17, Android SDK platform 35/build-tools, and NDK `28.2.13676358`; builds Stockfish `sf_19` from source for `arm64-v8a` with 16 KB page-size alignment; runs `./gradlew testDebugUnitTest assembleDebug`; verifies `lib/arm64-v8a/libstockfish.so` and `classes.dex` are packaged; and uploads the debug APK as a workflow artifact.
+
 ### Production Release
 
-`.github/workflows/release.yml` runs for `v*.*.*` tags, published releases, and manual dispatch. It repeats every validation step, creates the production build, packages a portable ZIP, generates release metadata and SHA-256 checksums, and uploads compiled assets to the corresponding GitHub Release.
+`.github/workflows/release.yml` runs for `v*.*.*` tags, published releases, and manual dispatch. It repeats the web validation/build steps, packages a portable ZIP, builds the native Stockfish binary and Kotlin debug APK in GitHub Actions, includes the corresponding Stockfish source archives, generates release metadata and SHA-256 checksums, and uploads compiled assets to the corresponding GitHub Release.
 
 GitHub Actions—not the development workspace—is the release build authority.
 
@@ -219,7 +223,8 @@ Vite emits relative asset URLs, so the release ZIP can be hosted at a domain roo
 ## Honest limitations
 
 - Full deep review can be slow on low-memory phones; Quick mode is recommended there.
-- The included WASM engine uses one thread. Threads greater than one require a different cross-origin-isolated build.
+- The included web WASM engine uses one thread. Threads greater than one require a different cross-origin-isolated build.
+- The native Android APK targets arm64 devices running Android 10/API 29 or newer and is debug-signed. Advanced web-only surfaces (nested variation tree editing, Retry training, and the IndexedDB library) remain in the web app; the Kotlin app focuses on import, board review, playback, and fast native Stockfish scanning/classification.
 - The offline opening index covers common families, not every ECO line.
 - Pattern detection is conservative and deliberately incomplete.
 - Threefold repetition is detected from the active variation path; a FEN alone cannot encode repetition history.
@@ -237,8 +242,10 @@ src/
 public/
   engine/      Stockfish.js/WASM plus license and source notices
   icons/       original app icon
+android/       native Kotlin/Jetpack Compose app (Stockfish UCI process, chess/PGN core)
+  scripts/     build-stockfish.sh — compiles Stockfish sf_19 with the NDK in CI
 .github/
-  workflows/   CI and production release automation
+  workflows/   web CI, Android Kotlin CI, and production release automation
 scripts/       production artifact verification
 ```
 
