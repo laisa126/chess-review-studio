@@ -74,6 +74,7 @@ import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -181,7 +182,7 @@ private val CmBubbleText = Color(0xFFEDF4F8)
 private val CmBubbleBrush = Brush.verticalGradient(listOf(CmBubbleStart, CmBubbleEnd))
 private val CmStrengthBrush = Brush.verticalGradient(listOf(CmCardStart, CmCardEnd))
 private val CmGreenBrush = Brush.verticalGradient(listOf(CmGreenStart, CmGreenEnd))
-private val ScreenBackgroundBrush = Brush.verticalGradient(listOf(Color(0xFF24221F), Color(0xFF24221F)))
+private val ScreenBackgroundBrush = Brush.verticalGradient(listOf(Color(0xFF27241F), Color(0xFF211E1B)))
 
 @Composable
 fun ChessReviewApp(viewModel: ChessViewModel) {
@@ -316,7 +317,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     ) {
                         IconButton(
                             onClick = { if (state.summaryText.isNotBlank()) showSummary = true },
-                            enabled = state.summaryText.isNotBlank()
+                            enabled = state.summaryText.isNotBlank(),
+                            colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
                         ) {
                             Icon(Icons.Filled.ArrowBack, contentDescription = "Review summary", tint = CmMuted)
                         }
@@ -330,10 +332,16 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(onClick = { viewModel.toggleFlip() }) {
+                        IconButton(
+                            onClick = { viewModel.toggleFlip() },
+                            colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+                        ) {
                             Icon(Icons.Filled.Refresh, contentDescription = "Flip board", tint = CmMuted)
                         }
-                        IconButton(onClick = { selectedTab = AnalysisTab.ENGINE }) {
+                        IconButton(
+                            onClick = { selectedTab = AnalysisTab.ENGINE },
+                            colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+                        ) {
                             Icon(Icons.Filled.Settings, contentDescription = "Engine settings", tint = CmMuted)
                         }
                     }
@@ -363,20 +371,60 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 }
 
                 if (game == null) {
+                    var emptyVisible by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) { emptyVisible = true }
                     Box(
                         modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        AnimatedVisibility(
+                            visible = emptyVisible,
+                            enter = fadeIn(tween(400)) + slideInVertically(tween(400)) { it / 8 }
                         ) {
-                            Text("Import a PGN to start reviewing a game.")
-                            Button(onClick = { showChessComDialog = true }) {
-                                Text("Import from Chess.com")
-                            }
-                            OutlinedButton(onClick = { viewModel.loadSample() }) {
-                                Text("Load sample game")
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(88.dp)
+                                        .shadow(10.dp, CircleShape, clip = false, ambientColor = Color(0x55000000))
+                                        .clip(CircleShape)
+                                        .background(CmSurface)
+                                        .border(1.dp, CmBorder, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("♞", fontSize = 44.sp, color = CmAccent)
+                                }
+                                Text(
+                                    text = "Import a game to start reviewing",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CmText,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = "Paste a PGN, open a file, load the sample game \u2014 or pull your latest games straight from Chess.com.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = CmMuted,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Button(
+                                    onClick = { showChessComDialog = true },
+                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Text("Import from Chess.com", fontWeight = FontWeight.SemiBold)
+                                }
+                                OutlinedButton(
+                                    onClick = { viewModel.loadSample() },
+                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Text("Load sample game", fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         }
                     }
@@ -502,6 +550,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
         var chessComUsername by remember { mutableStateOf(state.chessComUsername) }
         AlertDialog(
             onDismissRequest = { showChessComDialog = false },
+            containerColor = CmSurface,
+            shape = RoundedCornerShape(20.dp),
             title = { Text("Import from Chess.com") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -547,6 +597,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 showChessComDialog = false
                 viewModel.clearChessComGames()
             },
+            containerColor = CmSurface,
+            shape = RoundedCornerShape(20.dp),
             title = { Text("Games by ${state.chessComUsername}") },
             text = {
                 LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
@@ -592,6 +644,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     if (showPasteDialog) {
         AlertDialog(
             onDismissRequest = { showPasteDialog = false },
+            containerColor = CmSurface,
+            shape = RoundedCornerShape(20.dp),
             title = { Text("Paste PGN") },
             text = {
                 OutlinedTextField(
@@ -627,6 +681,9 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
 private fun StatusCard(engineStatus: String, message: String, scanProgress: String) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, CmBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -708,6 +765,9 @@ private fun AnalysisStatusStrip(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, CmBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -782,7 +842,7 @@ private fun GreenCtaButton(
     )
     Box(
         modifier = modifier
-            .shadow(4.dp, RoundedCornerShape(10.dp), clip = false, ambientColor = CmGreenShadow, spotColor = CmGreenShadow)
+            .shadow(7.dp, RoundedCornerShape(10.dp), clip = false, ambientColor = Color(0x66000000), spotColor = CmGreenShadow)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(RoundedCornerShape(10.dp))
             .background(CmGreenBrush, RoundedCornerShape(10.dp))
@@ -803,7 +863,12 @@ private fun BottomActionBar(
     onNext: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(CmSurface)
+            .border(1.dp, CmBorder, RoundedCornerShape(20.dp))
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -848,19 +913,41 @@ private fun BottomBarButton(
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit
 ) {
-    val contentColor = CmMuted
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        if (pressed) 0.9f else 1f,
+        spring(dampingRatio = 0.55f, stiffness = 500f),
+        label = "tabPress"
+    )
+    val iconScale by animateFloatAsState(
+        if (selected) 1.12f else 1f,
+        spring(dampingRatio = 0.6f, stiffness = 380f),
+        label = "tabIconScale"
+    )
+    val contentColor by animateColorAsState(
+        if (selected) CmAccent else CmMuted,
+        tween(200),
+        label = "tabColor"
+    )
     Column(
         modifier = modifier
-            .clickable { onClick() }
-            .padding(vertical = 4.dp),
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(interactionSource = interactionSource, indication = null) { onClick() }
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) { icon() }
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Box(modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale }) { icon() }
+        }
+        Spacer(Modifier.height(3.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = contentColor,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            letterSpacing = 0.4.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1
         )
     }
@@ -887,7 +974,7 @@ private fun EngineTabContent(
             message = state.message,
             scanProgress = state.scanProgressText
         )
-        Text("Scan preset", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text("Scan preset", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             AnalysisPreset.entries.forEach { preset ->
                 val selected = preset == state.preset
@@ -973,10 +1060,13 @@ private fun GameTabContent(
         }
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, CmBorder),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Review summary", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("Review summary", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
                 if (state.summaryText.isNotBlank()) {
                     Text(state.summaryText, style = MaterialTheme.typography.bodyMedium)
                 } else {
@@ -990,10 +1080,13 @@ private fun GameTabContent(
         }
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, CmBorder),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Game", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("Game", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
                 Text(game.title, style = MaterialTheme.typography.bodyMedium)
                 Text("Result ${game.result} • ${game.moves.size} moves", style = MaterialTheme.typography.bodyMedium)
                 Text("Move ${state.displayIndex}/${game.moves.size}", style = MaterialTheme.typography.bodyMedium)
@@ -1190,6 +1283,8 @@ private fun CoachBubble(
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = Color(0xFFFFFFFF),
+                shadowElevation = 8.dp,
+                border = BorderStroke(1.dp, CmBubbleBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 AnimatedContent(
@@ -1209,6 +1304,7 @@ private fun CoachBubble(
                             Box(
                                 modifier = Modifier
                                     .size(26.dp)
+                                    .shadow(4.dp, CircleShape, clip = false, ambientColor = Color(0x55000000))
                                     .clip(CircleShape)
                                     .background(badgeColor),
                                 contentAlignment = Alignment.Center
@@ -1326,11 +1422,19 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                         if (selected) CmButtonBg else Color.Transparent,
                         label = "moveChip"
                     )
+                    val chipScale by animateFloatAsState(
+                        if (selected) 1.1f else 1f,
+                        spring(dampingRatio = 0.55f, stiffness = 420f),
+                        label = "moveChipScale"
+                    )
                     Surface(
                         shape = RoundedCornerShape(7.dp),
                         color = chipColor,
                         border = if (selected) BorderStroke(1.dp, CmButtonBorder) else null,
-                        modifier = Modifier.clickable { onSelect(ply) }
+                        modifier = Modifier
+                            .graphicsLayer { scaleX = chipScale; scaleY = chipScale }
+                            .clip(RoundedCornerShape(7.dp))
+                            .clickable { onSelect(ply) }
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
@@ -1453,8 +1557,9 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
 private fun AccuracyBox(text: String, isWhite: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(if (isWhite) Color(0xFFF1F1F1) else Color(0xFF4C4847))
+            .border(1.dp, if (isWhite) CmBubbleBorder else CmBorder, RoundedCornerShape(10.dp))
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -1503,6 +1608,7 @@ private fun SummaryClassRow(
         Box(
             modifier = Modifier
                 .size(34.dp)
+                .shadow(4.dp, CircleShape, clip = false, ambientColor = Color(0x55000000))
                 .clip(CircleShape)
                 .background(color),
             contentAlignment = Alignment.Center
@@ -1601,6 +1707,7 @@ private fun SummaryScreen(
 ) {
     val game = state.game ?: return
     var expanded by remember { mutableStateOf(false) }
+    val avgCpChevronRot by animateFloatAsState(if (expanded) 180f else 0f, tween(220), label = "avgCpChevron")
     val whiteName = game.headers["White"]?.takeIf { it.isNotBlank() } ?: "White"
     val blackName = game.headers["Black"]?.takeIf { it.isNotBlank() } ?: "Black"
     val counts = classificationCounts(game, state)
@@ -1615,6 +1722,7 @@ private fun SummaryScreen(
     val worstMoves = state.moveLabels.entries.sortedByDescending { it.value.cpLoss }.take(3)
     var openStat by remember { mutableStateOf<String?>(null) }
     var showAllStats by remember { mutableStateOf(false) }
+    val statsChevronRot by animateFloatAsState(if (showAllStats) 180f else 0f, tween(220), label = "statsChevron")
     val bookMoves = counts["Book"] ?: (0 to 0)
     val lastBookText = state.moveLabels.entries
         .filter { it.value.label == "Book" }
@@ -1637,7 +1745,10 @@ private fun SummaryScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onCloseReview) {
+            IconButton(
+                onClick = onCloseReview,
+                colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+            ) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Back to review", tint = CmMuted)
             }
             Text(
@@ -1649,10 +1760,16 @@ private fun SummaryScreen(
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = onFlip) {
+            IconButton(
+                onClick = onFlip,
+                colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+            ) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Flip board", tint = CmMuted)
             }
-            IconButton(onClick = onEngine) {
+            IconButton(
+                onClick = onEngine,
+                colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+            ) {
                 Icon(Icons.Filled.Settings, contentDescription = "Engine settings", tint = CmMuted)
             }
         }
@@ -1674,6 +1791,7 @@ private fun SummaryScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .shadow(8.dp, RoundedCornerShape(14.dp), clip = false, ambientColor = Color(0x55000000))
                             .clip(RoundedCornerShape(14.dp))
                             .background(Color(0xFFFFFFFF))
                             .padding(horizontal = 16.dp, vertical = 14.dp)
@@ -1700,7 +1818,9 @@ private fun SummaryScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .shadow(6.dp, RoundedCornerShape(14.dp), clip = false, ambientColor = Color(0x55000000))
                     .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, CmBorder, RoundedCornerShape(14.dp))
                     .background(Color(0xFFF1F1F1))
             ) {
                 Box(
@@ -1786,9 +1906,13 @@ private fun SummaryScreen(
                     onClick = { expanded = !expanded },
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
-                    Text(if (expanded) "⌃" else "⌄", fontSize = 22.sp, color = CmMuted)
+                    Text("⌄", fontSize = 22.sp, color = CmMuted, modifier = Modifier.graphicsLayer { rotationZ = avgCpChevronRot })
                 }
-                if (expanded) {
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(150))
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -1865,7 +1989,8 @@ private fun SummaryScreen(
                     textAlign = TextAlign.Center,
                     color = CmText,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp
                 )
                 listOf(
                     "Opening" to Icons.Filled.ThumbUp,
@@ -1922,7 +2047,11 @@ private fun SummaryScreen(
                                 )
                             }
                         }
-                        if (detailOpen) {
+                        AnimatedVisibility(
+                            visible = detailOpen,
+                            enter = expandVertically(tween(200)) + fadeIn(tween(200)),
+                            exit = shrinkVertically(tween(160)) + fadeOut(tween(140))
+                        ) {
                             Text(
                                 text = detail,
                                 modifier = Modifier
@@ -1958,7 +2087,8 @@ private fun SummaryScreen(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = if (showAllStats) "\u2303" else "\u2304",
+                        text = "\u2304",
+                        modifier = Modifier.graphicsLayer { rotationZ = statsChevronRot },
                         color = CmMuted,
                         fontSize = 14.sp,
                         maxLines = 1
@@ -2009,8 +2139,12 @@ private fun SummaryScreen(
                         val chipColor = labelColor(label.label, false)
                         Card(
                             colors = CardDefaults.cardColors(containerColor = CmSurface),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, CmBorder),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
                                 .clickable { onSelectPly(ply) }
                         ) {
                             Row(
@@ -2021,6 +2155,7 @@ private fun SummaryScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
+                                        .shadow(4.dp, CircleShape, clip = false, ambientColor = Color(0x55000000))
                                         .clip(CircleShape)
                                         .background(chipColor),
                                     contentAlignment = Alignment.Center
@@ -2265,10 +2400,13 @@ private fun Board(
 private fun AnalysisPanel(state: ChessUiState) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, CmBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Stockfish", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("Stockfish", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
             Text(
                 text = state.currentEvalText,
                 style = MaterialTheme.typography.headlineSmall,
@@ -2407,10 +2545,28 @@ private fun MovePlyCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val animatedColor by animateColorAsState(
+        labelColor(moveLabel?.label, selected),
+        tween(200),
+        label = "moveCellBg"
+    )
+    val cellScale by animateFloatAsState(
+        if (selected) 1.04f else 1f,
+        spring(dampingRatio = 0.6f, stiffness = 420f),
+        label = "moveCellScale"
+    )
+    val textColor by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        tween(200),
+        label = "moveCellText"
+    )
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = labelColor(moveLabel?.label, selected),
-        modifier = modifier.clickable { onClick() }
+        shape = RoundedCornerShape(10.dp),
+        color = animatedColor,
+        modifier = modifier
+            .graphicsLayer { scaleX = cellScale; scaleY = cellScale }
+            .clip(RoundedCornerShape(10.dp))
+            .clickable { onClick() }
     ) {
         Row(
             Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
@@ -2424,10 +2580,10 @@ private fun MovePlyCell(
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                text = san + moveLabel?.let { " • ${shortLabel(it.label)}" }.orEmpty(),
+                text = san + moveLabel?.let { " \u2022 ${shortLabel(it.label)}" }.orEmpty(),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
