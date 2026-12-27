@@ -33,18 +33,22 @@ W, H = 412, 915
 
 
 def piece_inner(name: str) -> str:
-    """Return the inner markup of a cburnett piece SVG."""
+    """Return a ready-to-embed <svg> for a piece (grey-filled if black)."""
+    import re as _re
     text = (PIECES_DIR / f"{name}.svg").read_text(encoding="utf-8")
+    m = _re.search(r'viewBox="([^"]+)"', text)
+    vb = m.group(1) if m else "0 0 45 45"
     start = text.index(">") + 1
     end = text.rindex("</svg>")
     inner = text[start:end]
     if name.startswith("b"):
-        # reference black pieces: grey fill, black outline, dark details
+        # reference black pieces: grey fill, dark outline/details
         inner = inner.replace('fill="#000"', 'fill="#4d4d4d"')
+        inner = inner.replace('fill="#1f1a17"', 'fill="#4d4d4d"')
         inner = inner.replace('stroke="#ececec"', 'stroke="#333333"')
-        import re as _re
+        inner = inner.replace('fill="#ececec"', 'fill="#333333"')
         inner = _re.sub(r'<path(?![^>]*\bfill=)', '<path fill="#4d4d4d"', inner)
-    return inner
+    return f'<svg viewBox="{vb}">{inner}</svg>' 
 
 
 PIECE_MAP = {name: piece_inner(name)
@@ -70,7 +74,8 @@ ICON_COACH_SEARCH = svg_wrap(
     "0 0 24 24",
     '<circle cx="10.5" cy="10.5" r="6.3" stroke="currentColor" stroke-width="2.1"/>'
     '<path d="M15.3 15.3L20.5 20.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>'
-    '<path d="M10.5 7.2l.9 1.9 2.1.3-1.5 1.5.35 2.1-1.85-1-1.85 1 .35-2.1-1.5-1.5 2.1-.3Z" fill="currentColor"/>', 27)
+    '<circle cx="10.5" cy="8.6" r="2.3" fill="currentColor"/>'
+    '<path d="M6.6 14.9a4.4 4.4 0 0 1 7.8 0Z" fill="currentColor"/>', 27)
 ICON_BULB = svg_wrap(
     "0 0 24 24",
     '<path d="M12 2.8a6.2 6.2 0 0 0-3.7 11.2c.6.5 1 1.2 1.1 2h5.2c.1-.8.5-1.5 1.1-2A6.2 6.2 0 0 0 12 2.8Z" fill="currentColor"/>'
@@ -98,10 +103,11 @@ ICON_BOOK = svg_wrap(
     '<path d="M12 5.2C9.8 3.6 6.9 3.2 4 4v15c2.9-.8 5.8-.4 8 1.2 2.2-1.6 5.1-2 8-1.2V4c-2.9-.8-5.8-.4-8 1.2Z" fill="#FFFFFF"/>'
     '<path d="M12 5.4v14.4" stroke="#D9B48C" stroke-width="1.4"/>', 20)
 ICON_BOOKS = svg_wrap(
-    "0 0 28 24",
-    '<path d="M4 16.5c2.6-.9 5.4-.7 8 .7 2.6-1.4 5.4-1.6 8-.7v4.2c-2.6-.9-5.4-.7-8 .7-2.6-1.4-5.4-1.6-8-.7Z" fill="#E8DCC2" stroke="#8A6A3B" stroke-width="1.2"/>'
-    '<path d="M6 10.8c2.2-.8 4.6-.6 7 .6 2.4-1.2 4.8-1.4 7-.6v4.4c-2.2-.8-4.6-.6-7 .6-2.4-1.2-4.8-1.4-7-.6Z" fill="#C98F4E" stroke="#8A6A3B" stroke-width="1.2"/>'
-    '<path d="M8.5 12.6c1.5-.5 3-.4 4.5.3 1.5-.7 3-.8 4.5-.3" stroke="#F6ECD4" stroke-width="1.4" fill="none" stroke-linecap="round"/>', 52)
+    "0 0 34 28",
+    '<ellipse cx="17" cy="25.5" rx="13" ry="2" fill="#000000" opacity=".25"/>'
+    '<g transform="rotate(-11 10 16)"><rect x="5.5" y="7" width="8.5" height="18" rx="1.6" fill="#D64541" stroke="#8F2622" stroke-width="1.1"/><rect x="8" y="9.5" width="3.2" height="13" fill="#F6ECD4"/></g>'
+    '<rect x="13" y="4" width="8.5" height="21" rx="1.6" fill="#4A7FD4" stroke="#2F549C" stroke-width="1.1"/><rect x="15.5" y="6.5" width="3.2" height="16" fill="#F6ECD4"/>'
+    '<g transform="rotate(11 26 16)"><rect x="21.5" y="8" width="8.5" height="17" rx="1.6" fill="#E8B93B" stroke="#A87F16" stroke-width="1.1"/><rect x="24" y="10.5" width="3.2" height="12" fill="#F6ECD4"/></g>', 40)
 ICON_CHECK = svg_wrap("0 0 24 24",
                       '<path d="M4.5 12.8l4.7 4.7L19.5 6.8" stroke="#FFFFFF" stroke-width="3.2" '
                       'fill="none" stroke-linecap="round" stroke-linejoin="round"/>', 20)
@@ -133,44 +139,53 @@ ICON_BARS = svg_wrap(
 # and border treatments as the reference screens).
 COACH_AVATAR = svg_wrap(
     "0 0 120 132",
-    '<path d="M6 132C10 104 28 92 60 92c32 0 50 12 54 40Z" fill="#45589F"/>'
-    '<path d="M43 94l17 24 17-24-10-4-7 10-7-10Z" fill="#F4F4F4"/>'
-    '<rect x="51" y="74" width="18" height="24" rx="6" fill="#7A4A2A"/>'
-    '<circle cx="31" cy="58" r="7" fill="#8F5C36"/><circle cx="89" cy="58" r="7" fill="#8F5C36"/>'
-    '<ellipse cx="60" cy="52" rx="29" ry="34" fill="#96613A"/>'
-    '<path d="M31 54C28 22 44 12 60 12c16 0 32 10 29 42-1-14-7-24-19-27-12-3-26 1-32 9-4 5-6 11-7 18Z" fill="#2A1D16"/>'
-    '<path d="M41 50q7-4 13 0M66 50q7-4 13 0" stroke="#241811" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
-    '<ellipse cx="48" cy="57" rx="4.6" ry="3.1" fill="#FFFFFF"/><ellipse cx="72" cy="57" rx="4.6" ry="3.1" fill="#FFFFFF"/>'
-    '<circle cx="48.5" cy="57" r="2.1" fill="#241811"/><circle cx="72.5" cy="57" r="2.1" fill="#241811"/>'
-    '<path d="M60 58l-3 10q3 3 7 0" stroke="#6E4525" stroke-width="2" fill="none" stroke-linecap="round"/>'
-    '<path d="M47 72q13 12 26 0-13 5-26 0Z" fill="#FFFFFF"/>'
-    '<path d="M47 72q13 12 26 0" stroke="#5E3B20" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
-    '<ellipse cx="40" cy="66" rx="5" ry="3" fill="#E89A7A" opacity=".35"/>'
-    '<ellipse cx="80" cy="66" rx="5" ry="3" fill="#E89A7A" opacity=".35"/>')
-
+    '<path d="M2 132C6 102 26 90 60 90c34 0 54 12 58 42Z" fill="#42569F"/>'
+    '<rect x="50" y="72" width="20" height="26" rx="7" fill="#7C4A28"/>'
+    '<path d="M44 88l16 30 16-30-8-4-8 16-8-16Z" fill="#F5F5F5"/>'
+    '<circle cx="29" cy="56" r="7.5" fill="#8A5830"/><circle cx="91" cy="56" r="7.5" fill="#8A5830"/>'
+    '<circle cx="29" cy="56" r="3.5" fill="#7A4C26"/><circle cx="91" cy="56" r="3.5" fill="#7A4C26"/>'
+    '<ellipse cx="60" cy="50" rx="31" ry="36" fill="#935F36"/>'
+    '<path d="M29 52C26 18 42 8 60 8c18 0 34 10 31 44-1-13-5-23-14-28-11-6-27-4-36 4-6 5-10 13-12 24Z" fill="#1F150F"/>'
+    '<path d="M29 52c0 6 1 10 3 13l3-8v-6c-2 1-4 1-6 1Z" fill="#1F150F"/>'
+    '<path d="M91 52c0 6-1 10-3 13l-3-8v-6c2 1 4 1 6 1Z" fill="#1F150F"/>'
+    '<path d="M40 48q8-5 16-1M64 47q8-4 16 1" stroke="#20130C" stroke-width="3.2" fill="none" stroke-linecap="round"/>'
+    '<path d="M44 26q6 4 12 3M60 21q7 2 11 7" stroke="#3A2A1E" stroke-width="2" fill="none" stroke-linecap="round"/>'
+    '<ellipse cx="48" cy="56" rx="4.6" ry="3.2" fill="#FFFFFF"/><ellipse cx="72" cy="56" rx="4.6" ry="3.2" fill="#FFFFFF"/>'
+    '<circle cx="48.5" cy="56" r="2.3" fill="#20130C"/><circle cx="72.5" cy="56" r="2.3" fill="#20130C"/>'
+    '<circle cx="49.3" cy="55.2" r=".8" fill="#FFFFFF"/><circle cx="73.3" cy="55.2" r=".8" fill="#FFFFFF"/>'
+    '<path d="M60 56l-3.5 12q3.5 3.5 8 0" stroke="#6E4525" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+    '<ellipse cx="41" cy="65" rx="6" ry="3.5" fill="#E89A7A" opacity=".28"/><ellipse cx="79" cy="65" rx="6" ry="3.5" fill="#E89A7A" opacity=".28"/>'
+    '<path d="M45 70q15 16 30 0-15 7-30 0Z" fill="#FFFFFF" stroke="#5A3820" stroke-width="1.5" stroke-linejoin="round"/>'
+    '<path d="M53 78.5q7 4 14 0-7 2.5-14 0Z" fill="#D98A7A"/>'
+    '<path d="M45 70q15 16 30 0" stroke="#5A3820" stroke-width="1.8" fill="none" stroke-linecap="round"/>')
 DUCK_AVATAR = svg_wrap(
     "0 0 100 100",
     '<defs><linearGradient id="duckg" x1="0" y1="0" x2="1" y2="1">'
     '<stop offset="0" stop-color="#F6D743"/><stop offset="1" stop-color="#E9B83A"/></linearGradient></defs>'
     '<rect width="100" height="100" fill="url(#duckg)"/>'
-    '<circle cx="50" cy="54" r="36" stroke="#B98A24" stroke-width="1.3" fill="none"/>'
-    '<rect x="20" y="24" width="60" height="60" stroke="#B98A24" stroke-width="1" fill="none" opacity=".7"/>'
-    '<path d="M39 55C27 49 18 41 15 29c9 4 19 12 25 21Z" fill="#FCFCF6" stroke="#9A9A9A" stroke-width="1.3"/>'
-    '<path d="M61 55c12-6 21-14 24-26-9 4-19 12-25 21Z" fill="#FCFCF6" stroke="#9A9A9A" stroke-width="1.3"/>'
-    '<path d="M42 80l-8 9M42 80l3 10M58 80l8 9M58 80l-3 10" stroke="#E8891C" stroke-width="3" stroke-linecap="round"/>'
-    '<ellipse cx="50" cy="62" rx="15" ry="20" fill="#FCFCF6" stroke="#9A9A9A" stroke-width="1.3"/>'
-    '<path d="M38 52l10 6M62 52l-10 6" stroke="#CFCFCF" stroke-width="1.4"/>'
-    '<circle cx="50" cy="37" r="11" fill="#FCFCF6" stroke="#9A9A9A" stroke-width="1.3"/>'
-    '<ellipse cx="50" cy="40" rx="7" ry="3.8" fill="#F29B26"/>'
-    '<circle cx="46" cy="35" r="1.5" fill="#222222"/><circle cx="54" cy="35" r="1.5" fill="#222222"/>')
-
+    '<circle cx="50" cy="54" r="37" stroke="#B98A24" stroke-width="1.2" fill="none"/>'
+    '<rect x="19" y="23" width="62" height="62" stroke="#B98A24" stroke-width="1" fill="none" opacity=".65"/>'
+    '<path d="M38 56C24 50 13 40 11 25c12 6 24 18 29 27Z" fill="#FCFCF6" stroke="#9A9A9A" stroke-width="1.2" stroke-linejoin="round"/>'
+    '<path d="M62 56c14-6 25-16 27-31-12 6-24 18-29 27Z" fill="#FCFCF6" stroke="#9A9A9A" stroke-width="1.2" stroke-linejoin="round"/>'
+    '<path d="M35 52L22 34M31 57L18 44" stroke="#C9C9C9" stroke-width="1.3"/>'
+    '<path d="M65 52l13-18M69 57l13-13" stroke="#C9C9C9" stroke-width="1.3"/>'
+    '<path d="M37 83l-8 9 8-1 4 5 5-6-3-8Z" fill="#E8891C" stroke="#B96A10" stroke-width=".8" stroke-linejoin="round"/>'
+    '<path d="M63 83l8 9-8-1-4 5-5-6 3-8Z" fill="#E8891C" stroke="#B96A10" stroke-width=".8" stroke-linejoin="round"/>'
+    '<path d="M41 72h7v12h-7Z" fill="#FCFCF6" stroke="#B9B9B9"/><path d="M52 72h7v12h-7Z" fill="#FCFCF6" stroke="#B9B9B9"/>'
+    '<ellipse cx="50" cy="61" rx="16" ry="22" fill="#FCFCF6" stroke="#9A9A9A" stroke-width="1.2"/>'
+    '<ellipse cx="50" cy="67" rx="10" ry="14" fill="#F1EFE4"/>'
+    '<circle cx="50" cy="32" r="12.5" fill="#FCFCF6" stroke="#9A9A9A" stroke-width="1.2"/>'
+    '<path d="M46 21q3-6 7-4" stroke="#9A9A9A" stroke-width="1.4" fill="none" stroke-linecap="round"/>'
+    '<ellipse cx="50" cy="35.5" rx="8" ry="3.4" fill="#F5A623" stroke="#C97614" stroke-width=".8"/>'
+    '<circle cx="45.5" cy="29" r="1.6" fill="#222222"/><circle cx="54.5" cy="29" r="1.6" fill="#222222"/>'
+    '<circle cx="46" cy="28.4" r=".6" fill="#FFFFFF"/><circle cx="55" cy="28.4" r=".6" fill="#FFFFFF"/>')
 HERO_AVATAR = svg_wrap(
     "0 0 100 100",
     '<defs><linearGradient id="herog" x1="0" y1="0" x2="0" y2="1">'
     '<stop offset="0" stop-color="#B9BFC4"/><stop offset="1" stop-color="#8E959B"/></linearGradient></defs>'
     '<rect width="100" height="100" fill="url(#herog)"/>'
-    '<ellipse cx="24" cy="22" rx="20" ry="8" fill="#FFFFFF" opacity=".45"/>'
-    '<ellipse cx="78" cy="30" rx="22" ry="9" fill="#FFFFFF" opacity=".4"/>'
+    '<ellipse cx="20" cy="14" rx="24" ry="7" fill="#FFFFFF" opacity=".22"/>'
+    '<ellipse cx="82" cy="20" rx="26" ry="8" fill="#FFFFFF" opacity=".18"/>'
     '<path d="M12 100c4-22 18-32 38-32s34 10 38 32Z" fill="#DFB62E"/>'
     '<path d="M33 70l9 30h11l-6-28c-5-2-9-2-14-2Z" fill="#2F4E7E"/>'
     '<path d="M67 70l-9 30H47l6-28c5-2 9-2 14-2Z" fill="#2F4E7E"/>'
@@ -197,7 +212,7 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
 .statusbar .right { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; }
 .header { height:56px; display:flex; align-items:center; padding:0 16px; gap:8px;
           color:#A9A9A9; position:relative; }
-.header .title { flex:1; text-align:center; font-size:21px; font-weight:800; color:#F5F5F5; letter-spacing:.2px; }
+.header .title { flex:1; text-align:center; font-size:21px; font-weight:900; color:#F5F5F5; letter-spacing:.2px; }
 .header .ricons { display:flex; align-items:center; gap:22px; }
 .header.bordered { box-shadow:inset 0 -1px 0 rgba(255,255,255,.07); }
 
@@ -207,9 +222,9 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
 .coach svg { width:90px; height:auto; margin-bottom:-4px; }
 .bubble { flex:1; background:#FFFFFF; border-radius:16px; padding:13px 15px 14px;
           margin-left:-4px; position:relative; box-shadow:0 3px 10px rgba(0,0,0,.35); }
-.bubble::before { content:''; position:absolute; left:-13px; top:36px; width:0; height:0;
-          border-top:11px solid transparent; border-bottom:11px solid transparent;
-          border-right:15px solid #FFFFFF; }
+.bubble::before { content:''; position:absolute; left:-16px; top:42px; width:0; height:0;
+          border-top:13px solid transparent; border-bottom:13px solid transparent;
+          border-right:17px solid #FFFFFF; }
 .bubble-head { display:flex; align-items:center; gap:11px; }
 .bookdot { width:34px; height:34px; border-radius:50%; background:#D9B48C;
            display:grid; place-items:center; flex:none; }
@@ -224,8 +239,8 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
          grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); width:412px; height:412px; }
 .sq { position:relative; display:flex; align-items:center; justify-content:center; }
 .sq.light { background:#EBECD0; } .sq.dark { background:#739552; }
-.sq.last { box-shadow:inset 0 0 0 200px rgba(250,215,110,.38); }
-.coord { position:absolute; font-size:12px; font-weight:700; line-height:1; z-index:2; }
+.sq.last { box-shadow:inset 0 0 0 200px rgba(242,201,92,.46); }
+.coord { position:absolute; font-size:13px; font-weight:700; line-height:1; z-index:2; }
 .coord.rank { top:4px; left:5px; } .coord.file { bottom:4px; right:5px; }
 .piece { width:88%; height:88%; display:flex; }
 .piece svg { width:100%; height:100%; filter:drop-shadow(0 2px 1px rgba(0,0,0,.20)); }
@@ -235,7 +250,7 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
 
 /* move strip + bottom bar */
 .movestrip { height:64px; display:flex; align-items:center; padding:0 20px; gap:13px;
-             font-size:18px; font-weight:600; color:#EDEDED; }
+             font-size:19px; font-weight:700; color:#EDEDED; }
 .movestrip .chev { color:#9A9A9A; display:flex; }
 .mnum { color:#DCDCDC; }
 .mmove { color:#F2F2F2; padding:2px; }
@@ -245,9 +260,9 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
 .bookdot.sm { width:25px; height:25px; }
 .bottombar { margin-top:auto; padding:12px 20px 28px; display:flex; align-items:flex-end; gap:6px; }
 .bbtn { width:66px; flex:none; display:flex; flex-direction:column; align-items:center; gap:6px;
-        color:#D4D4D4; font-size:14px; font-weight:600; }
+        color:#E6E6E6; font-size:14px; font-weight:600; }
 .bbtn.dim { opacity:.42; }
-.nextbtn { flex:1; height:86px; margin-left:8px; border-radius:14px; display:grid; place-items:center;
+.nextbtn { flex:1; height:70px; margin-left:8px; border-radius:14px; display:grid; place-items:center;
            background:linear-gradient(180deg,#93C65F 0%,#74B33E 55%,#6AA838 100%);
            box-shadow:0 5px 0 #4C7A26, 0 10px 16px rgba(0,0,0,.45);
            color:#FFFFFF; font-size:27px; font-weight:800; letter-spacing:.3px; }
@@ -262,8 +277,8 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
 .avatar svg { width:100%; height:100%; display:block; }
 .avatar.white { border:4px solid #86C94C; } .avatar.black { border:4px solid #141414; }
 .accrow { margin-top:16px; }
-.accbox { height:57px; border-radius:10px; display:grid; place-items:center;
-          font-size:25px; font-weight:800; }
+.accbox { height:60px; border-radius:10px; display:grid; place-items:center;
+          font-size:22px; font-weight:800; }
 .accbox.white { background:#F4F4F4; color:#222222; margin-right:7px; }
 .accbox.black { background:#4C4C4C; color:#FFFFFF; margin-left:7px; }
 .divider { height:1px; background:rgba(255,255,255,.13); margin:18px 22px 0; }
@@ -273,7 +288,7 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
 .classicon { width:37px; height:37px; border-radius:50%; justify-self:center; display:grid;
              place-items:center; color:#FFFFFF; font-size:17px; font-weight:800; }
 .chevrond { display:flex; justify-content:center; margin-top:6px; color:#8E8E8E; }
-.startbtn { margin:auto 22px 22px; height:88px; border-radius:14px; display:grid; place-items:center;
+.startbtn { margin:auto 22px 22px; height:80px; border-radius:14px; display:grid; place-items:center;
             background:linear-gradient(180deg,#93C65F 0%,#74B33E 55%,#6AA838 100%);
             box-shadow:0 5px 0 #4C7A26, 0 10px 16px rgba(0,0,0,.45);
             color:#FFFFFF; font-size:27px; font-weight:800; letter-spacing:.3px; }
@@ -287,11 +302,11 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
                  border:2px solid #FFFFFF; }
 
 /* details screen */
-.ratingbox { height:55px; border-radius:9px; display:grid; place-items:center;
-             font-size:24px; font-weight:800; }
+.ratingbox { height:62px; border-radius:9px; display:grid; place-items:center;
+             font-size:22px; font-weight:800; }
 .ratingbox.white { background:#F4F4F4; color:#222222; margin-right:7px; }
 .ratingbox.black { background:#4C4C4C; color:#FFFFFF; margin-left:7px; }
-.advtitle { text-align:center; font-size:24px; font-weight:800; color:#F5F5F5; padding:14px 0 6px; }
+.advtitle { text-align:center; font-size:24px; font-weight:800; color:#F5F5F5; padding:12px 0 6px; }
 .advrow { height:45px; }
 .advicon { width:38px; height:38px; border-radius:50%; background:#82BC46; justify-self:center;
            display:grid; place-items:center; }
@@ -338,7 +353,7 @@ function buildBoard(elId, fen, highlights, badgeSquare, flipped) {
       if (ch !== null) {
         const s = document.createElement('span'); s.className = 'piece';
         const key = (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase();
-        s.innerHTML = '<svg viewBox="0 0 45 45">' + PIECES[key] + '</svg>';
+        s.innerHTML = PIECES[key];
         d.appendChild(s);
       }
       if (badgeSquare && sq === badgeSquare) {
@@ -445,7 +460,7 @@ def details_page() -> str:
         f'<span class="lockicon">{ICON_LOCK}</span></div>' for label, icon in adv)
     return (
         '<div class="screen">' + statusbar() + header(bordered=True)
-        + '<div style="padding-top:12px">' + class_rows() + '</div>'
+        + '<div style="padding-top:10px">' + class_rows() + '</div>'
         + f'<div class="chevrond">{ICON_CHEV_D}</div>'
         + '<div class="divider"></div>'
         + '<div class="grid4" style="margin-top:22px"><span class="classlabel">Game Rating</span>'
