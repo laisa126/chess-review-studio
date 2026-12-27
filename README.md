@@ -26,12 +26,12 @@ Chess Review Studio provides a familiar green-and-cream analysis board, move-by-
 
 ## App previews
 
-Preview renders generated from the current Android (Kotlin/Compose) UI — Game Review summary (left), move-by-move review with coach bubble (centre), and a full-game scan in progress (right). Sources and generator live in [`docs/previews/`](docs/previews/generate_previews.py); run `python3 docs/previews/generate_previews.py` (Playwright/Chromium) to regenerate them after UI changes.
+Preview renders of the Game Review design used by the Android (Kotlin/Compose) app — summary with coach bubble, players and classification counts (left), move-by-move review on the flipped board at the last book move c4 (centre), and the scrolled summary with Game Rating and Advanced Stats (right). Sources and generator live in [`docs/previews/`](docs/previews/generate_previews.py); run `python3 docs/previews/generate_previews.py` (Playwright/Chromium) to regenerate them after UI changes. Chess piece graphics are the cburnett set by Colin M. L. Burnett (GFDL/BSD, see [`docs/previews/pieces/`](docs/previews/pieces/)); coach and player avatar illustrations are original drawings made for this project.
 
 <p align="center">
-  <img src="docs/previews/android-summary.png" width="250" alt="Game Review summary screen with coach bubble, evaluation graph, player accuracy and classification counts">
-  <img src="docs/previews/android-review.png" width="250" alt="Move-by-move review with coach bubble, board classification badge, move strip and Next button">
-  <img src="docs/previews/android-scan.png" width="250" alt="Full-game Stockfish scan in progress with pinned progress bar and Stop button">
+  <img src="docs/previews/android-summary.png" width="250" alt="Game Review summary screen with coach bubble, evaluation card, player accuracy 100.0 for both sides and Brilliant/Great/Book/Mistake/Miss/Blunder counts">
+  <img src="docs/previews/android-review.png" width="250" alt="Move-by-move review on a flipped board: coach bubble says c4 is the last book move (+0.31), book badge on c4, move strip and Explain/Best/Skills plus Next buttons">
+  <img src="docs/previews/android-summary-details.png" width="250" alt="Scrolled Game Review summary with Game Rating 1650 for both players, Advanced Stats (Opening, Tactics, Strategy), View All Stats, Share and New Game buttons">
 </p>
 
 ## Screens and workflows

@@ -6,7 +6,7 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
-- App screenshot previews in `docs/previews/` (summary, review, scan screens rendered from the Android UI design) embedded in the README; regenerable with `python3 docs/previews/generate_previews.py`.
+- App screenshot previews in `docs/previews/` (summary, move-by-move review at the last book move, and scrolled summary details) cloned from the reference Game Review screens — flipped board with outlined pieces, coach bubble, book badges, Brilliant/Great/Book/Mistake/Miss/Blunder counts, Game Rating and Advanced Stats — embedded in the README; regenerable with `python3 docs/previews/generate_previews.py`.
 - Native Kotlin/Jetpack Compose Android app replacing the Capacitor/WebView shell.
 - Native Stockfish `sf_19` (arm64) compiled from pinned source in GitHub Actions and launched as a UCI child process for responsive on-device scanning.
 - Dedicated Android GitHub Actions workflow that builds Stockfish, runs Kotlin tests, assembles the debug APK, and verifies the engine binary is packaged.
