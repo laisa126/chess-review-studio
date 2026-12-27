@@ -240,13 +240,13 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .hchip svg { width:23px; height:23px; display:block; }
 .hchip.back svg, .hchip.srch svg { width:28px; height:28px; }
 .htitle { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:17px; font-weight:800; color:#F1F1F1; white-space:nowrap; }
-.apptitle { flex:1; font-size:16px; font-weight:500; color:#F1F1F1; white-space:nowrap; }
+.apptitle { flex:1; font-size:17px; font-weight:800; color:#F1F1F1; white-space:nowrap; }
 .importbtn { border:1px solid #4C4847; border-radius:12px; padding:8px 16px; font-size:14px; background:#3E3B38;
              font-weight:600; color:#F1F1F1; flex:none; }
 
 /* generic buttons (chess.com language: 12px radii, flat dark secondaries) */
 .btn { display:grid; place-items:center; font-size:15px; font-weight:600; border-radius:12px; }
-.btn.primary { background:linear-gradient(180deg,#81B64C,#639F49); box-shadow:0 4px 9px rgba(76,122,38,.45); color:#FFFFFF; font-weight:700; }
+.btn.primary { background:linear-gradient(180deg,#85B950,#5E9947); box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; font-weight:700; }
 .btn.outline { border:1px solid #4C4847; color:#F1F1F1; background:#3E3B38; }
 .btn.dis { opacity:.38; }
 .card { background:#332F2B; border-radius:12px; padding:12px; flex:none; }
@@ -290,9 +290,9 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 
 /* multi-game chips */
 .gamechips { display:flex; gap:8px; padding:0 12px 8px; flex:none; overflow:hidden; }
-.gchip { border-radius:999px; padding:6px 12px; font-size:14px; font-weight:600;
-         background:#45413B; color:#F1F1F1; white-space:nowrap; }
-.gchip.sel { background:#81B64C; color:#FFFFFF; }
+.gchip { border:1px solid #4C4847; border-radius:999px; padding:6px 12px; font-size:13px; font-weight:600;
+         background:#3E3B38; color:#F1F1F1; white-space:nowrap; }
+.gchip.sel { background:linear-gradient(180deg,#85B950,#5E9947); border:1px solid transparent; color:#FFFFFF; }
 
 /* board */
 .boardwrap { flex:none; display:flex; justify-content:center; position:relative; }
@@ -339,8 +339,8 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .eng-title { font-size:14px; font-weight:700; letter-spacing:.4px; color:#F1F1F1; margin:14px 0 8px; flex:none; }
 .presetrow { display:flex; gap:8px; flex:none; }
 .preset { flex:1; height:40px; border-radius:999px; display:grid; place-items:center;
-          font-size:14px; font-weight:500; background:#45413B; color:#F1F1F1; }
-.preset.sel { background:#81B64C; color:#FFFFFF; }
+          font-size:14px; font-weight:500; background:#3E3B38; color:#F1F1F1; }
+.preset.sel { background:linear-gradient(180deg,#85B950,#5E9947); color:#FFFFFF; font-weight:700; }
 .switchrow { display:flex; align-items:center; justify-content:space-between; margin-top:14px;
              font-size:14px; color:#F1F1F1; flex:none; }
 .switch { width:52px; height:32px; border-radius:999px; background:#81B64C; position:relative; flex:none; }
@@ -348,7 +348,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
                 border-radius:50%; background:#FFFFFF; }
 .engbtnrow { display:flex; gap:8px; margin-top:14px; flex:none; }
 .engbtnrow .btn { height:40px; padding:0 12px; }
-.panel-eval { font-size:24px; font-weight:700; color:#81B64C; line-height:32px; }
+.panel-eval { font-size:24px; font-weight:800; color:#F1F1F1; line-height:32px; }
 .panel-line { font-size:14px; line-height:20px; color:#F1F1F1; margin-top:6px; }
 .panel-meta { font-size:12px; color:#969592; margin-top:6px; }
 .tip { font-size:12px; color:#969592; line-height:16px; margin-top:12px; }
@@ -387,8 +387,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 
 /* summary screen */
 .sumscroll { flex:1; overflow:hidden; padding:8px 16px 0; display:flex; flex-direction:column; gap:14px; }
-.evalcard { border-radius:8px; background:#F1F1F1; overflow:hidden; flex:none; }
-.evalcard .top { height:26px; background:#4C4847; }
+.evalcard { border-radius:12px; background:#F1F1F1; overflow:hidden; flex:none; }
 .evalcard svg { display:block; }
 .grid3p { display:grid; grid-template-columns:86px 1fr 1fr; gap:8px; align-items:center; flex:none; }
 .grid3g { display:grid; grid-template-columns:104px 1fr 1fr; gap:8px; align-items:center; flex:none; }
@@ -399,15 +398,15 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
          text-overflow:ellipsis; max-width:100%; text-align:center; line-height:20px; }
 .pava { width:84px; height:84px; border-radius:12px; display:grid; place-items:center;
         font-size:32px; font-weight:800; }
-.pava.w { background:#F2F2F2; border:3px solid #86C94C; color:#263238; }
-.pava.b { background:#37474F; border:3px solid #000000; color:#FFFFFF; }
-.accbox { border-radius:10px; text-align:center; padding:12px 0; font-size:26px; font-weight:800; }
+.pava.w { background:#F1F1F1; border:1px solid #45413B; color:#191919; }
+.pava.b { background:#3E3B38; border:1px solid #45413B; color:#FFFFFF; }
+.accbox { border-radius:12px; text-align:center; padding:12px 0; font-size:26px; font-weight:800; }
 .accbox.w { background:#F1F1F1; color:#191919; }
 .accbox.b { background:#4C4847; color:#FFFFFF; }
 .divider { height:1px; background:#45413B; flex:none; }
 .classrow { height:30px; }
 .classlabel { font-size:16px; font-weight:700; color:#F1F1F1; }
-.count { text-align:center; font-size:18px; font-weight:800; }
+.count { text-align:center; font-size:18px; font-weight:800; color:#F1F1F1; }
 .classicon { width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
              color:#FFFFFF; font-size:16px; font-weight:800; }
 .chevbtn { display:grid; place-items:center; height:30px; color:#969592; font-size:22px; flex:none; }
@@ -443,25 +442,25 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .keys { font-size:12px; color:#969592; margin-top:2px; }
 .keychev { font-size:22px; color:#969592; flex:none; }
 .cta { flex:none; margin:0 16px 8px; height:64px; border-radius:12px;
-       background:linear-gradient(180deg,#81B64C,#639F49);
-       box-shadow:0 5px 11px rgba(76,122,38,.45); color:#FFFFFF; display:grid; place-items:center;
+       background:linear-gradient(180deg,#85B950,#5E9947);
+       box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; display:grid; place-items:center;
        font-size:22px; font-weight:800; }
 
 /* empty state */
 .empty { flex:1; display:flex; align-items:center; justify-content:center; padding:0 28px; }
 .empty-col { display:flex; flex-direction:column; align-items:center; gap:14px; width:100%; }
 .medallion { width:88px; height:88px; border-radius:50%; background:#332F2B; border:1px solid #45413B;
-             box-shadow:0 8px 16px rgba(0,0,0,.40); display:grid; place-items:center;
+             display:grid; place-items:center;
              font-size:44px; color:#81B64C; }
 .empty-title { font-size:22px; font-weight:700; color:#F1F1F1; text-align:center; }
 .empty-sub { font-size:14px; color:#969592; text-align:center; line-height:20px; }
 .btnrow2 { display:flex; gap:8px; width:100%; }
 .btnrow2 .btn { flex:1; }
 .optcard { width:100%; text-align:left; padding:14px; }
-.empty .btn { width:100%; height:52px; border-radius:14px; font-size:14px; font-weight:600; }
+.empty .btn { width:100%; height:52px; border-radius:12px; font-size:14px; font-weight:600; }
 
 /* import dropdown menu */
-.menu { position:absolute; top:92px; right:12px; width:232px; background:#37332E; border-radius:12px;
+.menu { position:absolute; top:92px; right:12px; width:232px; background:#332F2B; border-radius:12px;
         box-shadow:0 10px 24px rgba(0,0,0,.50); padding:6px 0; z-index:30; }
 .menu-item { padding:12px 16px; font-size:14px; color:#F1F1F1; }
 
@@ -480,7 +479,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .dlg-btn { flex:1; height:48px; border-radius:12px; background:#3E3B38;
            border:1px solid #4C4847; color:#F1F1F1; font-size:15px; font-weight:700;
            display:flex; align-items:center; justify-content:center; }
-.dlg-btn.pri { flex:1.2; background:linear-gradient(#79B04B,#649F49); border:none;
+.dlg-btn.pri { flex:1.2; background:linear-gradient(180deg,#85B950,#5E9947); border:none;
                color:#FFFFFF; box-shadow:0 3px 0 #4C7A26; }
 .dlg-btn.dis { opacity:.38; }
 .gameitem { padding:10px 0; }
@@ -991,12 +990,12 @@ def eval_graph_svg() -> str:
     pts = []
     for i, cp in enumerate(cps):
         x = i / (len(cps) - 1) * 380
-        y = 22 - max(-600, min(600, cp)) / 600 * 19.8
+        y = 34 - max(-600, min(600, cp)) / 600 * 30.6
         pts.append(f"{x:.1f},{y:.1f}")
     last = pts[-1].split(",")
     return (
-        '<svg width="380" height="44" viewBox="0 0 380 44">'
-        '<line x1="0" y1="22" x2="380" y2="22" stroke="#D8D3C8" stroke-width="1.5"/>'
+        '<svg width="380" height="68" viewBox="0 0 380 68">'
+        '<line x1="0" y1="34" x2="380" y2="34" stroke="#D8D3C8" stroke-width="1.5"/>'
         f'<polyline points="{" ".join(pts)}" fill="none" stroke="#312E2B" stroke-width="3" '
         'stroke-linejoin="round" stroke-linecap="round"/>'
         f'<circle cx="{last[0]}" cy="{last[1]}" r="4" fill="#FFFFFF"/>'
@@ -1023,9 +1022,9 @@ def class_rows_html() -> str:
         color = LABEL_COLORS[label]
         out.append(
             f'<div class="grid4 classrow"><span class="classlabel">{label}</span>'
-            f'<span class="count" style="color:{color}">{w}</span>'
+            f'<span class="count">{w}</span>'
             f'<span class="classicon" style="background:{color}">{sym}</span>'
-            f'<span class="count" style="color:{color}">{b}</span></div>')
+            f'<span class="count">{b}</span></div>')
     return "".join(out)
 
 
@@ -1069,7 +1068,7 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
         '<div class="bubble sum"><span class="stext">There are a few tough moments '
         'to review in this game. Let&#8217;s take a look!</span></div></div>'
         # eval card
-        f'<div class="evalcard"><div class="top"></div>{eval_graph_svg()}</div>'
+        f'<div class="evalcard">{eval_graph_svg()}</div>'
         # players
         '<div class="grid3p"><span class="plabel">Players</span>'
         '<div class="pcol"><span class="pname">Paul Morphy</span><span class="pava w">P</span></div>'
@@ -1137,9 +1136,9 @@ PAGES = [
 # review screen itself matches the reference aspect at 902.
 PAGE_HEIGHTS = {
     "android-review-scanning": 1024,
-    "android-engine": 1024,
-    "android-engine-setup": 1024,
-    "android-game": 1024,
+    "android-engine": 1200,
+    "android-engine-setup": 1200,
+    "android-game": 1200,
 }
 
 

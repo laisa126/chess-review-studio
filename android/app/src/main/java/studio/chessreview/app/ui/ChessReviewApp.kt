@@ -308,8 +308,9 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     ) {
                         Text(
                             text = "♞ Chess Review Studio",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
+                            color = CmText,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -366,15 +367,19 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     ) {
                         itemsIndexed(state.gameLabels) { index, label ->
                             val selected = index == state.gameIndex
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = if (selected) CmAccent else CmTrack,
-                                modifier = Modifier.clickable { viewModel.selectGame(index) }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .then(if (selected) Modifier.background(CmGreenBrush) else Modifier.background(CmButtonBg))
+                                    .border(1.dp, if (selected) Color.Transparent else CmButtonBorder, RoundedCornerShape(999.dp))
+                                    .clickable { viewModel.selectGame(index) }
                             ) {
                                 Text(
                                     text = label,
+                                    color = if (selected) Color.White else CmText,
+                                    fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    fontSize = 14.sp,
+                                    fontSize = 13.sp,
                                     maxLines = 1
                                 )
                             }
@@ -403,7 +408,6 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 Box(
                                     modifier = Modifier
                                         .size(88.dp)
-                                        .shadow(10.dp, CircleShape, clip = false, ambientColor = Color(0x55000000))
                                         .clip(CircleShape)
                                         .background(CmSurface)
                                         .border(1.dp, CmBorder, CircleShape),
@@ -842,9 +846,9 @@ private fun ChessDialogShell(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, CmBorder),
+                        border = BorderStroke(1.dp, CmButtonBorder),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color(0xFF45413B),
+                            containerColor = CmButtonBg,
                             contentColor = CmText
                         )
                     ) {
@@ -955,7 +959,7 @@ private fun ImportMenu(
                 border = BorderStroke(1.dp, CmButtonBorder),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = CmButtonBg,
-                    contentColor = CmBubbleText
+                    contentColor = CmText
                 )
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -966,10 +970,10 @@ private fun ImportMenu(
             OutlinedButton(onClick = { expanded = true }, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, CmButtonBorder), colors = ButtonDefaults.outlinedButtonColors(containerColor = CmButtonBg, contentColor = CmText), contentPadding = PaddingValues(horizontal = 16.dp)) { Text(buttonLabel) }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text("Paste PGN") }, onClick = { expanded = false; onPaste() })
-            DropdownMenuItem(text = { Text("Import from Chess.com") }, onClick = { expanded = false; onChessCom() })
-            DropdownMenuItem(text = { Text("Open file") }, onClick = { expanded = false; onOpenFile() })
-            DropdownMenuItem(text = { Text("Load sample game") }, onClick = { expanded = false; onSample() })
+            DropdownMenuItem(text = { Text("Paste PGN", color = CmText) }, onClick = { expanded = false; onPaste() })
+            DropdownMenuItem(text = { Text("Import from Chess.com", color = CmText) }, onClick = { expanded = false; onChessCom() })
+            DropdownMenuItem(text = { Text("Open file", color = CmText) }, onClick = { expanded = false; onOpenFile() })
+            DropdownMenuItem(text = { Text("Load sample game", color = CmText) }, onClick = { expanded = false; onSample() })
         }
     }
 }
@@ -1070,7 +1074,7 @@ private fun ChessPresetChip(
         modifier = modifier
             .height(40.dp)
             .clip(CircleShape)
-            .background(if (selected) CmAccent else CmTrack)
+            .then(if (selected) Modifier.background(CmGreenBrush) else Modifier.background(CmButtonBg))
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -1421,13 +1425,12 @@ private fun GameTabContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Button(
+            GreenCtaButton(
+                text = "Review summary",
                 onClick = onShowSummary,
                 enabled = state.summaryText.isNotBlank(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Review summary")
-            }
+                modifier = Modifier.weight(1f).height(48.dp)
+            )
             ImportMenu(onPaste = onPaste, onOpenFile = onOpenFile, onSample = onSample, onChessCom = onChessCom)
         }
         Surface(
@@ -1958,6 +1961,7 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
     ) {
         Text(
             text = name,
+            color = CmText,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
@@ -1968,15 +1972,15 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
             modifier = Modifier
                 .size(84.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(if (isWhite) Color(0xFFF2F2F2) else Color(0xFF37474F))
-                .border(3.dp, if (isWhite) Color(0xFF86C94C) else Color.Black, RoundedCornerShape(12.dp)),
+                .background(if (isWhite) Color(0xFFF1F1F1) else CmButtonBg)
+                .border(1.dp, CmBorder, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = name.take(1).uppercase(),
                 fontSize = 32.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (isWhite) Color(0xFF263238) else Color.White
+                color = if (isWhite) Color(0xFF191919) else Color.White
             )
         }
     }
@@ -1986,7 +1990,7 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
 private fun AccuracyBox(text: String, isWhite: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(if (isWhite) Color(0xFFF1F1F1) else Color(0xFF4C4847))
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
@@ -2019,6 +2023,7 @@ private fun SummaryClassRow(
     ) {
         Text(
             text = displayName,
+            color = CmText,
             modifier = Modifier.width(104.dp),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -2028,7 +2033,7 @@ private fun SummaryClassRow(
             text = "$whiteCount",
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.Center,
-            color = color,
+            color = CmText,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 18.sp,
             maxLines = 1
@@ -2052,7 +2057,7 @@ private fun SummaryClassRow(
             text = "$blackCount",
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.Center,
-            color = color,
+            color = CmText,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 18.sp,
             maxLines = 1
@@ -2237,9 +2242,10 @@ private fun SummaryScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .offset(x = (-6).dp)
-                            .size(15.dp)
-                            .rotate(45f)
+                            .offset(x = (-8).dp)
+                            .size(17.dp)
+                            .rotate(25f)
+                            .clip(RoundedCornerShape(bottomStart = 6.dp))
                             .background(Color(0xFFFFFFFF))
                     )
                 }
@@ -2248,21 +2254,15 @@ private fun SummaryScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFFF1F1F1))
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(26.dp)
-                        .background(Color(0xFF4C4847))
-                )
                 EvalGraph(
                     game = game,
                     analyses = state.analyses,
                     currentIndex = state.displayIndex,
                     onSelect = onSelectPly,
-                    modifier = Modifier.fillMaxWidth().height(44.dp)
+                    modifier = Modifier.fillMaxWidth().height(68.dp)
                 )
             }
 
@@ -3013,8 +3013,8 @@ private fun AnalysisPanel(state: ChessUiState) {
             Text(
                 text = state.currentEvalText,
                 fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = CmAccent
+                fontWeight = FontWeight.ExtraBold,
+                color = CmText
             )
             Text("Best: ${state.currentBestText}", fontSize = 15.sp, lineHeight = 21.sp)
             if (state.currentPvText.isNotBlank()) {
