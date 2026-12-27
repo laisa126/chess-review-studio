@@ -8,6 +8,7 @@ All notable changes follow Semantic Versioning.
 
 - App screenshot previews in `docs/previews/` (summary, move-by-move review at the last book move, and scrolled summary details) cloned from the reference Game Review screens — flipped board with outlined pieces, coach bubble, book badges, Brilliant/Great/Book/Mistake/Miss/Blunder counts, Game Rating and Advanced Stats — embedded in the README; regenerable with `python3 docs/previews/generate_previews.py`.
 - Android app UI cloned to the same reference design: flipped full-width Green board (#EBECD0/#739552) with outlined vector pieces, coach avatar bubble, Explain/Best/Skills + Next bar, Brilliant/Great/Book/Mistake/Miss/Blunder taxonomy with a built-in opening book, and the warm dark theme.
+- Screenshot previews restyled with the chess-mate popup/move-review design tokens (dark blue cards, gradient coach bubble with eval/best/book metrics, outlined review badges) adapted to mobile; board and piece rendering unchanged.
 - Native Kotlin/Jetpack Compose Android app replacing the Capacitor/WebView shell.
 - Native Stockfish `sf_19` (arm64) compiled from pinned source in GitHub Actions and launched as a UCI child process for responsive on-device scanning.
 - Dedicated Android GitHub Actions workflow that builds Stockfish, runs Kotlin tests, assembles the debug APK, and verifies the engine binary is packaged.
