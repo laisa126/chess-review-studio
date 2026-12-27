@@ -377,7 +377,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        AnimatedVisibility(
+                        androidx.compose.animation.AnimatedVisibility(
                             visible = emptyVisible,
                             enter = fadeIn(tween(400)) + slideInVertically(tween(400)) { it / 8 }
                         ) {
