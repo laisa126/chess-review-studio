@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pure native launch theme: dark window background and bars matching
+         the Compose UI, instead of the stock light Material window. -->
+    <style name="Theme.ChessReviewStudio" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/chess_background</item>
+        <item name="android:statusBarColor">@color/chess_background</item>
+        <item name="android:navigationBarColor">@color/chess_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

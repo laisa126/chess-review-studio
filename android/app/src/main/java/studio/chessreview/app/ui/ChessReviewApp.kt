@@ -1219,7 +1219,7 @@ private fun GameTabContent(
             Text("Copy PGN")
         }
         Text(
-            text = "Native Kotlin app · Stockfish sf_19 runs on-device (no WebView). Move labels appear in the Moves tab after a scan.",
+            text = "Native Kotlin app · Stockfish sf_19 runs on-device. Move labels appear in the Moves tab after a scan.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

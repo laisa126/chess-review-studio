@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the Compose background (CmBackground #24221F) so cold start
+         never flashes the default light window colour. -->
+    <color name="chess_background">#FF24221F</color>
+</resources>

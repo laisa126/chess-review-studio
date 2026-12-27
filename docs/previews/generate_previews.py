@@ -848,8 +848,8 @@ def game_tab_html() -> str:
         '<div class="card-line">Result 1-0 • 33 moves</div>'
         '<div class="card-line">Move 12/33</div></div>'
         '<div class="copybtn mt12">Copy PGN</div>'
-        '<div class="tip">Native Kotlin app · Stockfish sf_19 runs on-device '
-        '(no WebView). Move labels appear in the Moves tab after a scan.</div>')
+        '<div class="tip">Native Kotlin app · Stockfish sf_19 runs on-device. '
+        'Move labels appear in the Moves tab after a scan.</div>')
 
 
 def bottom_chrome_html(tab: str) -> str:
