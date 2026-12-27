@@ -24,6 +24,16 @@ Chess Review Studio provides a familiar green-and-cream analysis board, move-by-
 - **Responsive Liquid Glass UI:** desktop analysis workspace, tablet layout, mobile bottom tabs, touch board, swipe navigation, and keyboard controls.
 - **Offline-ready PWA:** same-origin engine assets and a service worker cache the application after the first production load.
 
+## App previews
+
+Preview renders generated from the current Android (Kotlin/Compose) UI — Game Review summary (left), move-by-move review with coach bubble (centre), and a full-game scan in progress (right). Sources and generator live in [`docs/previews/`](docs/previews/generate_previews.py); run `python3 docs/previews/generate_previews.py` (Playwright/Chromium) to regenerate them after UI changes.
+
+<p align="center">
+  <img src="docs/previews/android-summary.png" width="250" alt="Game Review summary screen with coach bubble, evaluation graph, player accuracy and classification counts">
+  <img src="docs/previews/android-review.png" width="250" alt="Move-by-move review with coach bubble, board classification badge, move strip and Next button">
+  <img src="docs/previews/android-scan.png" width="250" alt="Full-game Stockfish scan in progress with pinned progress bar and Stop button">
+</p>
+
 ## Screens and workflows
 
 The application includes:
