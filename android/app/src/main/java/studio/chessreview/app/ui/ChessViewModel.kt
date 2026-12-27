@@ -96,6 +96,8 @@ data class ChessUiState(
     val isSearching: Boolean = false,
     val isScanning: Boolean = false,
     val scanProgressText: String = "",
+    val scanCurrent: Int = 0,
+    val scanTotal: Int = 0,
     val currentEvalText: String = "—",
     val currentBestText: String = "—",
     val currentPvText: String = "",
@@ -279,6 +281,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                     isSearching = true,
                     scanPreviewIndex = 0,
                     scanProgressText = "Scanning 0/${game.positions.size} (${preset.label})",
+                    scanCurrent = 0,
+                    scanTotal = game.positions.size,
                     engineStatus = "Starting native Stockfish…",
                     message = "Scanning with Stockfish ${preset.label}…"
                 )
@@ -292,6 +296,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                         it.copy(
                             scanPreviewIndex = index,
                             scanProgressText = "Scanning ${index + 1}/${game.positions.size} (${preset.label})",
+                            scanCurrent = index + 1,
+                            scanTotal = game.positions.size,
                             engineStatus = "Stockfish ready"
                         )
                     }
@@ -317,6 +323,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                         scanPreviewIndex = null,
                         currentIndex = game.moves.size,
                         scanProgressText = "Scan complete",
+                        scanCurrent = game.positions.size,
+                        scanTotal = game.positions.size,
                         analyses = positionAnalyses.toMap(),
                         moveLabels = moveLabels.toMap(),
                         summaryText = buildSummary(game),
@@ -532,6 +540,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 isScanning = false,
                 isSearching = false,
                 scanProgressText = "",
+                scanCurrent = 0,
+                scanTotal = 0,
                 analyses = emptyMap(),
                 moveLabels = emptyMap(),
                 summaryText = "",

@@ -9,6 +9,7 @@ All notable changes follow Semantic Versioning.
 - Native Kotlin/Jetpack Compose Android app replacing the Capacitor/WebView shell.
 - Native Stockfish `sf_19` (arm64) compiled from pinned source in GitHub Actions and launched as a UCI child process for responsive on-device scanning.
 - Dedicated Android GitHub Actions workflow that builds Stockfish, runs Kotlin tests, assembles the debug APK, and verifies the engine binary is packaged.
+- Sticky analysis layout: on Android the board, eval/best-move strip, scan progress with Stop, and navigation stay pinned while only the active tab (Moves/Engine/Game) scrolls; the move list is now a paired vertical list that auto-scrolls and follows scans. On web the review topbar stays sticky on tablet/mobile and the board sticks on larger screens. See `docs/ANALYSIS_UI_PLAN.md`.
 
 ## [1.0.0] - 2026-12-26
 

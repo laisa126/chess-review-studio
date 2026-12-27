@@ -201,6 +201,8 @@ The Android app is a separate native **Kotlin/Jetpack Compose** project under `a
 
 `.github/workflows/android.yml` runs on `main` pushes and pull requests that touch `android/**` (and on manual dispatch). It installs JDK 17, Android SDK platform 35/build-tools, and NDK `28.2.13676358`; builds Stockfish `sf_19` from source for `arm64-v8a` with 16 KB page-size alignment; runs `./gradlew testDebugUnitTest assembleDebug`; verifies `lib/arm64-v8a/libstockfish.so` and `classes.dex` are packaged; and uploads the debug APK as a workflow artifact.
 
+The Android review screen keeps the board, evaluation/best-move strip, scan progress with Stop, and move navigation pinned while analysing; presets, the detailed engine panel, the (auto-scrolling) move list, and the review summary live in Moves/Engine/Game tabs below the board. The web review keeps its topbar — and, on larger screens, the board — sticky while the coach and move panels scroll. See `docs/ANALYSIS_UI_PLAN.md` for the sticky-vs-scrollable rationale.
+
 ### Production Release
 
 `.github/workflows/release.yml` runs for `v*.*.*` tags, published releases, and manual dispatch. It repeats the web validation/build steps, packages a portable ZIP, builds the native Stockfish binary and Kotlin debug APK in GitHub Actions, includes the corresponding Stockfish source archives, generates release metadata and SHA-256 checksums, and uploads compiled assets to the corresponding GitHub Release.
