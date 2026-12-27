@@ -268,14 +268,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     fun goToStart() = goTo(0)
 
-    fun goBack() = goTo(_uiState.value.currentIndex - 1)
-
     fun goForward() = goTo(_uiState.value.currentIndex + 1)
-
-    fun goToEnd() {
-        val game = _uiState.value.game ?: return
-        goTo(game.moves.size)
-    }
 
     fun goTo(index: Int) {
         val state = _uiState.value

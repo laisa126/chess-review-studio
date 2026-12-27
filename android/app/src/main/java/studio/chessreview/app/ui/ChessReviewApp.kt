@@ -1474,11 +1474,14 @@ private fun SummaryClassRow(
     symbol: String,
     internalLabel: String,
     whiteCount: Int,
-    blackCount: Int
+    blackCount: Int,
+    onClick: (() -> Unit)? = null
 ) {
     val color = labelColor(internalLabel, false)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = onClick != null) { onClick?.invoke() },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -1610,6 +1613,18 @@ private fun SummaryScreen(
         Triple("Blunder", "??", "Blunder")
     )
     val worstMoves = state.moveLabels.entries.sortedByDescending { it.value.cpLoss }.take(3)
+    var openStat by remember { mutableStateOf<String?>(null) }
+    var showAllStats by remember { mutableStateOf(false) }
+    val bookMoves = counts["Book"] ?: (0 to 0)
+    val lastBookText = state.moveLabels.entries
+        .filter { it.value.label == "Book" }
+        .maxByOrNull { it.key }
+        ?.let { "${moveNumberLabel(game, it.key)} ${game.sans[it.key]}" }
+    val tacticMoment = worstMoves.firstOrNull {
+        it.value.label == "Blunder" || it.value.label == "Mistake"
+    }?.let { (index, label) ->
+        "${moveNumberLabel(game, index)} ${game.sans[index]} \u2022 ${label.label} (${label.cpLoss} cp lost)"
+    }
 
     Column(
         modifier = Modifier
@@ -1754,12 +1769,17 @@ private fun SummaryScreen(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 classRows.forEach { (displayName, symbol, internalLabel) ->
                     val (whiteCount, blackCount) = counts[internalLabel] ?: (0 to 0)
+                    val firstPly = state.moveLabels.entries
+                        .filter { it.value.label == internalLabel }
+                        .minByOrNull { it.key }
+                        ?.let { it.key + 1 }
                     SummaryClassRow(
                         displayName = displayName,
                         symbol = symbol,
                         internalLabel = internalLabel,
                         whiteCount = whiteCount,
-                        blackCount = blackCount
+                        blackCount = blackCount,
+                        onClick = firstPly?.let { { onSelectPly(it) } }
                     )
                 }
                 IconButton(
@@ -1852,48 +1872,71 @@ private fun SummaryScreen(
                     "Tactics" to Icons.Filled.Check,
                     "Strategy" to Icons.Filled.Check
                 ).forEach { (label, icon) ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(44.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = label,
-                            modifier = Modifier.width(104.dp),
-                            color = CmText,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Box(
+                    val detail = when (label) {
+                        "Opening" -> "Book moves \u2014 White ${bookMoves.first} \u2022 Black ${bookMoves.second}" +
+                            (lastBookText?.let { " \u2022 Book until $it" } ?: "")
+                        "Tactics" -> tacticMoment ?: "No mistakes or blunders found"
+                        else -> "Avg cp loss \u2014 White ${averageCpLoss(game, state, isWhite = true)?.toString() ?: "\u2014"} \u2022 Black ${averageCpLoss(game, state, isWhite = false)?.toString() ?: "\u2014"}"
+                    }
+                    val detailOpen = showAllStats || openStat == label
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(CmAccent),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .clickable { openStat = if (openStat == label) null else label },
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                icon,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
+                            Text(
+                                text = label,
+                                modifier = Modifier.width(104.dp),
+                                color = CmText,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
                             )
+                            Spacer(Modifier.weight(1f))
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(CmAccent),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    icon,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier.width(44.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Filled.Lock,
+                                    contentDescription = null,
+                                    tint = CmMuted,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
-                        Box(
-                            modifier = Modifier.width(44.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Filled.Lock,
-                                contentDescription = null,
-                                tint = CmMuted,
-                                modifier = Modifier.size(22.dp)
+                        if (detailOpen) {
+                            Text(
+                                text = detail,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 104.dp, end = 8.dp, bottom = 6.dp),
+                                color = CmMuted,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
                             )
                         }
                     }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clickable { showAllStats = !showAllStats },
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.Bottom
                 ) {
@@ -1911,6 +1954,13 @@ private fun SummaryScreen(
                         color = CmMuted,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (showAllStats) "\u2303" else "\u2304",
+                        color = CmMuted,
+                        fontSize = 14.sp,
                         maxLines = 1
                     )
                 }
@@ -2013,35 +2063,6 @@ private fun SummaryScreen(
         )
     }
 }
-@Composable
-private fun EvalBar(evalWhiteCp: Int?, mateWhite: Int?, modifier: Modifier = Modifier) {
-    val rawFraction = when {
-        mateWhite != null && mateWhite > 0 -> 1f
-        mateWhite != null && mateWhite < 0 -> 0f
-        evalWhiteCp == null -> 0.5f
-        else -> (0.5 + (evalWhiteCp.coerceIn(-1200, 1200) / 2400.0)).toFloat()
-    }
-    val fraction = rawFraction.coerceIn(0.02f, 0.98f)
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFF242424))
-    ) {
-        Box(
-            Modifier
-                .weight(1f - fraction)
-                .fillMaxWidth()
-                .background(Color(0xFF242424))
-        )
-        Box(
-            Modifier
-                .weight(fraction)
-                .fillMaxWidth()
-                .background(Color(0xFFF7F7F7))
-        )
-    }
-}
-
 @Composable
 private fun Board(
     position: Position,
@@ -2237,25 +2258,6 @@ private fun Board(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun NavigationControls(
-    canGoBack: Boolean,
-    canGoForward: Boolean,
-    onStart: () -> Unit,
-    onBack: () -> Unit,
-    onForward: () -> Unit,
-    onEnd: () -> Unit,
-    onFlip: () -> Unit
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        TextButton(onClick = onStart, enabled = canGoBack, modifier = Modifier.weight(1f)) { Text("|<") }
-        TextButton(onClick = onBack, enabled = canGoBack, modifier = Modifier.weight(1f)) { Text("<") }
-        TextButton(onClick = onForward, enabled = canGoForward, modifier = Modifier.weight(1f)) { Text(">") }
-        TextButton(onClick = onEnd, enabled = canGoForward, modifier = Modifier.weight(1f)) { Text(">|") }
-        OutlinedButton(onClick = onFlip, modifier = Modifier.weight(1.15f)) { Text("Flip") }
     }
 }
 
