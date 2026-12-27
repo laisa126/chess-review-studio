@@ -7,7 +7,10 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,6 +49,30 @@ private fun ChessReviewStudioTheme(content: @Composable () -> Unit) {
             onSurfaceVariant = Color(0xFF969592),
             surfaceVariant = Color(0xFF45413B)
         ),
+        typography = ChessTypography(),
         content = content
+    )
+}
+
+/**
+ * Chess.com-style type scale on the system font (the chess.com.design
+ * language: heavy, tight headings and numerals for scores/labels),
+ * instead of the stock Material/Google text styles.
+ */
+private fun ChessTypography(): Typography {
+    val defaults = Typography()
+    return Typography(
+        displayLarge = defaults.displayLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+        displayMedium = defaults.displayMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+        displaySmall = defaults.displaySmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+        headlineLarge = defaults.headlineLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+        headlineMedium = defaults.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+        headlineSmall = defaults.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.25).sp),
+        titleLarge = defaults.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
+        titleMedium = defaults.titleMedium.copy(fontWeight = FontWeight.Bold),
+        titleSmall = defaults.titleSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp),
+        labelLarge = defaults.labelLarge.copy(fontWeight = FontWeight.Bold),
+        labelMedium = defaults.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
+        labelSmall = defaults.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
     )
 }

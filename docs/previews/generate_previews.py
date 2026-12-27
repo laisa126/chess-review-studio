@@ -828,11 +828,11 @@ def engine_tab_top_html() -> str:
         '<div class="switchrow"><span>Auto-analyze position</span>'
         '<span class="switch"><span class="knob"></span></span></div>'
         '<div class="eng-title">Board</div>'
-        '<div class="switchrow"><span>Board sounds</span>'
+        '<div class="switchrow"><span>Move sounds</span>'
         '<span class="switch"><span class="knob"></span></span></div>'
         '<div class="switchrow"><span>Best-move arrow</span>'
         '<span class="switch"><span class="knob"></span></span></div>'
-        '<div class="switchrow"><span>Animate piece moves</span>'
+        '<div class="switchrow"><span>Piece animation</span>'
         '<span class="switch"><span class="knob"></span></span></div>')
 
 
@@ -908,11 +908,11 @@ def empty_body_html() -> str:
         '<span class="preset sel">Balanced</span><span class="preset">Deep</span></div>'
         '<div class="switchrow"><span>Auto-analyze on import</span>'
         '<span class="switch"><span class="knob"></span></span></div>'
-        '<div class="switchrow"><span>Board sounds</span>'
+        '<div class="switchrow"><span>Move sounds</span>'
         '<span class="switch"><span class="knob"></span></span></div>'
         '<div class="switchrow"><span>Best-move arrow</span>'
         '<span class="switch"><span class="knob"></span></span></div>'
-        '<div class="switchrow"><span>Animate piece moves</span>'
+        '<div class="switchrow"><span>Piece animation</span>'
         '<span class="switch"><span class="knob"></span></span></div></div>'
         '</div></div>')
 

@@ -86,6 +86,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -485,13 +486,13 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                         BoardOptionRow("Auto-analyze on import", state.autoAnalyze) {
                                             viewModel.setAutoAnalyze(it)
                                         }
-                                        BoardOptionRow("Board sounds", state.soundEnabled) {
+                                        BoardOptionRow("Move sounds", state.soundEnabled) {
                                             viewModel.setSoundEnabled(it)
                                         }
                                         BoardOptionRow("Best-move arrow", state.showArrows) {
                                             viewModel.setShowArrows(it)
                                         }
-                                        BoardOptionRow("Animate piece moves", state.animateMoves) {
+                                        BoardOptionRow("Piece animation", state.animateMoves) {
                                             viewModel.setAnimateMoves(it)
                                         }
                                     }
@@ -923,13 +924,17 @@ private fun GreenCtaButton(
     )
     Box(
         modifier = modifier
-            .shadow(7.dp, RoundedCornerShape(10.dp), clip = false, ambientColor = Color(0x66000000), spotColor = CmGreenShadow)
+            .shadow(if (pressed) 3.dp else 7.dp, RoundedCornerShape(10.dp), clip = false, ambientColor = Color(0x66000000), spotColor = CmGreenShadow)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(RoundedCornerShape(10.dp))
             .background(CmGreenBrush, RoundedCornerShape(10.dp))
             .border(1.dp, CmGreenBorder, RoundedCornerShape(10.dp))
             .clickable(enabled = enabled, interactionSource = interactionSource, indication = null) { onClick() }
-            .graphicsLayer { scaleX = pressScale; scaleY = pressScale },
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+                translationY = if (pressed) 5f else 0f
+            },
         contentAlignment = Alignment.Center
     ) {
         Text(text = text, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -1115,12 +1120,23 @@ private fun EngineTabContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Auto-analyze position")
-            Switch(checked = state.autoAnalyze, onCheckedChange = onAutoAnalyze)
+            Switch(
+                checked = state.autoAnalyze,
+                onCheckedChange = onAutoAnalyze,
+                colors = SwitchDefaults.colors(
+                checkedTrackColor = CmAccent,
+                checkedThumbColor = Color.White,
+                uncheckedTrackColor = Color(0xFF45413B),
+                uncheckedThumbColor = Color(0xFFB8B2A7),
+                uncheckedBorderColor = Color.Transparent,
+                checkedBorderColor = Color.Transparent
+            )
+            )
         }
         Text("Board", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
-        BoardOptionRow("Board sounds", state.soundEnabled, onSoundChange)
+        BoardOptionRow("Move sounds", state.soundEnabled, onSoundChange)
         BoardOptionRow("Best-move arrow", state.showArrows, onArrowsChange)
-        BoardOptionRow("Animate piece moves", state.animateMoves, onAnimateChange)
+        BoardOptionRow("Piece animation", state.animateMoves, onAnimateChange)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Button(
                 onClick = onAnalyzeGame,
@@ -2368,7 +2384,18 @@ private fun BoardOptionRow(label: String, checked: Boolean, onCheckedChange: (Bo
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label)
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+            checkedTrackColor = CmAccent,
+                checkedThumbColor = Color.White,
+                uncheckedTrackColor = Color(0xFF45413B),
+                uncheckedThumbColor = Color(0xFFB8B2A7),
+                uncheckedBorderColor = Color.Transparent,
+                checkedBorderColor = Color.Transparent
+            )
+        )
     }
 }
 
