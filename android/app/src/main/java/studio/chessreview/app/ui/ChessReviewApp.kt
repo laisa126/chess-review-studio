@@ -5,10 +5,26 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -30,6 +46,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -61,6 +78,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -90,6 +108,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -168,6 +187,7 @@ private val ScreenBackgroundBrush = Brush.verticalGradient(listOf(Color(0xFF2422
 fun ChessReviewApp(viewModel: ChessViewModel) {
     val state by viewModel.uiState.collectAsState()
     var showPasteDialog by remember { mutableStateOf(false) }
+    var showChessComDialog by remember { mutableStateOf(false) }
     var pasteText by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf(AnalysisTab.MOVES) }
     var showSummary by remember { mutableStateOf(false) }
@@ -224,8 +244,15 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     }
 
     val game = state.game
-    if (showSummary && game != null) {
-        // Clone-style Game Review summary screen (own layout/text/icons).
+    AnimatedContent(
+        targetState = showSummary && game != null,
+        transitionSpec = {
+            (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 14 }) togetherWith
+                (fadeOut(tween(160)) + slideOutVertically(tween(160)) { -it / 14 })
+        },
+        label = "summaryTransition"
+    ) { showingSummary ->
+    if (showingSummary && game != null) {
         SummaryScreen(
             state = state,
             onCloseReview = { showSummary = false },
@@ -243,6 +270,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
             onPaste = { showPasteDialog = true },
             onOpenFile = openFilePicker,
             onSample = { viewModel.loadSample() },
+            onChessCom = { showChessComDialog = true },
             onFlip = { viewModel.toggleFlip() },
             onEngine = {
                 showSummary = false
@@ -277,7 +305,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         ImportMenu(
                             onPaste = { showPasteDialog = true },
                             onOpenFile = openFilePicker,
-                            onSample = { viewModel.loadSample() }
+                            onSample = { viewModel.loadSample() },
+                            onChessCom = { showChessComDialog = true }
                         )
                     }
                 } else {
@@ -338,7 +367,18 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Import a PGN to start reviewing a game.")
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("Import a PGN to start reviewing a game.")
+                            Button(onClick = { showChessComDialog = true }) {
+                                Text("Import from Chess.com")
+                            }
+                            OutlinedButton(onClick = { viewModel.loadSample() }) {
+                                Text("Load sample game")
+                            }
+                        }
                     }
                 } else {
                     val displayIndex = state.displayIndex.coerceIn(0, game.moves.size)
@@ -360,7 +400,11 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         )
                     }
 
-                    if (state.isScanning || state.isSearching) {
+                    AnimatedVisibility(
+                        visible = state.isScanning || state.isSearching,
+                        enter = fadeIn(tween(180)) + expandVertically(tween(180)),
+                        exit = fadeOut(tween(140)) + shrinkVertically(tween(140))
+                    ) {
                         Box(modifier = Modifier.padding(horizontal = 12.dp)) {
                             AnalysisStatusStrip(
                                 state = state,
@@ -402,7 +446,12 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     }
 
                     Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
-                        when (selectedTab) {
+                        AnimatedContent(
+                            targetState = selectedTab,
+                            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                            label = "tabContent"
+                        ) { tab ->
+                        when (tab) {
                             AnalysisTab.MOVES -> MoveList(
                                 game = game,
                                 state = state,
@@ -424,8 +473,10 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 onPaste = { showPasteDialog = true },
                                 onOpenFile = openFilePicker,
                                 onSample = { viewModel.loadSample() },
+                                onChessCom = { showChessComDialog = true },
                                 onCopyPgn = copyGamePgn
                             )
+                        }
                         }
                     }
 
@@ -444,6 +495,98 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 }
             }
         }
+    }
+    }
+
+    if (showChessComDialog && state.chessComGames.isEmpty()) {
+        var chessComUsername by remember { mutableStateOf(state.chessComUsername) }
+        AlertDialog(
+            onDismissRequest = { showChessComDialog = false },
+            title = { Text("Import from Chess.com") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Enter a Chess.com username to load their most recent games.")
+                    OutlinedTextField(
+                        value = chessComUsername,
+                        onValueChange = { chessComUsername = it },
+                        label = { Text("Chess.com username") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (state.isLoadingChessCom) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Loading games…")
+                        }
+                    }
+                    if (state.chessComError.isNotBlank()) {
+                        Text(
+                            text = state.chessComError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.fetchChessComGames(chessComUsername) },
+                    enabled = !state.isLoadingChessCom && chessComUsername.isNotBlank()
+                ) { Text("Fetch games") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showChessComDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showChessComDialog && state.chessComGames.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = {
+                showChessComDialog = false
+                viewModel.clearChessComGames()
+            },
+            title = { Text("Games by ${state.chessComUsername}") },
+            text = {
+                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                    items(state.chessComGames) { chessGame ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showChessComDialog = false
+                                    viewModel.importChessComGame(chessGame)
+                                }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = "${chessGame.whiteUsername} vs ${chessGame.blackUsername}",
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${chessGame.whiteRating ?: "—"} vs ${chessGame.blackRating ?: "—"} • ${chessGame.resultText} • ${chessGame.timeClass}" + if (chessGame.rated) " • rated" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showChessComDialog = false
+                        viewModel.clearChessComGames()
+                    }
+                ) { Text("Close") }
+            }
+        )
     }
 
     if (showPasteDialog) {
@@ -509,6 +652,7 @@ private fun ImportMenu(
     onPaste: () -> Unit,
     onOpenFile: () -> Unit,
     onSample: () -> Unit,
+    onChessCom: () -> Unit,
     modifier: Modifier = Modifier,
     buttonLabel: String = "Import \u25be",
     actionStyle: Boolean = false
@@ -535,6 +679,7 @@ private fun ImportMenu(
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Paste PGN") }, onClick = { expanded = false; onPaste() })
+            DropdownMenuItem(text = { Text("Import from Chess.com") }, onClick = { expanded = false; onChessCom() })
             DropdownMenuItem(text = { Text("Open file") }, onClick = { expanded = false; onOpenFile() })
             DropdownMenuItem(text = { Text("Load sample game") }, onClick = { expanded = false; onSample() })
         }
@@ -628,6 +773,13 @@ private fun GreenCtaButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        if (pressed) 0.96f else 1f,
+        spring(dampingRatio = 0.6f, stiffness = 500f),
+        label = "ctaPress"
+    )
     Box(
         modifier = modifier
             .shadow(4.dp, RoundedCornerShape(10.dp), clip = false, ambientColor = CmGreenShadow, spotColor = CmGreenShadow)
@@ -635,13 +787,13 @@ private fun GreenCtaButton(
             .clip(RoundedCornerShape(10.dp))
             .background(CmGreenBrush, RoundedCornerShape(10.dp))
             .border(1.dp, CmGreenBorder, RoundedCornerShape(10.dp))
-            .clickable(enabled = enabled) { onClick() },
+            .clickable(enabled = enabled, interactionSource = interactionSource, indication = null) { onClick() }
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale },
         contentAlignment = Alignment.Center
     ) {
         Text(text = text, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
-
 @Composable
 private fun BottomActionBar(
     selected: AnalysisTab,
@@ -794,6 +946,7 @@ private fun GameTabContent(
     onPaste: () -> Unit,
     onOpenFile: () -> Unit,
     onSample: () -> Unit,
+    onChessCom: () -> Unit,
     onCopyPgn: () -> Unit
 ) {
     val game = state.game ?: return
@@ -816,7 +969,7 @@ private fun GameTabContent(
             ) {
                 Text("Review summary")
             }
-            ImportMenu(onPaste = onPaste, onOpenFile = onOpenFile, onSample = onSample)
+            ImportMenu(onPaste = onPaste, onOpenFile = onOpenFile, onSample = onSample, onChessCom = onChessCom)
         }
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1039,6 +1192,11 @@ private fun CoachBubble(
                 color = Color(0xFFFFFFFF),
                 modifier = Modifier.fillMaxWidth()
             ) {
+                AnimatedContent(
+                    targetState = headline to body,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    label = "coachText"
+                ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1095,6 +1253,7 @@ private fun CoachBubble(
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
                 }
             }
             Box(
@@ -1163,9 +1322,13 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                         )
                         Spacer(Modifier.width(4.dp))
                     }
+                    val chipColor by animateColorAsState(
+                        if (selected) CmButtonBg else Color.Transparent,
+                        label = "moveChip"
+                    )
                     Surface(
                         shape = RoundedCornerShape(7.dp),
-                        color = if (selected) CmButtonBg else Color.Transparent,
+                        color = chipColor,
                         border = if (selected) BorderStroke(1.dp, CmButtonBorder) else null,
                         modifier = Modifier.clickable { onSelect(ply) }
                     ) {
@@ -1429,6 +1592,7 @@ private fun SummaryScreen(
     onPaste: () -> Unit,
     onOpenFile: () -> Unit,
     onSample: () -> Unit,
+    onChessCom: () -> Unit,
     onFlip: () -> Unit,
     onEngine: () -> Unit
 ) {
@@ -1774,6 +1938,7 @@ private fun SummaryScreen(
                     onPaste = onPaste,
                     onOpenFile = onOpenFile,
                     onSample = onSample,
+                    onChessCom = onChessCom,
                     modifier = Modifier.weight(1f),
                     buttonLabel = "New Game",
                     actionStyle = true
@@ -1995,6 +2160,20 @@ private fun Board(
                                     )
                                 }
                             }
+                            val pieceScale = remember(square) { Animatable(1f) }
+                            val badgeScale = remember(square) { Animatable(1f) }
+                            LaunchedEffect(piece) {
+                                if (piece != null) {
+                                    pieceScale.snapTo(0.55f)
+                                    pieceScale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f))
+                                }
+                            }
+                            LaunchedEffect(badgeSymbol, lastMove) {
+                                if (badgeSymbol != null && lastMove != null && square == lastMove.to) {
+                                    badgeScale.snapTo(0.35f)
+                                    badgeScale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
+                                }
+                            }
                             if (piece != null) {
                                 Image(
                                     painter = painterResource(pieceDrawableRes(piece)),
@@ -2004,6 +2183,7 @@ private fun Board(
                                         .align(Alignment.Center)
                                         .padding(squareDp * 0.045f)
                                         .fillMaxSize()
+                                        .graphicsLayer { scaleX = pieceScale.value; scaleY = pieceScale.value }
                                 )
                             }
                             if (badgeSymbol != null && lastMove != null && square == lastMove.to) {
@@ -2014,7 +2194,8 @@ private fun Board(
                                         .size(squareDp * 0.52f)
                                         .clip(CircleShape)
                                         .background(badgeColor)
-                                        .border(1.5.dp, Color.White, CircleShape),
+                                        .border(1.5.dp, Color.White, CircleShape)
+                                        .graphicsLayer { scaleX = badgeScale.value; scaleY = badgeScale.value },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(

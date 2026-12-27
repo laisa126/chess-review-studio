@@ -5,6 +5,10 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.util.Locale
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import org.json.JSONObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -12,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import studio.chessreview.app.chess.Color
 import studio.chessreview.app.chess.GameStatus
 import studio.chessreview.app.chess.Move
@@ -83,6 +89,28 @@ data class MoveLabel(
     val bestMove: String?
 )
 
+data class ChessComGameSummary(
+    val pgn: String,
+    val whiteUsername: String,
+    val blackUsername: String,
+    val whiteRating: Int?,
+    val blackRating: Int?,
+    val whiteResult: String,
+    val blackResult: String,
+    val timeClass: String,
+    val rated: Boolean,
+    val endTimeSec: Long
+) {
+    val resultText: String
+        get() = when {
+            whiteResult == "win" -> "1-0"
+            blackResult == "win" -> "0-1"
+            whiteResult == "draw" || blackResult == "draw" -> "½-½"
+            whiteResult.isBlank() && blackResult.isBlank() -> "unfinished"
+            else -> "$whiteResult / $blackResult"
+        }
+}
+
 data class ChessUiState(
     val game: LoadedGame? = null,
     val gameLabels: List<String> = emptyList(),
@@ -108,7 +136,11 @@ data class ChessUiState(
     val analyses: Map<Int, PositionAnalysis> = emptyMap(),
     val moveLabels: Map<Int, MoveLabel> = emptyMap(),
     val summaryText: String = "",
-    val message: String = ""
+    val message: String = "",
+    val chessComUsername: String = "",
+    val chessComGames: List<ChessComGameSummary> = emptyList(),
+    val isLoadingChessCom: Boolean = false,
+    val chessComError: String = ""
 ) {
     val displayIndex: Int
         get() = scanPreviewIndex ?: currentIndex
@@ -172,6 +204,48 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadSample() {
         importText(PgnParser.SAMPLE_PGN, "sample game")
+    }
+
+    fun fetchChessComGames(username: String) {
+        val user = username.trim()
+        if (user.isBlank()) {
+            _uiState.update { it.copy(chessComError = "Enter a Chess.com username.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoadingChessCom = true, chessComError = "", chessComUsername = user)
+            }
+            try {
+                val games = withContext(Dispatchers.IO) { ChessComClient.fetchLatestGames(user) }
+                _uiState.update {
+                    it.copy(
+                        isLoadingChessCom = false,
+                        chessComGames = games,
+                        chessComError = if (games.isEmpty()) "No games found for $user." else ""
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingChessCom = false,
+                        chessComError = "Could not load games: ${e.message ?: "network error"}"
+                    )
+                }
+            }
+        }
+    }
+
+    fun importChessComGame(game: ChessComGameSummary) {
+        val user = _uiState.value.chessComUsername
+        _uiState.update { it.copy(chessComGames = emptyList(), chessComError = "") }
+        importText(game.pgn, if (user.isNotBlank()) "chess.com (@$user)" else "chess.com")
+    }
+
+    fun clearChessComGames() {
+        _uiState.update { it.copy(chessComGames = emptyList(), chessComError = "") }
     }
 
     fun selectGame(index: Int) {
@@ -720,4 +794,69 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             studio.chessreview.app.chess.PieceType.ROOK -> 4
             else -> 5
         }
+}
+
+private object ChessComClient {
+
+    private fun getText(url: String): String {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            setRequestProperty(
+                "User-Agent",
+                "ChessReviewStudio/1.0 (Android; +https://github.com/laisa126/chess-review-studio)"
+            )
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                throw IllegalStateException(
+                    when (code) {
+                        404 -> "Chess.com user not found"
+                        429 -> "Chess.com rate limit reached, try again in a minute"
+                        else -> "Chess.com returned HTTP $code"
+                    }
+                )
+            }
+            return conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    fun fetchLatestGames(username: String): List<ChessComGameSummary> {
+        val encoded = URLEncoder.encode(username, "UTF-8")
+        val archivesBody = JSONObject(
+            getText("https://api.chess.com/pub/player/$encoded/games/archives")
+        )
+        val archives = archivesBody.optJSONArray("archives") ?: return emptyList()
+        if (archives.length() == 0) return emptyList()
+        val latestUrl = archives.optString(archives.length() - 1)
+        if (latestUrl.isBlank()) return emptyList()
+        val gamesBody = JSONObject(getText(latestUrl))
+        val games = gamesBody.optJSONArray("games") ?: return emptyList()
+        val result = mutableListOf<ChessComGameSummary>()
+        for (i in games.length() - 1 downTo 0) {
+            val g = games.optJSONObject(i) ?: continue
+            val pgn = g.optString("pgn")
+            if (pgn.isBlank()) continue
+            val white = g.optJSONObject("white")
+            val black = g.optJSONObject("black")
+            result += ChessComGameSummary(
+                pgn = pgn,
+                whiteUsername = white?.optString("username").orEmpty(),
+                blackUsername = black?.optString("username").orEmpty(),
+                whiteRating = white?.optInt("rating")?.takeIf { it > 0 },
+                blackRating = black?.optInt("rating")?.takeIf { it > 0 },
+                whiteResult = white?.optString("result").orEmpty(),
+                blackResult = black?.optString("result").orEmpty(),
+                timeClass = g.optString("time_class"),
+                rated = g.optBoolean("rated", false),
+                endTimeSec = g.optLong("end_time", 0L)
+            )
+        }
+        return result
+    }
 }
