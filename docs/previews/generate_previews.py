@@ -15,7 +15,11 @@ original drawings made for this project (no copied artwork/assets).
 Chess piece SVGs are the cburnett set by Colin M. L. Burnett
 (https://github.com/lichess-org/lila/tree/master/public/piece/cburnett,
 GFDL/BSD licences), stored in ./pieces/; black pieces are recoloured
-from pure black to the grey fill used by the reference board.
+from pure black to the grey fill used by the reference board. The
+review screen's board layer (board-review.png) is rendered with the
+renderer from GiorgioMegrelli/chess.com-boards-and-pieces (Green
+board, ejgfv pieces, black perspective) plus last-move highlight and
+coordinates; the SVG board above is the fallback when it is absent.
 
 Run:  python3 docs/previews/generate_previews.py
 Requires Playwright + Chromium (pip install playwright &&
@@ -246,6 +250,12 @@ body { font-family:'Roboto',sans-serif; color:#F2F2F2;
 .piece { width:94%; height:94%; display:flex; }
 .piece svg { width:100%; height:100%; filter:drop-shadow(0 2px 1px rgba(0,0,0,.20)); }
 .badge { position:absolute; top:-10px; right:-10px; width:31px; height:31px; border-radius:50%;
+         background:#D9B48C; border:2px solid rgba(255,255,255,.9); display:grid;
+         place-items:center; z-index:4; box-shadow:0 1px 3px rgba(0,0,0,.35); }
+
+.boardwrap { position:relative; margin-top:10px; width:412px; height:412px; }
+.boardimg { width:412px; height:412px; display:block; }
+.boardbadge { position:absolute; width:31px; height:31px; border-radius:50%;
          background:#D9B48C; border:2px solid rgba(255,255,255,.9); display:grid;
          place-items:center; z-index:4; box-shadow:0 1px 3px rgba(0,0,0,.35); }
 
@@ -497,12 +507,21 @@ def review_page() -> str:
         f'<span class="bbtn dim">{ICON_BEST}<span>Best</span></span>'
         f'<span class="bbtn">{ICON_STAR}<span>Skills</span></span>'
         '<span class="nextbtn">Next</span></div>')
-    script = ("<script>buildBoard('board',"
-              "'rnbqkbnr/ppp1pppp/8/3p4/2P5/8/PP1PPPPP/RNBQKBNR b KQkq - 0 2',"
-              "['c2','c4'],'c4',true);</script>")
+    if (BASE / "board-review.png").exists():
+        # Board layer rendered with the chess.com-boards-and-pieces
+        # renderer (Green board + ejgfv pieces, black perspective);
+        # see README. Fallback below uses SVG pieces.
+        board_html = ('<div class="boardwrap"><img class="boardimg" src="board-review.png" alt="">'
+                      f'<div class="boardbadge" style="left:288px;top:145px">{ICON_BOOK}</div></div>')
+        script = ""
+    else:
+        board_html = '<div class="board" id="board"></div>'
+        script = ("<script>buildBoard('board',"
+                  "'rnbqkbnr/ppp1pppp/8/3p4/2P5/8/PP1PPPPP/RNBQKBNR b KQkq - 0 2',"
+                  "['c2','c4'],'c4',true);</script>")
     return (
         '<div class="screen">' + statusbar() + header() + bubble
-        + '<div class="board" id="board"></div>'
+        + board_html
         + movestrip + bottom
         + '</div>' + script)
 
