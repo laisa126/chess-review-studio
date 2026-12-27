@@ -180,8 +180,8 @@ private val CmButtonBg = Color(0xFF3E3B38)
 private val CmButtonBorder = Color(0xFF4C4847)
 private val CmBadgeBg = Color(0xFFD5A47D)
 private val CmBookTan = Color(0xFFD5A47D)
-private val CmGreenStart = Color(0xFF81B64C)
-private val CmGreenEnd = Color(0xFF639F49)
+private val CmGreenStart = Color(0xFF85B950)
+private val CmGreenEnd = Color(0xFF5E9947)
 private val CmGreenBorder = Color(0xFF5D9948)
 private val CmGreenShadow = Color(0xFF4C7A26)
 private val CmBodyText = Color(0xFF312E2B)
@@ -576,7 +576,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         )
                     }
 
-                    Spacer(Modifier.height(29.dp))
+                    Spacer(Modifier.height(27.dp))
 
                     Box(modifier = Modifier.padding(horizontal = 12.dp)) {
                         MoveStrip(
@@ -1099,11 +1099,11 @@ private fun GreenCtaButton(
     )
     Box(
         modifier = modifier
-            .shadow(if (pressed) 3.dp else 7.dp, RoundedCornerShape(12.dp), clip = false, ambientColor = Color(0x66000000), spotColor = CmGreenShadow)
+            .shadow(if (pressed) 2.dp else 4.dp, RoundedCornerShape(14.dp), clip = false, ambientColor = Color(0x66000000), spotColor = Color(0x80000000))
             .alpha(if (enabled) 1f else 0.45f)
-            .clip(RoundedCornerShape(12.dp))
-            .background(CmGreenBrush, RoundedCornerShape(12.dp))
-            .border(1.dp, CmGreenBorder, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(CmGreenBrush, RoundedCornerShape(14.dp))
+            .border(1.dp, CmGreenBorder, RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, interactionSource = interactionSource, indication = null) { onClick() }
             .graphicsLayer {
                 scaleX = pressScale
@@ -1167,12 +1167,12 @@ private fun SearchStarGlyph(color: Color, modifier: Modifier = Modifier) {
         val h = size.height
         val center = Offset(w * 0.42f, h * 0.42f)
         val radius = w * 0.30f
-        drawCircle(color, radius, center, style = Stroke(width = w * 0.09f))
+        drawCircle(color, radius, center, style = Stroke(width = w * 0.11f))
         drawLine(
             color,
             Offset(w * 0.64f, h * 0.64f),
             Offset(w * 0.89f, h * 0.89f),
-            strokeWidth = w * 0.10f,
+            strokeWidth = w * 0.12f,
             cap = StrokeCap.Round
         )
         val star = Path().apply {
@@ -1207,6 +1207,29 @@ private fun BookGlyph(color: Color, modifier: Modifier = Modifier) {
             close()
         }
         drawPath(path, color)
+        val spineColor = Color(0xFFC49A6B)
+        drawPath(
+            path = Path().apply {
+                moveTo(w * 0.5f, h * 0.26f)
+                lineTo(w * 0.5f, h * 0.87f)
+            },
+            color = spineColor,
+            style = Stroke(width = w * 0.07f, cap = StrokeCap.Round)
+        )
+        drawPath(
+            path = Path().apply {
+                moveTo(w * 0.16f, h * 0.34f)
+                cubicTo(w * 0.27f, h * 0.30f, w * 0.38f, h * 0.32f, w * 0.45f, h * 0.38f)
+                moveTo(w * 0.16f, h * 0.52f)
+                cubicTo(w * 0.27f, h * 0.48f, w * 0.38f, h * 0.50f, w * 0.45f, h * 0.56f)
+                moveTo(w * 0.84f, h * 0.34f)
+                cubicTo(w * 0.73f, h * 0.30f, w * 0.62f, h * 0.32f, w * 0.55f, h * 0.38f)
+                moveTo(w * 0.84f, h * 0.52f)
+                cubicTo(w * 0.73f, h * 0.48f, w * 0.62f, h * 0.50f, w * 0.55f, h * 0.56f)
+            },
+            color = spineColor,
+            style = Stroke(width = w * 0.05f, cap = StrokeCap.Round)
+        )
     }
 }
 
@@ -1231,7 +1254,7 @@ private fun ReviewBottomBar(
             onClick = onExplain,
             modifier = Modifier.weight(0.72f)
         ) { contentColor ->
-            BulbGlyph(color = contentColor, modifier = Modifier.size(27.dp))
+            BulbGlyph(color = contentColor, modifier = Modifier.size(33.dp))
         }
         ReviewBottomTab(
             label = "Best",
@@ -1239,7 +1262,7 @@ private fun ReviewBottomBar(
             onClick = onBest,
             modifier = Modifier.weight(0.72f)
         ) { contentColor ->
-            SearchStarGlyph(color = contentColor, modifier = Modifier.size(27.dp))
+            SearchStarGlyph(color = contentColor, modifier = Modifier.size(33.dp))
         }
         ReviewBottomTab(
             label = "Skills",
@@ -1251,7 +1274,7 @@ private fun ReviewBottomBar(
                 Icons.Filled.Star,
                 contentDescription = "Skills",
                 tint = contentColor,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(32.dp)
             )
         }
         GreenCtaButton(
@@ -1289,7 +1312,7 @@ private fun ReviewBottomTab(
         Text(
             text = label,
             color = contentColor,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
@@ -1584,86 +1607,141 @@ private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String {
 @Composable
 private fun CoachAvatar(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
-        val sx = size.width / 120f
-        val sy = size.height / 132f
-        val sweater = Path().apply {
-            moveTo(2f * sx, 132f * sy)
-            cubicTo(6f * sx, 102f * sy, 26f * sx, 90f * sy, 60f * sx, 90f * sy)
-            cubicTo(94f * sx, 90f * sy, 114f * sx, 102f * sy, 118f * sx, 132f * sy)
-            close()
-        }
-        drawPath(sweater, Color(0xFF42569F))
+        val s = minOf(size.width / 120f, size.height / 210f)
+        val ox = (size.width - 120f * s) / 2f
+        val oy = (size.height - 210f * s) / 2f
+        fun x(u: Float) = ox + u * s
+        fun y(v: Float) = oy + v * s
+        val skin = Color(0xFF96684A)
+        val skinShadow = Color(0xFF7C4E30)
+        val dark = Color(0xFF1E130C)
         drawRoundRect(
-            color = Color(0xFF7C4A28),
-            topLeft = Offset(50f * sx, 72f * sy),
-            size = Size(20f * sx, 26f * sy),
-            cornerRadius = CornerRadius(7f * sx, 7f * sy)
+            color = skinShadow,
+            topLeft = Offset(x(46f), y(128f)),
+            size = Size(28f * s, 36f * s),
+            cornerRadius = CornerRadius(7f * s, 7f * s)
         )
-        val collar = Path().apply {
-            moveTo(44f * sx, 88f * sy)
-            lineTo(60f * sx, 118f * sy)
-            lineTo(76f * sx, 88f * sy)
-            lineTo(68f * sx, 84f * sy)
-            lineTo(60f * sx, 100f * sy)
-            lineTo(52f * sx, 84f * sy)
+        val sweater = Path().apply {
+            moveTo(x(2f), y(210f))
+            cubicTo(x(8f), y(176f), x(26f), y(164f), x(44f), y(158f))
+            cubicTo(x(52f), y(164f), x(56f), y(170f), x(60f), y(176f))
+            cubicTo(x(64f), y(170f), x(68f), y(164f), x(76f), y(158f))
+            cubicTo(x(94f), y(164f), x(112f), y(176f), x(118f), y(210f))
             close()
         }
-        drawPath(collar, Color(0xFFF5F5F5))
-        drawCircle(Color(0xFF8A5830), radius = 7.5f * sx, center = Offset(29f * sx, 56f * sy))
-        drawCircle(Color(0xFF8A5830), radius = 7.5f * sx, center = Offset(91f * sx, 56f * sy))
-        drawOval(
-            color = Color(0xFF935F36),
-            topLeft = Offset(29f * sx, 14f * sy),
-            size = Size(62f * sx, 72f * sy)
-        )
+        drawPath(sweater, Color(0xFF5F6FAE))
+        val shirt = Path().apply {
+            moveTo(x(46f), y(158f))
+            lineTo(x(74f), y(158f))
+            lineTo(x(60f), y(180f))
+            close()
+        }
+        drawPath(shirt, Color(0xFFF4F4F2))
+        drawCircle(skin, 9f * s, Offset(x(22f), y(92f)))
+        drawCircle(skin, 9f * s, Offset(x(98f), y(92f)))
+        drawOval(skinShadow, Offset(x(21f) - 3.4f * s, y(92f) - 5f * s), Size(6.8f * s, 10f * s))
+        drawOval(skinShadow, Offset(x(99f) - 3.4f * s, y(92f) - 5f * s), Size(6.8f * s, 10f * s))
+        val face = Path().apply {
+            moveTo(x(60f), y(30f))
+            cubicTo(x(86f), y(30f), x(100f), y(54f), x(100f), y(80f))
+            cubicTo(x(100f), y(104f), x(92f), y(128f), x(76f), y(138f))
+            cubicTo(x(66f), y(144f), x(54f), y(144f), x(44f), y(138f))
+            cubicTo(x(28f), y(128f), x(20f), y(104f), x(20f), y(80f))
+            cubicTo(x(20f), y(54f), x(34f), y(30f), x(60f), y(30f))
+            close()
+        }
+        drawPath(face, skin)
         val hair = Path().apply {
-            moveTo(29f * sx, 52f * sy)
-            cubicTo(26f * sx, 18f * sy, 42f * sx, 8f * sy, 60f * sx, 8f * sy)
-            cubicTo(78f * sx, 8f * sy, 94f * sx, 18f * sy, 91f * sx, 52f * sy)
-            cubicTo(90f * sx, 39f * sy, 86f * sx, 29f * sy, 76f * sx, 24f * sy)
-            cubicTo(65f * sx, 20f * sy, 50f * sx, 22f * sy, 42f * sx, 30f * sy)
-            cubicTo(34f * sx, 38f * sy, 30f * sx, 45f * sx, 29f * sx, 52f * sy)
+            moveTo(x(20f), y(84f))
+            cubicTo(x(18f), y(38f), x(36f), y(14f), x(60f), y(14f))
+            cubicTo(x(84f), y(14f), x(102f), y(38f), x(100f), y(84f))
+            cubicTo(x(99f), y(66f), x(96f), y(54f), x(88f), y(46f))
+            cubicTo(x(80f), y(38f), x(70f), y(34f), x(60f), y(36f))
+            cubicTo(x(50f), y(34f), x(40f), y(38f), x(32f), y(46f))
+            cubicTo(x(24f), y(54f), x(21f), y(66f), x(20f), y(84f))
             close()
         }
-        drawPath(hair, Color(0xFF1F150F))
-        val hairStrand = Path().apply {
-            moveTo(44f * sx, 26f * sy)
-            quadraticBezierTo(50f * sx, 30f * sy, 56f * sx, 29f * sy)
-            moveTo(60f * sx, 21f * sy)
-            quadraticBezierTo(67f * sx, 23f * sy, 71f * sx, 28f * sy)
-        }
-        drawPath(hairStrand, Color(0xFF3A2A1E), style = Stroke(width = 2f * sx, cap = StrokeCap.Round))
-        drawOval(Color.White, topLeft = Offset(43.4f * sx, 52.8f * sy), size = Size(9.2f * sx, 6.4f * sy))
-        drawOval(Color.White, topLeft = Offset(67.4f * sx, 52.8f * sy), size = Size(9.2f * sx, 6.4f * sy))
-        drawCircle(Color(0xFF20130C), radius = 2.3f * sx, center = Offset(48.5f * sx, 56f * sy))
-        drawCircle(Color(0xFF20130C), radius = 2.3f * sx, center = Offset(72.5f * sx, 56f * sy))
+        drawPath(hair, Color(0xFF1A1410))
         val brows = Path().apply {
-            moveTo(40f * sx, 48f * sy)
-            quadraticBezierTo(48f * sx, 43f * sy, 56f * sx, 47f * sy)
-            moveTo(64f * sx, 47f * sy)
-            quadraticBezierTo(72f * sx, 43f * sy, 80f * sx, 48f * sy)
+            moveTo(x(36f), y(70f))
+            quadraticBezierTo(x(47f), y(65f), x(58f), y(69f))
+            moveTo(x(62f), y(69f))
+            quadraticBezierTo(x(73f), y(65f), x(84f), y(70f))
         }
-        drawPath(brows, Color(0xFF20130C), style = Stroke(width = 3.2f * sx, cap = StrokeCap.Round))
+        drawPath(brows, dark, style = Stroke(width = 6.5f * s, cap = StrokeCap.Round))
+        val eyeL = Path().apply {
+            moveTo(x(38f), y(84f))
+            quadraticBezierTo(x(47f), y(76f), x(56f), y(84f))
+            quadraticBezierTo(x(47f), y(90.5f), x(38f), y(84f))
+            close()
+        }
+        val eyeR = Path().apply {
+            moveTo(x(64f), y(84f))
+            quadraticBezierTo(x(73f), y(76f), x(82f), y(84f))
+            quadraticBezierTo(x(73f), y(90.5f), x(64f), y(84f))
+            close()
+        }
+        drawPath(eyeL, Color.White)
+        drawPath(eyeR, Color.White)
+        val lids = Path().apply {
+            moveTo(x(38f), y(84f))
+            quadraticBezierTo(x(47f), y(76f), x(56f), y(84f))
+            moveTo(x(64f), y(84f))
+            quadraticBezierTo(x(73f), y(76f), x(82f), y(84f))
+        }
+        drawPath(lids, dark, style = Stroke(width = 2.2f * s, cap = StrokeCap.Round))
+        drawCircle(Color(0xFF241407), 4.2f * s, Offset(x(49.5f), y(84f)))
+        drawCircle(Color(0xFF241407), 4.2f * s, Offset(x(75.5f), y(84f)))
+        drawCircle(Color.White, 1.1f * s, Offset(x(51f), y(82.4f)))
+        drawCircle(Color.White, 1.1f * s, Offset(x(77f), y(82.4f)))
         val nose = Path().apply {
-            moveTo(60f * sx, 56f * sy)
-            lineTo(56.5f * sx, 68f * sy)
-            quadraticBezierTo(60f * sx, 71.5f * sy, 64.5f * sx, 68f * sy)
+            moveTo(x(60f), y(90f))
+            lineTo(x(56f), y(102f))
+            quadraticBezierTo(x(60f), y(107f), x(64f), y(102f))
         }
-        drawPath(nose, Color(0xFF6E4525), style = Stroke(width = 2.2f * sx, cap = StrokeCap.Round))
-        drawOval(Color(0xFFE89A7A).copy(alpha = 0.28f), topLeft = Offset(35f * sx, 61.5f * sy), size = Size(12f * sx, 7f * sy))
-        drawOval(Color(0xFFE89A7A).copy(alpha = 0.28f), topLeft = Offset(73f * sx, 61.5f * sy), size = Size(12f * sx, 7f * sy))
+        drawPath(nose, Color(0xFF7A4C2A), style = Stroke(width = 2.2f * s, cap = StrokeCap.Round))
+        drawOval(Color(0xFF633C22), Offset(x(55f) - 3f * s, y(103.5f) - 2f * s), Size(6f * s, 4f * s))
+        drawOval(Color(0xFF633C22), Offset(x(65f) - 3f * s, y(103.5f) - 2f * s), Size(6f * s, 4f * s))
         val smile = Path().apply {
-            moveTo(45f * sx, 70f * sy)
-            quadraticBezierTo(60f * sx, 86f * sy, 75f * sx, 70f * sy)
-            quadraticBezierTo(60f * sx, 77f * sy, 45f * sx, 70f * sy)
+            moveTo(x(40f), y(118f))
+            quadraticBezierTo(x(60f), y(134f), x(80f), y(118f))
+            quadraticBezierTo(x(60f), y(126f), x(40f), y(118f))
             close()
         }
         drawPath(smile, Color.White)
         val smileLine = Path().apply {
-            moveTo(45f * sx, 70f * sy)
-            quadraticBezierTo(60f * sx, 86f * sy, 75f * sx, 70f * sy)
+            moveTo(x(40f), y(118f))
+            quadraticBezierTo(x(60f), y(134f), x(80f), y(118f))
+            moveTo(x(40f), y(118f))
+            quadraticBezierTo(x(37.5f), y(113f), x(37.5f), y(109f))
+            moveTo(x(80f), y(118f))
+            quadraticBezierTo(x(82.5f), y(113f), x(82.5f), y(109f))
         }
-        drawPath(smileLine, Color(0xFF5A3820), style = Stroke(width = 1.8f * sx, cap = StrokeCap.Round))
+        drawPath(smileLine, Color(0xFF4E3018), style = Stroke(width = 2.4f * s, cap = StrokeCap.Round))
+        val chinShadow = Path().apply {
+            moveTo(x(50f), y(146f))
+            quadraticBezierTo(x(60f), y(152f), x(70f), y(146f))
+            lineTo(x(70f), y(156f))
+            quadraticBezierTo(x(60f), y(160f), x(50f), y(156f))
+            close()
+        }
+        drawPath(chinShadow, Color.Black.copy(alpha = 0.16f))
+        val collarL = Path().apply {
+            moveTo(x(38f), y(154f))
+            lineTo(x(58f), y(162f))
+            lineTo(x(49f), y(186f))
+            lineTo(x(34f), y(166f))
+            close()
+        }
+        val collarR = Path().apply {
+            moveTo(x(82f), y(154f))
+            lineTo(x(62f), y(162f))
+            lineTo(x(71f), y(186f))
+            lineTo(x(86f), y(166f))
+            close()
+        }
+        drawPath(collarL, Color(0xFFF4F4F2))
+        drawPath(collarR, Color(0xFFF4F4F2))
     }
 }
 
@@ -1678,10 +1756,17 @@ private fun CoachBubble(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.Bottom
     ) {
-        CoachAvatar(modifier = Modifier.width(70.dp).height(88.dp))
+        Box(modifier = Modifier.width(30.dp).height(92.dp)) {
+            CoachAvatar(
+                modifier = Modifier
+                    .width(56.dp)
+                    .height(98.dp)
+                    .align(Alignment.BottomStart)
+                    .offset(x = (-10).dp, y = 6.dp)
+            )
+        }
         Box(modifier = Modifier.weight(1f)) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -1820,7 +1905,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                         if (prefix.isNotBlank()) {
                             Text(
                                 text = prefix.trim(),
-                                color = CmMuted.copy(alpha = fade),
+                                color = CmText.copy(alpha = fade),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1
@@ -1843,21 +1928,33 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                             if (selected) CmTrack else Color.Transparent,
                             label = "moveStripChip"
                         )
-                        Surface(
-                            shape = RoundedCornerShape(7.dp),
-                            color = chipColor,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
-                                .clickable { onSelect(ply) }
-                        ) {
-                            Text(
-                                text = game.sans[index],
-                                color = if (selected) Color.White else CmText.copy(alpha = fade),
-                                fontSize = 14.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Surface(
+                                shape = RoundedCornerShape(5.dp),
+                                color = chipColor,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .clickable { onSelect(ply) }
+                            ) {
+                                Text(
+                                    text = game.sans[index],
+                                    color = if (selected) Color.White else CmText.copy(alpha = fade),
+                                    fontSize = 14.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                            if (selected) {
+                                Box(
+                                    Modifier
+                                        .padding(top = 1.dp)
+                                        .width(26.dp)
+                                        .height(3.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(Color(0xFFC9C4BC))
+                                )
+                            }
                         }
                     }
                 }
@@ -1890,11 +1987,12 @@ private fun StripChevron(text: String, enabled: Boolean, onClick: () -> Unit) {
             .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
-            fontSize = 34.sp,
-            color = CmMuted.copy(alpha = if (enabled) 1f else 0.35f),
-            maxLines = 1
+        Icon(
+            imageVector = if (text == "‹") androidx.compose.material.icons.Icons.Filled.ChevronLeft
+            else androidx.compose.material.icons.Icons.Filled.ChevronRight,
+            contentDescription = null,
+            tint = CmMuted.copy(alpha = if (enabled) 1f else 0.35f),
+            modifier = Modifier.size(32.dp)
         )
     }
 }

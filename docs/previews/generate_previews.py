@@ -156,26 +156,28 @@ ICON_BARS = svg_wrap(
 # Original flat illustrations drawn for this project (same layout slots
 # and border treatments as the reference screens).
 COACH_AVATAR = svg_wrap(
-    "0 0 120 132",
-    '<path d="M2 132C6 102 26 90 60 90c34 0 54 12 58 42Z" fill="#42569F"/>'
-    '<rect x="50" y="72" width="20" height="26" rx="7" fill="#7C4A28"/>'
-    '<path d="M44 88l16 30 16-30-8-4-8 16-8-16Z" fill="#F5F5F5"/>'
-    '<circle cx="29" cy="56" r="7.5" fill="#8A5830"/><circle cx="91" cy="56" r="7.5" fill="#8A5830"/>'
-    '<circle cx="29" cy="56" r="3.5" fill="#7A4C26"/><circle cx="91" cy="56" r="3.5" fill="#7A4C26"/>'
-    '<ellipse cx="60" cy="50" rx="31" ry="36" fill="#935F36"/>'
-    '<path d="M29 52C26 18 42 8 60 8c18 0 34 10 31 44-1-13-5-23-14-28-11-6-27-4-36 4-6 5-10 13-12 24Z" fill="#1F150F"/>'
-    '<path d="M29 52c0 6 1 10 3 13l3-8v-6c-2 1-4 1-6 1Z" fill="#1F150F"/>'
-    '<path d="M91 52c0 6-1 10-3 13l-3-8v-6c2 1 4 1 6 1Z" fill="#1F150F"/>'
-    '<path d="M40 48q8-5 16-1M64 47q8-4 16 1" stroke="#20130C" stroke-width="3.2" fill="none" stroke-linecap="round"/>'
-    '<path d="M44 26q6 4 12 3M60 21q7 2 11 7" stroke="#3A2A1E" stroke-width="2" fill="none" stroke-linecap="round"/>'
-    '<ellipse cx="48" cy="56" rx="4.6" ry="3.2" fill="#FFFFFF"/><ellipse cx="72" cy="56" rx="4.6" ry="3.2" fill="#FFFFFF"/>'
-    '<circle cx="48.5" cy="56" r="2.3" fill="#20130C"/><circle cx="72.5" cy="56" r="2.3" fill="#20130C"/>'
-    '<circle cx="49.3" cy="55.2" r=".8" fill="#FFFFFF"/><circle cx="73.3" cy="55.2" r=".8" fill="#FFFFFF"/>'
-    '<path d="M60 56l-3.5 12q3.5 3.5 8 0" stroke="#6E4525" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
-    '<ellipse cx="41" cy="65" rx="6" ry="3.5" fill="#E89A7A" opacity=".28"/><ellipse cx="79" cy="65" rx="6" ry="3.5" fill="#E89A7A" opacity=".28"/>'
-    '<path d="M45 70q15 16 30 0-15 7-30 0Z" fill="#FFFFFF" stroke="#5A3820" stroke-width="1.5" stroke-linejoin="round"/>'
-    '<path d="M53 78.5q7 4 14 0-7 2.5-14 0Z" fill="#D98A7A"/>'
-    '<path d="M45 70q15 16 30 0" stroke="#5A3820" stroke-width="1.8" fill="none" stroke-linecap="round"/>')
+    "0 0 120 210",
+    '<rect x="46" y="128" width="28" height="36" rx="7" fill="#7C4E30"/>'
+    '<path d="M2 210C8 176 26 164 44 158C52 164 56 170 60 176C64 170 68 164 76 158C94 164 112 176 118 210Z" fill="#5F6FAE"/>'
+    '<path d="M46 158L74 158L60 180Z" fill="#F4F4F2"/>'
+    '<circle cx="22" cy="92" r="9" fill="#96684A"/><circle cx="98" cy="92" r="9" fill="#96684A"/>'
+    '<ellipse cx="21" cy="92" rx="3.4" ry="5" fill="#7C4E30"/><ellipse cx="99" cy="92" rx="3.4" ry="5" fill="#7C4E30"/>'
+    '<path d="M60 30C86 30 100 54 100 80C100 104 92 128 76 138C66 144 54 144 44 138C28 128 20 104 20 80C20 54 34 30 60 30Z" fill="#96684A"/>'
+    '<path d="M20 84C18 38 36 14 60 14C84 14 102 38 100 84C99 66 96 54 88 46C80 38 70 34 60 36C50 34 40 38 32 46C24 54 21 66 20 84Z" fill="#1A1410"/>'
+    '<path d="M36 70Q47 65 58 69M62 69Q73 65 84 70" stroke="#1E130C" stroke-width="6.5" fill="none" stroke-linecap="round"/>'
+    '<path d="M38 84Q47 76 56 84Q47 90.5 38 84Z" fill="#FFFFFF"/><path d="M64 84Q73 76 82 84Q73 90.5 64 84Z" fill="#FFFFFF"/>'
+    '<path d="M38 84Q47 76 56 84M64 84Q73 76 82 84" stroke="#1E130C" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+    '<circle cx="49.5" cy="84" r="4.2" fill="#241407"/><circle cx="75.5" cy="84" r="4.2" fill="#241407"/>'
+    '<circle cx="51" cy="82.4" r="1.1" fill="#FFFFFF"/><circle cx="77" cy="82.4" r="1.1" fill="#FFFFFF"/>'
+    '<path d="M60 90L56 102Q60 107 64 102" stroke="#7A4C2A" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<ellipse cx="55" cy="103.5" rx="3" ry="2" fill="#633C22"/><ellipse cx="65" cy="103.5" rx="3" ry="2" fill="#633C22"/>'
+    '<path d="M40 118Q60 134 80 118Q60 126 40 118Z" fill="#FFFFFF"/>'
+    '<path d="M40 118Q60 134 80 118M40 118Q37.5 113 37.5 109M80 118Q82.5 113 82.5 109" stroke="#4E3018" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    '<path d="M50 146Q60 152 70 146L70 156Q60 160 50 156Z" fill="#000000" opacity=".16"/>'
+    '<path d="M38 154L58 162L49 186L34 166Z" fill="#F4F4F2"/>'
+    '<path d="M82 154L62 162L71 186L86 166Z" fill="#F4F4F2"/>')
+
+
 DUCK_AVATAR = svg_wrap(
     "0 0 100 100",
     '<defs><linearGradient id="duckg" x1="0" y1="0" x2="1" y2="1">'
@@ -251,11 +253,11 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 
 /* coach bubble */
 .coachwrap { padding:0 9px; flex:none; }
-.coachrow { display:flex; align-items:flex-end; gap:6px; }
-.coachava { width:70px; flex:none; display:flex; align-items:flex-end; }
-.coachava svg { width:70px; height:88px; display:block; }
-.coachava.sum { width:90px; }
-.coachava.sum svg { width:90px; height:99px; }
+.coachrow { display:flex; align-items:flex-end; }
+.coachava { width:31px; height:92px; flex:none; position:relative; }
+.coachava svg { position:absolute; left:-10px; bottom:-13px; width:56px; height:98px; display:block; }
+.coachava.sum { width:90px; height:99px; }
+.coachava.sum svg { position:static; width:90px; height:99px; }
 .bubble { flex:1; min-height:92px; background:#FFFFFF; border-radius:16px;
           padding:12px 14px; position:relative;
           display:flex; flex-direction:column; justify-content:center; }
@@ -305,19 +307,20 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* move strip */
 .movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:44px; }
 .ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:44px; flex:none; }
-.ms-list { flex:1; display:flex; align-items:center; justify-content:center; gap:12px; overflow:hidden; -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
+.ms-list { flex:1; display:flex; align-items:center; justify-content:flex-start; padding-left:124px; gap:12px; overflow:hidden; }
 .ms-item { display:flex; align-items:center; gap:4px; flex:none; }
-.ms-num { font-size:14px; font-weight:600; color:#969592; }
-.ms-chip { display:flex; align-items:center; gap:3px; border-radius:7px; padding:3px 7px; }
+.ms-num { font-size:16px; font-weight:600; color:#E8E6E1; }
+.ms-chip { display:flex; align-items:center; gap:3px; border-radius:5px; padding:3px 7px; position:relative; }
 .ms-chip.sel { background:#45413B; }
+.ms-chip.sel::after { content:''; position:absolute; left:4px; right:4px; bottom:-1px; height:3px; border-radius:2px; background:#C9C4BC; }
 .ms-sym { font-size:14px; font-weight:800; }
-.ms-san { font-size:14px; font-weight:700; color:#F1F1F1; }
+.ms-san { font-size:16px; font-weight:800; color:#F1F1F1; }
 .ms-san.sel { color:#FFFFFF; }
-.ms-book { width:21px; height:21px; border-radius:50%; background:#D5A47D; color:#FFFFFF;
+.ms-book { width:26px; height:26px; border-radius:50%; background:#D5A47D; color:#FFFFFF;
            display:grid; place-items:center; flex:none; }
-.ms-book svg { width:12px; height:12px; display:block; }
-.ms-list { -webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);
-           mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent); }
+.ms-book svg { width:16px; height:16px; display:block; }
+.ms-list { -webkit-mask-image:linear-gradient(90deg,transparent,#000 20px,#000 72%,rgba(0,0,0,.22));
+           mask-image:linear-gradient(90deg,transparent,#000 20px,#000 72%,rgba(0,0,0,.22)); }
 
 /* tab content area */
 .tabarea { flex:1; overflow:hidden; padding:0 12px; display:flex; flex-direction:column; }
@@ -370,16 +373,16 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
            color:#F1F1F1; display:flex; align-items:center; justify-content:center; gap:7px;
            font-size:14px; font-weight:600; }
 .bestbtn svg { width:19px; height:19px; }
-.nextbtn { flex:1.45; height:48px; border-radius:12px; background:linear-gradient(180deg,#81B64C,#639F49);
-           box-shadow:0 4px 9px rgba(76,122,38,.45); color:#FFFFFF; display:grid; place-items:center;
+.nextbtn { flex:1.45; height:48px; border-radius:15px; background:linear-gradient(180deg,#85B950,#5E9947);
+           box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; display:grid; place-items:center;
            font-size:18px; font-weight:700; }
 .nextbtn.dis { opacity:.45; }
 .bbrow { display:flex; gap:6px; align-items:center; }
 .bbtab { flex:.72; height:57px; display:flex; flex-direction:column; align-items:center;
-         justify-content:center; gap:3px; color:#8F8C88; }
+         justify-content:center; gap:4px; color:#8F8C88; }
 .bbtab.sel { color:#969592; }
-.bbtab svg { width:27px; height:27px; display:block; }
-.bbtab .tl { font-size:11px; font-weight:600; line-height:14px; }
+.bbtab svg { width:34px; height:34px; display:block; }
+.bbtab .tl { font-size:12px; font-weight:600; line-height:15px; }
 .bbnext { flex:1.63; height:57px; }
 
 /* summary screen */
@@ -564,15 +567,16 @@ ICON_BULB = svg_wrap(
     '<rect x="10.2" y="20.7" width="3.6" height="1.5" rx="0.7" fill="currentColor"/>', 27)
 ICON_SEARCHSTAR = svg_wrap(
     "0 0 24 24",
-    '<circle cx="10.3" cy="10.3" r="6.4" stroke="currentColor" stroke-width="2.1" fill="none"/>'
-    '<path d="M15.2 15.2L20.6 20.6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>'
+    '<circle cx="10.3" cy="10.3" r="6.4" stroke="currentColor" stroke-width="2.5" fill="none"/>'
+    '<path d="M15.2 15.2L20.6 20.6" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>'
     '<path d="M10.3 6.8l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6L6.6 9.5l2.6-.3Z" fill="currentColor"/>', 24)
 ICON_STAR = svg_wrap(
     "0 0 24 24",
     '<path d="M12 2.6l2.9 6.1 6.7.8-4.9 4.6 1.3 6.6L12 17.5l-6 3.2 1.3-6.6L2.4 9.5l6.7-.8Z" fill="currentColor"/>', 26)
 ICON_BOOK = svg_wrap(
     "0 0 24 24",
-    '<path d="M12 5.4c-1.7-1.6-4.1-2.3-7-2.1v13.6c2.9-.2 5.3.5 7 2.1 1.7-1.6 4.1-2.3 7-2.1V3.3c-2.9-.2-5.3.5-7 2.1Z" fill="currentColor"/>', 15)
+    '<path d="M12 5.4c-1.7-1.6-4.1-2.3-7-2.1v13.6c2.9-.2 5.3.5 7 2.1 1.7-1.6 4.1-2.3 7-2.1V3.3c-2.9-.2-5.3.5-7 2.1Z" fill="currentColor"/>'
+    '<path d="M12 5.6v13.2M7.2 7.1c1.2-.2 2.4 0 3.4.7M7.2 10c1.2-.2 2.4 0 3.4.7M16.8 7.1c-1.2-.2-2.4 0-3.4.7M16.8 10c-1.2-.2-2.4 0-3.4.7" stroke="#C49A6B" stroke-width="1" fill="none" stroke-linecap="round"/>', 15)
 ICON_LISTTAB = svg_wrap(
     "0 0 24 24",
     '<path d="M4 6.2h2.6v2.6H4zM9.5 6.2H20M4 10.7h2.6v2.6H4zM9.5 10.7H20M4 15.2h2.6v2.6H4zM9.5 15.2H20" '
@@ -794,9 +798,9 @@ def movestrip_html() -> str:
             f'<span class="ms-item">{num_html}{book_html}<span class="{cls}">'
             f'<span class="{san_cls}">{san}</span></span></span>')
     return ('<div class="movestrip" style="margin-top:45px">'
-            '<span class="ms-arrow">‹</span>'
+            '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></span>'
             f'<div class="ms-list">{"".join(out)}</div>'
-            '<span class="ms-arrow">›</span></div>')
+            '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg></span></div>')
 
 def move_cell(san: str, label: str) -> str:
     color = LABEL_COLORS[label]
