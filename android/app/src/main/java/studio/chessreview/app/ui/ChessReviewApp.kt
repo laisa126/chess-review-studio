@@ -282,7 +282,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             // Board is width-driven in portrait; the height cap keeps short
             // landscape screens usable without scrolling the pinned chrome away.
-            val boardSize = minOf(maxWidth, maxHeight * 0.46f)
+            val boardSize = minOf(maxWidth, maxHeight * 0.42f)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -451,7 +451,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 58.dp)
+                            .heightIn(min = 60.dp)
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
@@ -484,13 +484,13 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         badgeSymbol = badgeSymbol,
                         badgeColor = badgeColor,
                         onSquare = { viewModel.selectSquare(it) },
-                        modifier = Modifier.fillMaxWidth().height(boardSize)
+                        modifier = Modifier.size(boardSize).align(Alignment.CenterHorizontally)
                     )
                     Text(
                         text = if (state.selectedSquare >= 0) "Selected ${squareName(state.selectedSquare)} \u2014 tap a highlighted square to move." else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.fillMaxWidth().height(20.dp).padding(horizontal = 12.dp),
+                        modifier = Modifier.fillMaxWidth().height(18.dp).padding(horizontal = 12.dp),
                         maxLines = 1
                     )
 
@@ -872,7 +872,7 @@ private fun BottomActionBar(
         ) {
             OutlinedButton(
                 onClick = onBest,
-                modifier = Modifier.weight(1f).height(50.dp),
+                modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, CmBorder),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -888,7 +888,7 @@ private fun BottomActionBar(
                 text = "Next",
                 onClick = onNext,
                 enabled = canNext,
-                modifier = Modifier.weight(1.45f).height(50.dp)
+                modifier = Modifier.weight(1.45f).height(48.dp)
             )
         }
         BottomTabBar(selected = selected, onSelectTab = onSelectTab)
@@ -906,7 +906,7 @@ private fun BottomTabBar(
             .clip(RoundedCornerShape(20.dp))
             .background(CmSurface)
             .border(1.dp, CmBorder, RoundedCornerShape(20.dp))
-            .padding(6.dp),
+            .padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -916,7 +916,7 @@ private fun BottomTabBar(
             onClick = { onSelectTab(AnalysisTab.MOVES) },
             modifier = Modifier.weight(1f)
         ) {
-            Icon(Icons.Filled.List, contentDescription = "Moves", modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.List, contentDescription = "Moves", modifier = Modifier.size(20.dp))
         }
         BottomTabItem(
             label = "Engine",
@@ -924,7 +924,7 @@ private fun BottomTabBar(
             onClick = { onSelectTab(AnalysisTab.ENGINE) },
             modifier = Modifier.weight(1f)
         ) {
-            Icon(Icons.Filled.Settings, contentDescription = "Engine", modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.Settings, contentDescription = "Engine", modifier = Modifier.size(20.dp))
         }
         BottomTabItem(
             label = "Game",
@@ -932,7 +932,7 @@ private fun BottomTabBar(
             onClick = { onSelectTab(AnalysisTab.GAME) },
             modifier = Modifier.weight(1f)
         ) {
-            Icon(Icons.Filled.Info, contentDescription = "Game", modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.Info, contentDescription = "Game", modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -973,7 +973,7 @@ private fun BottomTabItem(
             .background(indicatorColor, RoundedCornerShape(16.dp))
             .clickable(interactionSource = interactionSource, indication = null) { onClick() }
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-            .padding(vertical = 5.dp, horizontal = 8.dp),
+            .padding(vertical = 4.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
@@ -1323,7 +1323,7 @@ private fun CoachBubble(
                 color = Color(0xFFFFFFFF),
                 shadowElevation = 8.dp,
                 border = BorderStroke(1.dp, CmBubbleBorder),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 102.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 94.dp)
             ) {
                 AnimatedContent(
                     targetState = headline to body,
