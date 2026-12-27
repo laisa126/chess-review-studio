@@ -456,23 +456,27 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 
 /* dialogs */
 .scrim { position:absolute; inset:0; background:rgba(0,0,0,.55); z-index:40; }
-.dialog { position:absolute; left:24px; right:24px; background:#332F2B; border-radius:20px;
-          padding:24px; z-index:41; box-shadow:0 12px 32px rgba(0,0,0,.50); }
-.dlg-title { font-size:22px; font-weight:500; color:#F1F1F1; margin-bottom:14px; }
-.dlg-text { font-size:14px; line-height:20px; color:#969592; margin-bottom:14px; }
-.field { border:1.5px solid #81B64C; border-radius:6px; padding:14px 12px 10px; position:relative;
-         margin-top:8px; }
-.field .flabel { position:absolute; top:-9px; left:10px; background:#332F2B; padding:0 4px;
-                 font-size:12px; color:#81B64C; }
-.field .fval { font-size:16px; color:#F1F1F1; }
+.dialog { position:absolute; left:24px; right:24px; background:#332F2B; border-radius:16px;
+          padding:20px; z-index:41; box-shadow:0 12px 32px rgba(0,0,0,.50);
+          display:flex; flex-direction:column; gap:14px; }
+.dlg-title { font-size:20px; font-weight:800; color:#F1F1F1; }
+.dlg-text { font-size:14px; line-height:20px; color:#969592; }
+.field { background:#211E1B; border:1px solid #4C4847; border-radius:10px;
+          padding:12px 14px; position:relative; }
+.field .fval { font-size:15px; color:#F1F1F1; }
 .field .fph { font-size:15px; color:#969592; }
-.dlg-row { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
-.dlg-btn { color:#81B64C; font-size:14px; font-weight:500; padding:8px 10px; }
+.dlg-row { display:flex; gap:10px; }
+.dlg-btn { flex:1; height:48px; border-radius:10px; background:#45413B;
+           border:1px solid #5A564F; color:#F1F1F1; font-size:15px; font-weight:700;
+           display:flex; align-items:center; justify-content:center; }
+.dlg-btn.pri { flex:1.2; background:linear-gradient(#79B04B,#649F49); border:none;
+               color:#FFFFFF; box-shadow:0 3px 0 #4C7A26; }
 .dlg-btn.dis { opacity:.38; }
-.gameitem { padding:8px 0; }
-.gameitem .gt { font-size:15px; font-weight:600; color:#F1F1F1; white-space:nowrap;
+.gameitem { padding:10px 0; }
+.gameitem .gt { font-size:16px; font-weight:700; color:#F1F1F1; white-space:nowrap;
                 overflow:hidden; text-overflow:ellipsis; }
 .gameitem .gs { font-size:12px; color:#969592; margin-top:2px; }
+.gdivider { height:1px; background:#4C4847; }
 .spin { width:18px; height:18px; border-radius:50%; border:2px solid #45413B;
         border-top-color:#81B64C; display:inline-block; vertical-align:-3px; margin-right:8px; }
 """
@@ -708,15 +712,15 @@ MOVE_LABELS = {
     5: ("d4", "Great"), 6: ("Bg4", "Book"), 7: ("dxe5", "Great"), 8: ("Bxf3", "Mistake"),
     9: ("Qxf3", "Great"), 10: ("dxe5", "Book"), 11: ("Bc4", "Great"), 12: ("Nf6", "Great"),
     13: ("Qb3", "Great"), 14: ("Qe7", "Mistake"), 15: ("Nc3", "Great"), 16: ("c6", "Book"),
-    17: ("Bg5", "Great"), 18: ("b5", "Miss"), 19: ("Nxb5", "Brilliant"),
-    20: ("cxb5", "Mistake"), 21: ("Bxb5+", "Brilliant"), 22: ("Nbd7", "Great"),
-    23: ("O-O-O", "Brilliant"), 24: ("Rd8", "Mistake"), 25: ("Rxd7", "Great"),
+    17: ("Bg5", "Great"), 18: ("b5", "Miss"), 19: ("Nxb5", "Great"),
+    20: ("cxb5", "Mistake"), 21: ("Bxb5+", "Great"), 22: ("Nbd7", "Great"),
+    23: ("O-O-O", "Great"), 24: ("Rd8", "Mistake"), 25: ("Rxd7", "Great"),
     26: ("Rxd7", "Miss"), 27: ("Rd1", "Great"), 28: ("Qe6", "Mistake"),
-    29: ("Bxd7+", "Brilliant"), 30: ("Nxd7", "Blunder"), 31: ("Qb8+", "Brilliant"),
+    29: ("Bxd7+", "Great"), 30: ("Nxd7", "Blunder"), 31: ("Qb8+", "Great"),
     32: ("Nxb8", "Mistake"), 33: ("Rd8#", "Brilliant"),
 }
 CURRENT_PLY = 12
-SUMMARY_TEXT = ("Brilliant 6 • Great 11 • Book 7 • Mistake 6 • Miss 2 • Blunder 1\n"
+SUMMARY_TEXT = ("Brilliant 1 • Great 16 • Book 7 • Mistake 6 • Miss 2 • Blunder 1\n"
                 "White avg loss 9 cp • Black avg loss 48 cp")
 
 
@@ -932,11 +936,12 @@ def paste_dialog_html() -> str:
     return (
         '<div class="dialog" style="top:318px">'
         '<div class="dlg-title">Paste PGN</div>'
-        '<div class="field" style="min-height:168px"><span class="flabel">PGN from Chess.com, Lichess, or a file</span>'
+        '<div class="dlg-text">Paste a PGN from Chess.com, Lichess, or a file.</div>'
+        '<div class="field" style="min-height:168px">'
         '<div class="fval" style="line-height:22px">1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 '
         '5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6</div></div>'
         '<div class="dlg-row"><span class="dlg-btn">Cancel</span>'
-        '<span class="dlg-btn">Load game</span></div></div>')
+        '<span class="dlg-btn pri">Load game</span></div></div>')
 
 
 def chesscom_user_dialog_html() -> str:
@@ -944,10 +949,9 @@ def chesscom_user_dialog_html() -> str:
         '<div class="dialog" style="top:340px">'
         '<div class="dlg-title">Import from Chess.com</div>'
         '<div class="dlg-text">Enter a Chess.com username to load their most recent games.</div>'
-        '<div class="field"><span class="flabel">Chess.com username</span>'
-        '<div class="fval">magnuscarlsen</div></div>'
+        '<div class="field"><div class="fval">magnuscarlsen</div></div>'
         '<div class="dlg-row"><span class="dlg-btn">Cancel</span>'
-        '<span class="dlg-btn">Fetch games</span></div></div>')
+        '<span class="dlg-btn pri">Fetch games</span></div></div>')
 
 
 def chesscom_games_dialog_html() -> str:
@@ -957,7 +961,7 @@ def chesscom_games_dialog_html() -> str:
         ("MagnusCarlsen vs Firouzja2003", "2830 vs 2800 • 0-1 • bullet • rated"),
         ("Nakamura vs MagnusCarlsen", "2810 vs 2830 • 1/2-1/2 • rapid • casual"),
     ]
-    items = "".join(
+    items = '<div class="gdivider"></div>'.join(
         f'<div class="gameitem"><div class="gt">{t}</div><div class="gs">{s}</div></div>'
         for t, s in games)
     return (
@@ -986,8 +990,8 @@ def eval_graph_svg() -> str:
 
 
 CLASS_COUNTS = [
-    ("Brilliant", "6", "!!", "0"),
-    ("Great", "9", "!", "2"),
+    ("Brilliant", "1", "!!", "0"),
+    ("Great", "14", "!", "2"),
     ("Book", "2", "📖", "5"),
     ("Mistake", "0", "?", "6"),
     ("Miss", "0", "✕", "2"),

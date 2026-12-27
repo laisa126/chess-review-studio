@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import studio.chessreview.app.chess.Color
 import studio.chessreview.app.chess.GameStatus
+import studio.chessreview.app.chess.PieceType
 import studio.chessreview.app.chess.Move
 import studio.chessreview.app.chess.PgnGame
 import studio.chessreview.app.chess.PgnParser
@@ -716,6 +717,20 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun materialCp(position: Position, color: Color): Int =
+        position.board.filterNotNull()
+            .filter { it.color == color }
+            .sumOf { piece ->
+                when (piece.type) {
+                    PieceType.PAWN -> 100
+                    PieceType.KNIGHT -> 320
+                    PieceType.BISHOP -> 330
+                    PieceType.ROOK -> 500
+                    PieceType.QUEEN -> 900
+                    PieceType.KING -> 0
+                }
+            }
+
     private fun computeMoveLabels(game: LoadedGame) {
         moveLabels.clear()
         for (index in game.moves.indices) {
@@ -729,9 +744,15 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             val cpLoss = (beforeMover - afterMover).coerceIn(0, 100_000)
             val playedUci = game.moves[index].uci()
             val playedSan = game.sans.getOrNull(index).orEmpty()
+            // Brilliant is rare: the engine-best move must also be a real
+            // sacrifice (net material given up) or deliver checkmate.
+            // An ordinary best move is only Great, however clean it looks.
+            val isSacrifice = materialCp(game.positions[index + 1], mover) -
+                materialCp(game.positions[index], mover) <= -250
+            val deliversMate = game.positions[index + 1].status() == GameStatus.CHECKMATE
             val label = when {
                 OpeningBook.isBookMove(game.sans.take(index), playedSan) -> "Book"
-                playedUci == before.bestMove && cpLoss <= 10 -> "Brilliant"
+                playedUci == before.bestMove && cpLoss <= 10 && (isSacrifice || deliversMate) -> "Brilliant"
                 cpLoss <= 30 -> "Great"
                 cpLoss <= 80 -> "Mistake"
                 cpLoss <= 200 -> "Miss"

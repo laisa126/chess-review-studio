@@ -54,8 +54,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -107,6 +109,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
@@ -117,6 +120,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -636,131 +640,218 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
 
     if (showChessComDialog && state.chessComGames.isEmpty()) {
         var chessComUsername by remember { mutableStateOf(state.chessComUsername) }
-        AlertDialog(
-            onDismissRequest = { showChessComDialog = false },
-            containerColor = CmSurface,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("Import from Chess.com") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Enter a Chess.com username to load their most recent games.")
-                    OutlinedTextField(
-                        value = chessComUsername,
-                        onValueChange = { chessComUsername = it },
-                        label = { Text("Chess.com username") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (state.isLoadingChessCom) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Loading games…")
-                        }
-                    }
-                    if (state.chessComError.isNotBlank()) {
-                        Text(
-                            text = state.chessComError,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
+        ChessDialogShell(
+            title = "Import from Chess.com",
+            onDismiss = { showChessComDialog = false },
+            confirmText = "Fetch games",
+            onConfirm = { viewModel.fetchChessComGames(chessComUsername) },
+            confirmEnabled = !state.isLoadingChessCom && chessComUsername.isNotBlank()
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Enter a Chess.com username to load their most recent games.",
+                    color = CmMuted,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                ChessDialogTextField(
+                    value = chessComUsername,
+                    onValueChange = { chessComUsername = it },
+                    placeholder = "Chess.com username",
+                    singleLine = true
+                )
+                if (state.isLoadingChessCom) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = CmAccent
                         )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Loading games…", color = CmText)
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.fetchChessComGames(chessComUsername) },
-                    enabled = !state.isLoadingChessCom && chessComUsername.isNotBlank()
-                ) { Text("Fetch games") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showChessComDialog = false }) { Text("Cancel") }
+                if (state.chessComError.isNotBlank()) {
+                    Text(
+                        text = state.chessComError,
+                        color = Color(0xFFFF7769),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
-        )
+        }
     }
 
     if (showChessComDialog && state.chessComGames.isNotEmpty()) {
-        AlertDialog(
-            onDismissRequest = {
+        ChessDialogShell(
+            title = "Games by ${state.chessComUsername}",
+            onDismiss = {
                 showChessComDialog = false
                 viewModel.clearChessComGames()
             },
-            containerColor = CmSurface,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("Games by ${state.chessComUsername}") },
-            text = {
-                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                    items(state.chessComGames) { chessGame ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    showChessComDialog = false
-                                    viewModel.importChessComGame(chessGame)
-                                }
-                                .padding(vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = "${chessGame.whiteUsername} vs ${chessGame.blackUsername}",
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${chessGame.whiteRating ?: "—"} vs ${chessGame.blackRating ?: "—"} • ${chessGame.resultText} • ${chessGame.timeClass}" + if (chessGame.rated) " • rated" else "",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+            confirmText = null,
+            onConfirm = null,
+            dismissText = "Close"
+        ) {
+            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                itemsIndexed(state.chessComGames) { index, chessGame ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showChessComDialog = false
+                                viewModel.importChessComGame(chessGame)
+                            }
+                            .padding(vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = "${chessGame.whiteUsername} vs ${chessGame.blackUsername}",
+                            color = CmText,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${chessGame.whiteRating ?: "—"} vs ${chessGame.blackRating ?: "—"} • ${chessGame.resultText} • ${chessGame.timeClass}" + if (chessGame.rated) " • rated" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CmMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (index < state.chessComGames.lastIndex) {
+                        HorizontalDivider(color = CmBorder)
                     }
                 }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showChessComDialog = false
-                        viewModel.clearChessComGames()
-                    }
-                ) { Text("Close") }
             }
-        )
+        }
     }
 
     if (showPasteDialog) {
-        AlertDialog(
-            onDismissRequest = { showPasteDialog = false },
-            containerColor = CmSurface,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("Paste PGN") },
-            text = {
-                OutlinedTextField(
+        ChessDialogShell(
+            title = "Paste PGN",
+            onDismiss = { showPasteDialog = false },
+            confirmText = "Load game",
+            onConfirm = {
+                viewModel.importText(pasteText, "pasted PGN")
+                pasteText = ""
+                showPasteDialog = false
+            },
+            confirmEnabled = pasteText.isNotBlank()
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Paste a PGN from Chess.com, Lichess, or a file.",
+                    color = CmMuted,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                ChessDialogTextField(
                     value = pasteText,
                     onValueChange = { pasteText = it },
-                    label = { Text("PGN from Chess.com, Lichess, or a file") },
-                    placeholder = { Text("1. e4 e5 2. Nf3 …") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 160.dp, max = 280.dp),
-                    minLines = 6,
-                    maxLines = 12
+                    placeholder = "1. e4 e5 2. Nf3 …",
+                    minLines = 6
                 )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.importText(pasteText, "pasted PGN")
-                        pasteText = ""
-                        showPasteDialog = false
-                    },
-                    enabled = pasteText.isNotBlank()
-                ) { Text("Load game") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPasteDialog = false }) { Text("Cancel") }
             }
+        }
+    }
+}
+
+/**
+ * Chess.com-style dialog shell: flat dark panel, heavy left-aligned title,
+ * and a button row (flat dark dismiss + green lip CTA confirm) instead of
+ * Material text buttons.
+ */
+@Composable
+private fun ChessDialogShell(
+    title: String,
+    onDismiss: () -> Unit,
+    confirmText: String?,
+    onConfirm: (() -> Unit)?,
+    confirmEnabled: Boolean = true,
+    dismissText: String = "Cancel",
+    content: @Composable () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = CmSurface,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = CmText,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                content()
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, CmBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color(0xFF45413B),
+                            contentColor = CmText
+                        )
+                    ) {
+                        Text(dismissText, fontWeight = FontWeight.Bold)
+                    }
+                    if (confirmText != null) {
+                        GreenCtaButton(
+                            text = confirmText,
+                            onClick = { onConfirm?.invoke() },
+                            enabled = confirmEnabled,
+                            modifier = Modifier.weight(1.2f).height(48.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Inset dark text field in the Chess.com style: no floating label, just a
+ * grey placeholder on a sunken panel.
+ */
+@Composable
+private fun ChessDialogTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    singleLine: Boolean = false,
+    minLines: Int = 1
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF211E1B))
+            .border(1.dp, CmBorder, RoundedCornerShape(10.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = singleLine,
+            minLines = minLines,
+            maxLines = if (singleLine) 1 else 12,
+            textStyle = TextStyle(color = CmText, fontSize = 15.sp),
+            cursorBrush = SolidColor(CmAccent),
+            decorationBox = { innerTextField ->
+                if (value.isEmpty()) {
+                    Text(placeholder, color = CmMuted, fontSize = 15.sp)
+                }
+                innerTextField()
+            },
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
