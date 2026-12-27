@@ -29,7 +29,7 @@ Compose layout (dp measurements, colours, radii, copy) so the
 screenshots match the app exactly. The board layer is composited
 with PIL from the app's own ejgfv piece PNGs
 (android/app/src/main/res/drawable-nodpi) on the Green board
-(#EBECD0/#739552) from Black's perspective, with last-move highlight,
+(#EEEED2/#769655) from Black's perspective, with last-move highlight,
 best-move arrow, coordinates and classification badge - the same
 rendering the app's Board composable produces. Coach and player
 avatar illustrations are original drawings made for this project.
@@ -232,11 +232,11 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* headers */
 .hdr { height:48px; flex:none; display:flex; align-items:center; padding:0 12px; gap:4px; }
 .hdr.sum { padding:0 16px; }
-.hchip { width:40px; height:40px; border-radius:50%; background:#332F2B; display:grid;
+.hchip { width:40px; height:40px; display:grid;
          place-items:center; color:#969592; flex:none; }
 .hchip.dis { opacity:.45; }
 .hchip svg { width:21px; height:21px; display:block; }
-.htitle { flex:1; text-align:center; font-size:18px; font-weight:700; color:#F1F1F1; }
+.htitle { flex:1; text-align:center; font-size:20px; font-weight:800; color:#F1F1F1; }
 .apptitle { flex:1; font-size:16px; font-weight:500; color:#F1F1F1; white-space:nowrap; }
 .importbtn { border:1px solid #938F99; border-radius:999px; padding:8px 16px; font-size:14px;
              font-weight:500; color:#81B64C; flex:none; }
@@ -256,8 +256,8 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .coachava svg { width:84px; height:92px; display:block; }
 .coachava.sum { width:90px; }
 .coachava.sum svg { width:90px; height:99px; }
-.bubble { flex:1; min-height:94px; background:#FFFFFF; border:1px solid #EDEAE3; border-radius:14px;
-          box-shadow:0 6px 14px rgba(0,0,0,.35); padding:10px 12px; position:relative;
+.bubble { flex:1; min-height:94px; background:#FFFFFF; border-radius:18px;
+          padding:10px 12px; position:relative;
           display:flex; flex-direction:column; justify-content:center; }
 .bubble::before { content:''; position:absolute; left:-7px; top:50%; margin-top:-7px;
           width:15px; height:15px; background:#FFFFFF; transform:rotate(45deg); }
@@ -265,14 +265,14 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .bubble.sum .stext { font-size:16px; font-weight:700; color:#2B2723; line-height:22px; }
 .bubble-head { display:flex; align-items:center; gap:8px; }
 .bbadge { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
-          font-size:12px; font-weight:800; flex:none; box-shadow:0 2px 5px rgba(0,0,0,.30); }
+          font-size:12px; font-weight:800; flex:none; }
 .bubble-title { flex:1; font-size:16px; font-weight:700; color:#191919; line-height:1.25; }
 .evalpill { background:#F0F0F0; border-radius:6px; padding:3px 8px; font-size:12px;
             font-weight:700; color:#191919; flex:none; }
 .bubble-body { margin-top:4px; font-size:14px; color:#3A3A3A; line-height:20px; }
 
-/* status slot above the board (fixed 60px) */
-.slot { height:60px; flex:none; padding:0 12px; display:flex; align-items:center; }
+/* status slot above the board (fixed 48px) */
+.slot { height:48px; flex:none; padding:0 12px; display:flex; align-items:center; }
 .slotline { font-size:14px; font-weight:600; color:#969592; white-space:nowrap;
             overflow:hidden; text-overflow:ellipsis; }
 .strip { flex:1; background:#332F2B; border:1px solid #45413B; border-radius:16px;
@@ -300,12 +300,12 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 
 /* move strip */
 .movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:44px; }
-.ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:20px; flex:none; }
+.ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:30px; flex:none; }
 .ms-list { flex:1; display:flex; align-items:center; gap:6px; overflow:hidden; }
 .ms-item { display:flex; align-items:center; gap:4px; flex:none; }
 .ms-num { font-size:14px; font-weight:600; color:#969592; }
 .ms-chip { display:flex; align-items:center; gap:4px; border-radius:7px; padding:5px 7px; }
-.ms-chip.sel { background:#3E3B38; border:1px solid #4C4847; }
+.ms-chip.sel { background:#4C4847; }
 .ms-sym { font-size:14px; font-weight:800; }
 .ms-san { font-size:14px; font-weight:700; color:#F1F1F1; }
 .ms-san.sel { color:#EDF4F8; }
@@ -364,7 +364,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
            box-shadow:0 4px 9px rgba(76,122,38,.45); color:#FFFFFF; display:grid; place-items:center;
            font-size:18px; font-weight:700; }
 .nextbtn.dis { opacity:.45; }
-.tabbar { border-radius:20px; background:#332F2B; border:1px solid #45413B; padding:5px;
+.tabbar { background:transparent; padding:6px 8px;
           display:flex; gap:4px; }
 .tabitem { flex:1; border-radius:16px; padding:4px 8px; display:flex; flex-direction:column;
            align-items:center; gap:2px; color:#969592; }
@@ -375,8 +375,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 
 /* summary screen */
 .sumscroll { flex:1; overflow:hidden; padding:8px 16px 0; display:flex; flex-direction:column; gap:14px; }
-.evalcard { border-radius:14px; background:#F1F1F1; border:1px solid #45413B;
-            box-shadow:0 5px 12px rgba(0,0,0,.35); overflow:hidden; flex:none; }
+.evalcard { border-radius:8px; background:#F1F1F1; overflow:hidden; flex:none; }
 .evalcard .top { height:26px; background:#4C4847; }
 .evalcard svg { display:block; }
 .grid3p { display:grid; grid-template-columns:86px 1fr 1fr; gap:8px; align-items:center; flex:none; }
@@ -384,21 +383,21 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .grid4 { display:grid; grid-template-columns:104px 1fr 34px 1fr; align-items:center; flex:none; }
 .plabel { font-size:16px; font-weight:600; color:#F1F1F1; }
 .pcol { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
-.pname { font-size:13px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden;
-         text-overflow:ellipsis; max-width:100%; text-align:center; line-height:17px; }
+.pname { font-size:15px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden;
+         text-overflow:ellipsis; max-width:100%; text-align:center; line-height:20px; }
 .pava { width:84px; height:84px; border-radius:12px; display:grid; place-items:center;
         font-size:32px; font-weight:800; }
 .pava.w { background:#F2F2F2; border:3px solid #86C94C; color:#263238; }
 .pava.b { background:#37474F; border:3px solid #000000; color:#FFFFFF; }
-.accbox { border-radius:10px; text-align:center; padding:10px 0; font-size:20px; font-weight:800; }
-.accbox.w { background:#F1F1F1; border:1px solid #EDEAE3; color:#191919; }
-.accbox.b { background:#4C4847; border:1px solid #45413B; color:#FFFFFF; }
+.accbox { border-radius:10px; text-align:center; padding:12px 0; font-size:26px; font-weight:800; }
+.accbox.w { background:#F1F1F1; color:#191919; }
+.accbox.b { background:#4C4847; color:#FFFFFF; }
 .divider { height:1px; background:#45413B; flex:none; }
 .classrow { height:38px; }
-.classlabel { font-size:16px; font-weight:600; color:#F1F1F1; }
+.classlabel { font-size:16px; font-weight:700; color:#F1F1F1; }
 .count { text-align:center; font-size:18px; font-weight:800; }
-.classicon { width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
-             color:#FFFFFF; font-size:13px; font-weight:800; box-shadow:0 3px 6px rgba(0,0,0,.30); }
+.classicon { width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+             color:#FFFFFF; font-size:16px; font-weight:800; }
 .chevbtn { display:grid; place-items:center; height:40px; color:#969592; font-size:22px; flex:none; }
 .chevbtn .rot { transform:rotate(180deg); display:block; }
 .avgnum { text-align:center; font-size:15px; font-weight:700; color:#F1F1F1; }
@@ -416,9 +415,9 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .viewstats svg { width:20px; height:20px; }
 .viewstats .rot { transform:rotate(180deg); display:block; }
 .sumactions { display:flex; gap:12px; flex:none; }
-.sumact { flex:1; height:54px; border-radius:12px; background:#3E3B38; border:1px solid #4C4847;
+.sumact { flex:1; height:58px; border-radius:12px; background:#3E3B38; border:1px solid #4C4847;
           color:#EDF4F8; display:flex; align-items:center; justify-content:center; gap:8px;
-          font-size:15px; font-weight:600; }
+          font-size:16px; font-weight:700; }
 .sumact svg { width:20px; height:20px; }
 .keyhead { font-size:16px; font-weight:700; color:#F1F1F1; flex:none; }
 .keycard { background:#332F2B; border:1px solid #45413B; border-radius:16px;
@@ -426,16 +425,16 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
            gap:10px; flex:none; }
 .keybadge { width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
             color:#FFFFFF; font-size:13px; font-weight:800; flex:none;
-            box-shadow:0 3px 6px rgba(0,0,0,.30); }
+            }
 .keymid { flex:1; min-width:0; }
 .keyt { font-size:16px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden;
         text-overflow:ellipsis; }
 .keys { font-size:12px; color:#969592; margin-top:2px; }
 .keychev { font-size:22px; color:#969592; flex:none; }
-.cta { flex:none; margin:0 16px 8px; height:60px; border-radius:10px;
+.cta { flex:none; margin:0 16px 8px; height:64px; border-radius:10px;
        background:linear-gradient(180deg,#81B64C,#639F49);
        box-shadow:0 5px 11px rgba(76,122,38,.45); color:#FFFFFF; display:grid; place-items:center;
-       font-size:18px; font-weight:700; }
+       font-size:22px; font-weight:800; }
 
 /* empty state */
 .empty { flex:1; display:flex; align-items:center; justify-content:center; padding:0 28px; }
@@ -501,7 +500,7 @@ function buildBoard(elId, fen, highlights, badgeSquare, flipped) {
       const d = document.createElement('div');
       d.className = 'sq ' + (isLight ? 'light' : 'dark');
       if (highlights.includes(sq)) d.classList.add('last');
-      const coordColor = isLight ? '#739552' : '#EBECD0';
+      const coordColor = isLight ? '#769655' : '#EEEED2';
       if (dc === 0) {
         const c = document.createElement('span'); c.className = 'coord rank';
         c.textContent = rank; c.style.color = coordColor; d.appendChild(c);
@@ -610,7 +609,7 @@ def _board_uri() -> str:
     from PIL import Image, ImageDraw
 
     fen = "rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R"
-    light, dark = (235, 236, 208), (115, 149, 82)
+    light, dark = (238, 238, 210), (118, 150, 85)
     S, sq = 824, 103
     img = Image.new("RGB", (S, S), dark)
     d = ImageDraw.Draw(img)
@@ -624,7 +623,7 @@ def _board_uri() -> str:
             file, rank = 7 - c, r
             base = light if (file + rank) % 2 == 1 else dark
             if "abcdefgh"[file] + str(rank + 1) in ("g8", "f6"):
-                base = blend(base, (255, 235, 120), 105 / 255)
+                base = blend(base, (201, 168, 106), 140 / 255)
             d.rectangle([c * sq, r * sq, (c + 1) * sq - 1, (r + 1) * sq - 1], fill=base)
 
     # pieces
@@ -675,8 +674,8 @@ def _board_uri() -> str:
         tw = d.textlength(txt, font=font)
         d.text(((c + 1) * sq - 6 - tw, S - 4 - int(sq * 0.18)), txt, font=font, fill=col)
 
-    # Great (!) badge on f6: top-end, -6dp y offset, 0.52 * square
-    bc, br, bd = 2, 5, int(sq * 0.52)
+    # Great (!) badge on f6: top-end, -6dp y offset, 0.46 * square
+    bc, br, bd = 2, 5, int(sq * 0.46)
     bx, by = (bc + 1) * sq - bd, br * sq - 12
     d.ellipse([bx, by, bx + bd, by + bd], fill=(116, 154, 191), outline=(255, 255, 255), width=3)
     f2 = _pil_font(int(sq * 0.24))
@@ -745,7 +744,7 @@ def slot_html(scanning: bool) -> str:
             '<div class="strip-bar"><i style="width:35%"></i></div>'
             '</div></div>')
     return ('<div class="slot" style="margin-top:8px">'
-            '<span class="slotline">12/33 • White to move • ongoing</span></div>')
+            '<span class="slotline"></span></div>')
 
 
 def chips_html() -> str:
@@ -778,9 +777,9 @@ def movestrip_html() -> str:
             f'<span class="ms-sym" style="color:{LABEL_COLORS[label]}">{LABEL_SYMBOLS[label]}</span>'
             f'<span class="{san_cls}">{san}</span></span></span>')
     return ('<div class="movestrip" style="margin-top:8px">'
-            '<span class="ms-arrow">&lt;</span>'
+            '<span class="ms-arrow">‹</span>'
             f'<div class="ms-list">{"".join(out)}</div>'
-            '<span class="ms-arrow">&gt;</span></div>')
+            '<span class="ms-arrow">›</span></div>')
 
 
 def move_cell(san: str, label: str) -> str:

@@ -145,15 +145,15 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 import studio.chessreview.app.chess.Color as ChessColor
 
-private val BoardLight = Color(0xFFEBECD0)
-private val BoardDark = Color(0xFF739552)
+private val BoardLight = Color(0xFFEEEED2)
+private val BoardDark = Color(0xFF769655)
 private val SelectedGold = Color(0xFFFFD54F)
 private val LastMoveTint = Color(0xFFFFF59D)
 private val BestMoveGreen = Color(0xFF43A047)
 
 // Exact design tokens from n5za/chess-mate (popup.css :root variables and
 // the content.js move-review card styles), wired into Compose.
-private val CmBackground = Color(0xFF24221F)
+private val CmBackground = Color(0xFF232220)
 private val CmSurface = Color(0xFF332F2B)
 private val CmBorder = Color(0xFF45413B)
 private val CmText = Color(0xFFF1F1F1)
@@ -185,7 +185,7 @@ private val CmBubbleText = Color(0xFFEDF4F8)
 private val CmBubbleBrush = Brush.verticalGradient(listOf(CmBubbleStart, CmBubbleEnd))
 private val CmStrengthBrush = Brush.verticalGradient(listOf(CmCardStart, CmCardEnd))
 private val CmGreenBrush = Brush.verticalGradient(listOf(CmGreenStart, CmGreenEnd))
-private val ScreenBackgroundBrush = Brush.verticalGradient(listOf(Color(0xFF27241F), Color(0xFF211E1B)))
+private val ScreenBackgroundBrush = Brush.verticalGradient(listOf(Color(0xFF262320), Color(0xFF211E1B)))
 
 @Composable
 fun ChessReviewApp(viewModel: ChessViewModel) {
@@ -321,31 +321,31 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         IconButton(
                             onClick = { if (state.summaryText.isNotBlank()) showSummary = true },
                             enabled = state.summaryText.isNotBlank(),
-                            colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+                            
                         ) {
-                            Icon(Icons.Filled.ArrowBack, contentDescription = "Review summary", tint = CmMuted)
+                            Icon(Icons.Filled.ArrowBack, contentDescription = "Review summary", tint = CmText)
                         }
                         Text(
                             text = "Game Review",
                             style = MaterialTheme.typography.titleMedium,
                             color = CmText,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
                             onClick = { viewModel.toggleFlip() },
-                            colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+                            
                         ) {
-                            Icon(Icons.Filled.Refresh, contentDescription = "Flip board", tint = CmMuted)
+                            Icon(Icons.Filled.Refresh, contentDescription = "Flip board", tint = CmText)
                         }
                         IconButton(
                             onClick = { selectedTab = AnalysisTab.ENGINE },
-                            colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+                            
                         ) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Engine settings", tint = CmMuted)
+                            Icon(Icons.Filled.Settings, contentDescription = "Engine settings", tint = CmText)
                         }
                     }
                 }
@@ -523,7 +523,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 60.dp)
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
@@ -538,7 +538,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             )
                         } else {
                             Text(
-                                text = "${displayIndex}/${game.moves.size} \u2022 ${if (position.turn == ChessColor.WHITE) "White" else "Black"} to move \u2022 ${statusText(position)}",
+                                text = "",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = CmMuted,
                                 maxLines = 1,
@@ -807,7 +807,7 @@ private fun ImportMenu(
         if (actionStyle) {
             OutlinedButton(
                 onClick = { expanded = true },
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(58.dp),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, CmButtonBorder),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -817,7 +817,7 @@ private fun ImportMenu(
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(buttonLabel, fontWeight = FontWeight.SemiBold)
+                Text(buttonLabel, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         } else {
             OutlinedButton(onClick = { expanded = true }) { Text(buttonLabel) }
@@ -913,7 +913,8 @@ private fun GreenCtaButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    large: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -937,7 +938,13 @@ private fun GreenCtaButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Text(text = text, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = if (large) 22.sp else 18.sp,
+            fontWeight = if (large) FontWeight.ExtraBold else FontWeight.Bold,
+            maxLines = 1
+        )
     }
 }
 @Composable
@@ -986,10 +993,8 @@ private fun BottomTabBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(CmSurface)
-            .border(1.dp, CmBorder, RoundedCornerShape(20.dp))
-            .padding(5.dp),
+            .background(CmBackground)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1420,10 +1425,8 @@ private fun CoachBubble(
         CoachAvatar(modifier = Modifier.width(84.dp).height(92.dp))
         Box(modifier = Modifier.weight(1f)) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = Color(0xFFFFFFFF),
-                shadowElevation = 8.dp,
-                border = BorderStroke(1.dp, CmBubbleBorder),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 94.dp)
             ) {
                 AnimatedContent(
@@ -1443,7 +1446,6 @@ private fun CoachBubble(
                             Box(
                                 modifier = Modifier
                                     .size(26.dp)
-                                    .shadow(4.dp, CircleShape, clip = false, ambientColor = Color(0x55000000))
                                     .clip(CircleShape)
                                     .background(badgeColor),
                                 contentAlignment = Alignment.Center
@@ -1525,7 +1527,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
             onClick = { onSelect(state.displayIndex - 1) },
             enabled = state.displayIndex > 0
         ) {
-            Text("<", fontSize = 20.sp, color = CmMuted)
+            Text("‹", fontSize = 30.sp, color = CmMuted)
         }
         LazyRow(
             state = listState,
@@ -1558,7 +1560,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                         Spacer(Modifier.width(4.dp))
                     }
                     val chipColor by animateColorAsState(
-                        if (selected) CmButtonBg else Color.Transparent,
+                        if (selected) Color(0xFF4C4847) else Color.Transparent,
                         label = "moveChip"
                     )
                     val chipScale by animateFloatAsState(
@@ -1569,7 +1571,6 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                     Surface(
                         shape = RoundedCornerShape(7.dp),
                         color = chipColor,
-                        border = if (selected) BorderStroke(1.dp, CmButtonBorder) else null,
                         modifier = Modifier
                             .graphicsLayer { scaleX = chipScale; scaleY = chipScale }
                             .clip(RoundedCornerShape(7.dp))
@@ -1605,7 +1606,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
             onClick = { onSelect(state.displayIndex + 1) },
             enabled = state.displayIndex < game.moves.size
         ) {
-            Text(">", fontSize = 20.sp, color = CmMuted)
+            Text("›", fontSize = 30.sp, color = CmMuted)
         }
     }
 }
@@ -1667,7 +1668,7 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
     ) {
         Text(
             text = name,
-            fontSize = 13.sp,
+            fontSize = 15.sp,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
@@ -1698,13 +1699,12 @@ private fun AccuracyBox(text: String, isWhite: Boolean, modifier: Modifier = Mod
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(if (isWhite) Color(0xFFF1F1F1) else Color(0xFF4C4847))
-            .border(1.dp, if (isWhite) CmBubbleBorder else CmBorder, RoundedCornerShape(10.dp))
-            .padding(vertical = 10.dp),
+            .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            fontSize = 20.sp,
+            fontSize = 26.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (isWhite) Color(0xFF191919) else Color.White,
             maxLines = 1
@@ -1732,7 +1732,7 @@ private fun SummaryClassRow(
             text = displayName,
             modifier = Modifier.width(104.dp),
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             maxLines = 1
         )
         Text(
@@ -1746,8 +1746,7 @@ private fun SummaryClassRow(
         )
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .shadow(4.dp, CircleShape, clip = false, ambientColor = Color(0x55000000))
+                .size(38.dp)
                 .clip(CircleShape)
                 .background(color),
             contentAlignment = Alignment.Center
@@ -1756,7 +1755,7 @@ private fun SummaryClassRow(
                 text = symbol,
                 color = Color.White,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 maxLines = 1
             )
         }
@@ -1886,7 +1885,7 @@ private fun SummaryScreen(
         ) {
             IconButton(
                 onClick = onCloseReview,
-                colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+                
             ) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Back to review", tint = CmMuted)
             }
@@ -1901,15 +1900,15 @@ private fun SummaryScreen(
             )
             IconButton(
                 onClick = onFlip,
-                colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+                
             ) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Flip board", tint = CmMuted)
+                Icon(Icons.Filled.Refresh, contentDescription = "Flip board", tint = CmText)
             }
             IconButton(
                 onClick = onEngine,
-                colors = IconButtonDefaults.iconButtonColors(containerColor = CmSurface)
+                
             ) {
-                Icon(Icons.Filled.Settings, contentDescription = "Engine settings", tint = CmMuted)
+                Icon(Icons.Filled.Settings, contentDescription = "Engine settings", tint = CmText)
             }
         }
 
@@ -1930,8 +1929,7 @@ private fun SummaryScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shadow(8.dp, RoundedCornerShape(14.dp), clip = false, ambientColor = Color(0x55000000))
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(18.dp))
                             .background(Color(0xFFFFFFFF))
                             .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
@@ -1957,9 +1955,7 @@ private fun SummaryScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(6.dp, RoundedCornerShape(14.dp), clip = false, ambientColor = Color(0x55000000))
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, CmBorder, RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFFF1F1F1))
             ) {
                 Box(
@@ -2241,8 +2237,8 @@ private fun SummaryScreen(
             ) {
                 OutlinedButton(
                     onClick = onSharePgn,
-                    modifier = Modifier.weight(1f).height(54.dp),
-                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f).height(58.dp),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, CmButtonBorder),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = CmButtonBg,
@@ -2251,7 +2247,7 @@ private fun SummaryScreen(
                 ) {
                     Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Share", fontWeight = FontWeight.SemiBold)
+                    Text("Share", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 ImportMenu(
                     onPaste = onPaste,
@@ -2294,7 +2290,6 @@ private fun SummaryScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
-                                        .shadow(4.dp, CircleShape, clip = false, ambientColor = Color(0x55000000))
                                         .clip(CircleShape)
                                         .background(chipColor),
                                     contentAlignment = Alignment.Center
@@ -2333,7 +2328,8 @@ private fun SummaryScreen(
         GreenCtaButton(
             text = "Start Review",
             onClick = onStartReview,
-            modifier = Modifier.fillMaxWidth().height(60.dp)
+            large = true,
+            modifier = Modifier.fillMaxWidth().height(64.dp)
         )
     }
 }
@@ -2528,13 +2524,13 @@ private fun Board(
                                 Box(
                                     Modifier
                                         .fillMaxSize()
-                                        .background(Color(0x99FFD54F))
+                                        .background(Color(0xA6C9A86A))
                                 )
                             } else if (lastMove != null && (square == lastMove.from || square == lastMove.to)) {
                                 Box(
                                     Modifier
                                         .fillMaxSize()
-                                        .background(Color(0x69FFEB78))
+                                        .background(Color(0x8CC9A86A))
                                 )
                             }
                             if (displayCol == 0) {
@@ -2632,7 +2628,7 @@ private fun Board(
                                     Modifier
                                         .align(Alignment.TopEnd)
                                         .offset(y = (-6).dp)
-                                        .size(squareDp * 0.52f)
+                                        .size(squareDp * 0.46f)
                                         .clip(CircleShape)
                                         .background(badgeColor)
                                         .border(1.5.dp, Color.White, CircleShape)

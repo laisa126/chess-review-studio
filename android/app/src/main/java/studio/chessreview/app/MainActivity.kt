@@ -42,7 +42,7 @@ private fun ChessReviewStudioTheme(content: @Composable () -> Unit) {
             primary = Color(0xFF81B64C),
             onPrimary = Color(0xFFFFFFFF),
             secondary = Color(0xFFF7C631),
-            background = Color(0xFF24221F),
+            background = Color(0xFF232220),
             surface = Color(0xFF332F2B),
             onBackground = Color(0xFFF1F1F1),
             onSurface = Color(0xFFF1F1F1),
