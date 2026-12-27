@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate GitHub screenshot previews of every Chess Review Studio screen.
 
-Renders (412x1024 CSS px, deviceScaleFactor 2, Roboto variable font):
+Renders (412x902 CSS px, deviceScaleFactor 2, Roboto variable font):
   * android-empty.png             - no-game onboarding state
   * android-import-menu.png       - empty state with Import menu open
   * android-review.png            - review, Moves tab (flipped board at
@@ -46,7 +46,7 @@ import pathlib
 BASE = pathlib.Path(__file__).resolve().parent
 PIECES_DIR = BASE / "pieces"
 
-W, H = 412, 1024
+W, H = 412, 902
 
 
 def piece_inner(name: str) -> str:
@@ -82,7 +82,7 @@ def svg_wrap(view_box, inner, size=None, cls=""):
 
 ICON_BACK = svg_wrap("0 0 24 24",
                      '<path d="M20 12H5M10.5 5.5L4 12l6.5 6.5" stroke="currentColor" '
-                     'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>', 26)
+                     'stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>', 26)
 ICON_GEAR = svg_wrap(
     "0 0 24 24",
     '<circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="2.1"/>'
@@ -221,22 +221,23 @@ HERO_AVATAR = svg_wrap(
 # ------------------------------------------------------------------ CSS
 CSS = """
 * { margin:0; padding:0; box-sizing:border-box; }
-html,body { width:412px; height:1024px; overflow:hidden; }
+html,body { width:412px; height:902px; overflow:hidden; }
 body { font-family:'Roboto',sans-serif; color:#F1F1F1;
-       background:linear-gradient(180deg,#27241F 0%,#211E1B 100%); }
-.screen { height:1024px; display:flex; flex-direction:column; position:relative; }
-.statusbar { height:32px; flex:none; padding:2px 20px 0; display:flex; align-items:center;
+       background:linear-gradient(180deg,#262320 0%,#2E2A27 55%,#312D29 100%); }
+.screen { height:902px; display:flex; flex-direction:column; position:relative; }
+.statusbar { height:40px; flex:none; padding:2px 20px 0; display:flex; align-items:center;
              justify-content:space-between; font-size:15px; font-weight:700; color:#FFFFFF; }
 .statusbar .right { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; }
 
 /* headers */
-.hdr { height:48px; flex:none; display:flex; align-items:center; padding:0 12px; gap:4px; }
+.hdr { height:50px; flex:none; display:flex; align-items:center; padding:0 1px; gap:2px; position:relative; }
 .hdr.sum { padding:0 16px; }
-.hchip { width:40px; height:40px; display:grid;
+.hchip { width:48px; height:48px; display:grid;
          place-items:center; color:#969592; flex:none; }
 .hchip.dis { opacity:.45; }
-.hchip svg { width:21px; height:21px; display:block; }
-.htitle { flex:1; text-align:center; font-size:20px; font-weight:800; color:#F1F1F1; }
+.hchip svg { width:23px; height:23px; display:block; }
+.hchip.back svg, .hchip.srch svg { width:28px; height:28px; }
+.htitle { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:17px; font-weight:800; color:#F1F1F1; white-space:nowrap; }
 .apptitle { flex:1; font-size:16px; font-weight:500; color:#F1F1F1; white-space:nowrap; }
 .importbtn { border:1px solid #4C4847; border-radius:12px; padding:8px 16px; font-size:14px; background:#3E3B38;
              font-weight:600; color:#F1F1F1; flex:none; }
@@ -249,21 +250,21 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .card { background:#332F2B; border-radius:12px; padding:12px; flex:none; }
 
 /* coach bubble */
-.coachwrap { padding:0 12px; flex:none; }
+.coachwrap { padding:0 9px; flex:none; }
 .coachrow { display:flex; align-items:flex-end; gap:6px; }
 .coachava { width:70px; flex:none; display:flex; align-items:flex-end; }
 .coachava svg { width:70px; height:88px; display:block; }
 .coachava.sum { width:90px; }
 .coachava.sum svg { width:90px; height:99px; }
-.bubble { flex:1; min-height:102px; background:#FFFFFF; border-radius:16px;
-          padding:10px 12px; position:relative;
+.bubble { flex:1; min-height:92px; background:#FFFFFF; border-radius:16px;
+          padding:12px 14px; position:relative;
           display:flex; flex-direction:column; justify-content:center; }
 .bubble::before { content:''; position:absolute; left:-7px; top:50%; margin-top:-7px;
           width:15px; height:15px; background:#FFFFFF; transform:rotate(45deg); }
 .bubble.sum { padding:14px 16px; justify-content:flex-start; }
 .bubble.sum .stext { font-size:16px; font-weight:700; color:#2B2723; line-height:22px; }
-.bubble-head { display:flex; align-items:center; gap:8px; }
-.bbadge { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
+.bubble-head { display:flex; align-items:center; gap:10px; }
+.bbadge { width:25px; height:25px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
 .bbadge svg { width:15px; height:15px; display:block; }
           font-size:12px; font-weight:800; flex:none; }
 .bubble-title { flex:1; font-size:16px; font-weight:700; color:#191919; line-height:1.25; }
@@ -292,22 +293,22 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .gchip.sel { background:#81B64C; color:#FFFFFF; }
 
 /* board */
-.boardwrap { flex:none; display:flex; justify-content:center; position:relative; padding:0 7px; }
-.evalbar-v { width:14px; height:384px; flex:none; display:flex; flex-direction:column; }
-.evalbar-v .ep-top { background:#F5F4F0; flex:none; }
-.evalbar-v .ep-bot { background:#3A3A3A; flex:1; }
+.boardwrap { flex:none; display:flex; justify-content:center; position:relative; }
+.evalbar-v { width:16px; height:396px; flex:none; display:flex; flex-direction:column; }
+.evalbar-v .ep-top { background:#F1F1F1; flex:none; }
+.evalbar-v .ep-bot { background:#4C4847; flex:1; }
 .boardwrap.grow { flex:1; align-items:center; }
-.boardimg { width:384px; height:384px; display:block; }
+.boardimg { width:396px; height:396px; display:block; }
 .hint { height:18px; flex:none; padding:0 12px; font-size:12px; color:#F7C631;
         display:flex; align-items:center; white-space:nowrap; overflow:hidden; }
 
 /* move strip */
 .movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:44px; }
-.ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:30px; flex:none; }
-.ms-list { flex:1; display:flex; align-items:center; justify-content:center; gap:12px; overflow:hidden; }
+.ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:44px; flex:none; }
+.ms-list { flex:1; display:flex; align-items:center; justify-content:center; gap:12px; overflow:hidden; -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
 .ms-item { display:flex; align-items:center; gap:4px; flex:none; }
 .ms-num { font-size:14px; font-weight:600; color:#969592; }
-.ms-chip { display:flex; align-items:center; gap:3px; border-radius:7px; padding:5px 6px; }
+.ms-chip { display:flex; align-items:center; gap:3px; border-radius:7px; padding:3px 7px; }
 .ms-chip.sel { background:#45413B; }
 .ms-sym { font-size:14px; font-weight:800; }
 .ms-san { font-size:14px; font-weight:700; color:#F1F1F1; }
@@ -374,12 +375,12 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
            font-size:18px; font-weight:700; }
 .nextbtn.dis { opacity:.45; }
 .bbrow { display:flex; gap:6px; align-items:center; }
-.bbtab { flex:.85; height:60px; display:flex; flex-direction:column; align-items:center;
+.bbtab { flex:.72; height:57px; display:flex; flex-direction:column; align-items:center;
          justify-content:center; gap:3px; color:#8F8C88; }
-.bbtab.sel { color:#F4F2ED; }
+.bbtab.sel { color:#969592; }
 .bbtab svg { width:27px; height:27px; display:block; }
 .bbtab .tl { font-size:11px; font-weight:600; line-height:14px; }
-.bbnext { flex:1.45; height:60px; }
+.bbnext { flex:1.63; height:57px; }
 
 /* summary screen */
 .sumscroll { flex:1; overflow:hidden; padding:8px 16px 0; display:flex; flex-direction:column; gap:14px; }
@@ -588,9 +589,10 @@ def header(back_enabled: bool = True, summary: bool = False) -> str:
     cls = "hdr sum" if summary else "hdr"
     dis = "" if back_enabled else " dis"
     return (f'<div class="{cls}">'
-            f'<span class="hchip{dis}">{ICON_BACK}</span>'
+            f'<span class="hchip back{dis}">{ICON_BACK}</span>'
             f'<span class="htitle">Game Review</span>'
-            f'<span class="hchip">{ICON_SEARCHSTAR}</span>'
+            '<span style="flex:1"></span>'
+            f'<span class="hchip srch">{ICON_SEARCHSTAR}</span>'
             f'<span class="hchip">{ICON_GEAR}</span>'
             f'</div>')
 
@@ -688,8 +690,8 @@ def _board_uri() -> str:
         d.text(((c + 1) * sq - 6 - tw, S - 4 - int(sq * 0.18)), txt, font=font, fill=col)
 
     # Book badge on d4: tan disc + white open-book glyph, corner offset
-    bc, br, bd = 4, 3, int(sq * 0.46)
-    bx, by = (bc + 1) * sq - bd + int(sq * 0.10), br * sq - int(sq * 0.10)
+    bc, br, bd = 4, 3, int(sq * 0.56)
+    bx, by = (bc + 1) * sq - bd + int(sq * 0.23), br * sq - int(sq * 0.23)
     d.ellipse([bx, by, bx + bd, by + bd], fill=(213, 164, 125), outline=(255, 255, 255), width=3)
     cx, cy = bx + bd / 2, by + bd / 2
     bw, bh = bd * 0.56, bd * 0.42
@@ -741,7 +743,7 @@ SUMMARY_TEXT = ("Brilliant 3 • Great 6 • Best 6 • Excellent 5 • Good 2 �
 def coach_html() -> str:
     badge = f'<span class="bbadge" style="background:#D5A47D">{ICON_BOOK}</span>'
     return (
-        '<div class="coachwrap" style="margin-top:8px"><div class="coachrow">'
+        '<div class="coachwrap" style="margin-top:96px"><div class="coachrow">'
         f'<div class="coachava">{COACH_AVATAR}</div>'
         '<div class="bubble"><div class="bubble-head">'
         f'{badge}<span class="bubble-title">d4 is a book move</span>'
@@ -771,7 +773,7 @@ def chips_html() -> str:
 
 def board_html(grow: bool = False) -> str:
     cls = "boardwrap grow" if grow else "boardwrap"
-    return (f'<div class="{cls}" style="margin-top:8px">'
+    return (f'<div class="{cls}" style="margin-top:9px">'
             '<span class="evalbar-v"><span class="ep-top" style="height:52%"></span><span class="ep-bot"></span></span>'
             f'<img class="boardimg" src="{BOARD_URI}" alt=""></div>')
 
@@ -791,7 +793,7 @@ def movestrip_html() -> str:
         out.append(
             f'<span class="ms-item">{num_html}{book_html}<span class="{cls}">'
             f'<span class="{san_cls}">{san}</span></span></span>')
-    return ('<div class="movestrip" style="margin-top:8px">'
+    return ('<div class="movestrip" style="margin-top:45px">'
             '<span class="ms-arrow">‹</span>'
             f'<div class="ms-list">{"".join(out)}</div>'
             '<span class="ms-arrow">›</span></div>')
@@ -873,7 +875,7 @@ def bottom_chrome_html(tab: str) -> str:
         return f'<span class="{cls}">{icon}<span class="tl">{label}</span></span>'
 
     return (
-        '<div class="bottomchrome" style="margin-top:8px">'
+        '<div class="bottomchrome" style="margin-top:44px">'
         '<div class="bbrow">'
         f'{item("explain", ICON_BULB, "Explain")}'
         f'{item("best", ICON_SEARCHSTAR, "Best")}'
@@ -887,7 +889,7 @@ def review_screen(tab="moves", scanning=False, chips=False, dialog="", engine_to
         parts.append(chips_html())
     parts.append(coach_html())
     parts.append(slot_html(scanning))
-    parts.append(board_html(grow=(tab == "moves")))
+    parts.append(board_html(grow=False))
     parts.append(movestrip_html())
     if tab == "moves":
         pass  # reference layout: coach + board + strip + bottom bar, no panel
@@ -1103,10 +1105,10 @@ def summary_screen(scroll_px=0, avg_expanded=False, stats_open=False) -> str:
 
 
 
-def page(body: str) -> str:
+def page(body: str, height: int = 902) -> str:
     return ("<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
             "<style>@font-face{font-family:'Roboto';src:url('fonts/roboto-var.woff2') "
-            "format('woff2');font-weight:100 900;}" + CSS + "</style>"
+            "format('woff2');font-weight:100 900;}" + CSS.replace("902px", f"{height}px") + "</style>"
             "<script>" + BOARD_JS + "</script></head><body>"
             + body + "</body></html>")
 
@@ -1128,12 +1130,22 @@ PAGES = [
 ]
 
 
+# Screens whose content (chips/panels) needs the taller canvas; the cloned
+# review screen itself matches the reference aspect at 902.
+PAGE_HEIGHTS = {
+    "android-review-scanning": 1024,
+    "android-engine": 1024,
+    "android-engine-setup": 1024,
+    "android-game": 1024,
+}
+
+
 def main() -> None:
     from playwright.sync_api import sync_playwright
 
     for name, body in PAGES:
         html_path = BASE / f"{name}.html"
-        html_path.write_text(page(body), encoding="utf-8")
+        html_path.write_text(page(body, PAGE_HEIGHTS.get(name, H)), encoding="utf-8")
         print(f"wrote {html_path}")
 
     with sync_playwright() as pw:
@@ -1142,6 +1154,7 @@ def main() -> None:
                                   device_scale_factor=2)
         for name, _ in PAGES:
             pg = ctx.new_page()
+            pg.set_viewport_size({"width": W, "height": PAGE_HEIGHTS.get(name, H)})
             pg.goto((BASE / f"{name}.html").as_uri())
             pg.wait_for_timeout(700)
             out = BASE / f"{name}.png"
