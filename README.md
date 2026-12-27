@@ -26,13 +26,46 @@ Chess Review Studio provides a familiar green-and-cream analysis board, move-by-
 
 ## App previews
 
-Preview renders of the Game Review design used by the Android (Kotlin/Compose) app — summary with coach bubble, players and classification counts (left), move-by-move review on the flipped board at the last book move c4 (centre), and the scrolled summary with Game Rating and Advanced Stats (right). Sources and generator live in [`docs/previews/`](docs/previews/generate_previews.py); run `python3 docs/previews/generate_previews.py` (Playwright/Chromium) to regenerate them after UI changes. Panel colours and the classification badge palette are measured from the reference screenshots, matching the chess.com tokens documented in [ALL-CHESS](https://github.com/rogeralukka/ALL-CHESS)'s `docs/CHESSCOM_REFERENCE.md` (`#81B64C` green, `#26C2A3` Brilliant, `#749BBF` Great, `#D5A47D` Book, `#FFA459` Mistake, `#FF7769` Miss, `#FA412D` Blunder). The review board is rendered with the Green board and ejgfv pieces from [GiorgioMegrelli/chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces) — board and piece images composited by FEN from Black's perspective, with last-move highlight and coordinates — and the SVG fallback in [`docs/previews/pieces/`](docs/previews/pieces/) (cburnett set, GFDL/BSD) is used when that board layer is absent. Coach and player avatar illustrations are original drawings made for this project.
+Renders of **every screen in the Android (Kotlin/Compose) app**, matching the current UI exactly — the empty start screen and import menu, the Paste PGN and Chess.com import dialogs, the review board mid-game on the flipped board (6...♞Nf6 with Great badge and best-move arrow), the scanning state with game chips, the Engine and Game bottom tabs, and the complete Game Review summary (eval graph, player accuracy, classification counts, Game Rating, expanded Advanced Stats and key moments). They are generated from the app's own colour tokens, piece PNGs and formulas (sample game: Morphy's Opera Game, Paris 1858). Sources and generator live in [`docs/previews/`](docs/previews/generate_previews.py); run `python3 docs/previews/generate_previews.py` (Playwright/Chromium) to regenerate them after UI changes. Panel colours and the classification badge palette are measured from the reference screenshots, matching the chess.com tokens documented in [ALL-CHESS](https://github.com/rogeralukka/ALL-CHESS)'s `docs/CHESSCOM_REFERENCE.md` (`#81B64C` green, `#26C2A3` Brilliant, `#749BBF` Great, `#D5A47D` Book, `#FFA459` Mistake, `#FF7769` Miss, `#FA412D` Blunder). The review board is rendered with the Green board and ejgfv pieces from [GiorgioMegrelli/chess.com-boards-and-pieces](https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces) — board and piece images composited by FEN from Black's perspective, with last-move highlight and coordinates. Coach and player avatar illustrations are original drawings made for this project.
+
+<p align="center"><b>Start and import</b></p>
 
 <p align="center">
-  <img src="docs/previews/android-summary.png" width="250" alt="Game Review summary screen with coach bubble, evaluation card, player accuracy 100.0 for both sides and Brilliant/Great/Book/Mistake/Miss/Blunder counts">
-  <img src="docs/previews/android-review.png" width="250" alt="Move-by-move review on a flipped board: coach bubble says c4 is the last book move (+0.31), book badge on c4, move strip and Explain/Best/Skills plus Next buttons">
-  <img src="docs/previews/android-summary-details.png" width="250" alt="Scrolled Game Review summary with Game Rating 1650 for both players, Advanced Stats (Opening, Tactics, Strategy), View All Stats, Share and New Game buttons">
+  <img src="docs/previews/android-empty.png" width="250" alt="Empty start screen: Chess Review Studio title with Import button, green knight medallion, Import a game to start reviewing heading and Import from Chess.com / Load sample game buttons">
+  <img src="docs/previews/android-import-menu.png" width="250" alt="Import dropdown menu on the empty start screen: Paste PGN, Import from Chess.com, Open file, Load sample game">
 </p>
+
+<p align="center"><b>Import dialogs</b></p>
+
+<p align="center">
+  <img src="docs/previews/android-paste-dialog.png" width="250" alt="Paste PGN dialog over the review screen: PGN text field with the Opera Game moves, Cancel and Load game buttons">
+  <img src="docs/previews/android-chesscom-dialog.png" width="250" alt="Import from Chess.com dialog: username field with magnuscarlsen entered, Cancel and Fetch games buttons">
+  <img src="docs/previews/android-chesscom-games.png" width="250" alt="Games by magnuscarlsen dialog listing recent games with ratings, results, time class and rated/casual, plus a Close button">
+</p>
+
+<p align="center"><b>Reviewing a game</b></p>
+
+<p align="center">
+  <img src="docs/previews/android-review.png" width="250" alt="Move-by-move review on the flipped board after 6...Nf6: coach bubble Nf6 is the best move (+0.31) with Stockfish line, Great badge on f6, best-move arrow, move strip, paired move list, Best move and Next buttons, and the Moves/Engine/Game bottom tabs">
+  <img src="docs/previews/android-review-scanning.png" width="250" alt="Review while the whole game is being scanned: Scanning game progress strip (12/34 positions), multi-game chips, board and move list with the green Next button">
+</p>
+
+<p align="center"><b>Bottom tabs</b></p>
+
+<p align="center">
+  <img src="docs/previews/android-engine.png" width="250" alt="Engine tab showing the analysis panel: Analyze game, This position and Stop buttons, Stockfish +0.31 card, Best move and Next above the bottom tabs">
+  <img src="docs/previews/android-engine-setup.png" width="250" alt="Engine tab top view: Stockfish sf_19 ready status card (34/34 positions scanned, Balanced) and the Quick/Balanced/Deep scan preset buttons">
+  <img src="docs/previews/android-game.png" width="250" alt="Game tab: Review summary primary button and Import dropdown, Import game from Chess.com button, and the PGN title card (Paul Morphy vs Duke Karl / Count Isouard, Paris 1858, 1-0)">
+</p>
+
+<p align="center"><b>Game Review summary</b></p>
+
+<p align="center">
+  <img src="docs/previews/android-summary.png" width="250" alt="Game Review summary: coach bubble about tough moments, evaluation graph card, Players Paul Morphy (P) and Duke Karl / Count Isouard (D), Accuracy 66.6 / 9.6, Brilliant/Great/Book/Mistake/Miss/Blunder counts, Game Rating 1433 / 1062 and the green Start Review button">
+  <img src="docs/previews/android-summary-details.png" width="250" alt="Scrolled summary with the average centipawn loss row expanded (White 9 cp, Black 48 cp), Game Rating boxes and the collapsed Advanced Stats rows (Opening, Tactics, Strategy)">
+  <img src="docs/previews/android-summary-stats.png" width="250" alt="Summary with Advanced Stats expanded (Opening, Tactics and Strategy details with lock icons), View All Stats toggle, Share and New Game buttons, and the Key moments list (15... Nxd7 Blunder, 9... b5 Miss, 13... Rxd7 Miss)">
+</p>
+
 
 ## Screens and workflows
 

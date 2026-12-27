@@ -1,30 +1,43 @@
 #!/usr/bin/env python3
-"""Generate GitHub screenshot previews of the Chess Review Studio app.
+"""Generate GitHub screenshot previews of every Chess Review Studio screen.
 
-The three screens mirror the reference Game Review design used by the app:
-  * android-summary.png         - summary top (coach bubble, eval card,
-                                  players, accuracy, classification counts)
-  * android-review.png          - move-by-move review (flipped board,
-                                  c4 last-book-move coach bubble)
-  * android-summary-details.png - scrolled summary (Game Rating,
-                                  Advanced Stats, Share / New Game)
+Renders (412x1024 CSS px, deviceScaleFactor 2, Roboto variable font):
+  * android-empty.png             - no-game onboarding state
+  * android-import-menu.png       - empty state with Import menu open
+  * android-review.png            - review, Moves tab (flipped board at
+                                    ply 12 of the Opera Game sample,
+                                    coach bubble, move strip/list, tabs)
+  * android-review-scanning.png   - review while the whole-game scan
+                                    runs (multi-game chips + strip)
+  * android-engine.png            - Engine tab, analysis panel view
+                                    (Analyze game / This position / Stop,
+                                    Stockfish eval card)
+  * android-engine-setup.png      - Engine tab, top view (status card,
+                                    scan presets, auto-analyze toggle)
+  * android-game.png              - Game tab (summary + game cards)
+  * android-summary.png           - Game Review summary (top)
+  * android-summary-details.png   - summary scrolled: avg cp loss
+                                    expanded, Game Rating, Advanced Stats
+  * android-summary-stats.png     - summary scrolled: Advanced Stats
+                                    details expanded + key moments
+  * android-paste-dialog.png      - Paste PGN dialog over the review
+  * android-chesscom-dialog.png   - Chess.com username dialog
+  * android-chesscom-games.png    - Chess.com games list dialog
 
-Layout, colours, copy and board positions are recreated in HTML/CSS from
-the reference screens. The coach and player avatar illustrations are
-original drawings made for this project (no copied artwork/assets).
-Chess piece SVGs are the cburnett set by Colin M. L. Burnett
-(https://github.com/lichess-org/lila/tree/master/public/piece/cburnett,
-GFDL/BSD licences), stored in ./pieces/; black pieces are recoloured
-from pure black to the grey fill used by the reference board. The
-review screen's board layer (board-review.png) is rendered with the
-renderer from GiorgioMegrelli/chess.com-boards-and-pieces (Green
-board, ejgfv pieces, black perspective) plus last-move highlight and
-coordinates; the SVG board above is the fallback when it is absent.
+Screens are recreated in HTML/CSS from the Android app's current
+Compose layout (dp measurements, colours, radii, copy) so the
+screenshots match the app exactly. The board layer is composited
+with PIL from the app's own ejgfv piece PNGs
+(android/app/src/main/res/drawable-nodpi) on the Green board
+(#EBECD0/#739552) from Black's perspective, with last-move highlight,
+best-move arrow, coordinates and classification badge - the same
+rendering the app's Board composable produces. Coach and player
+avatar illustrations are original drawings made for this project.
 
 Run:  python3 docs/previews/generate_previews.py
-Requires Playwright + Chromium (pip install playwright &&
-python3 -m playwright install chromium). Renders at 412x915 CSS px,
-deviceScaleFactor 2, Roboto (variable) from ./fonts/roboto-var.woff2.
+Requires Playwright + Chromium and Pillow
+(pip install playwright pillow &&
+python3 -m playwright install chromium).
 """
 
 import json
@@ -33,7 +46,7 @@ import pathlib
 BASE = pathlib.Path(__file__).resolve().parent
 PIECES_DIR = BASE / "pieces"
 
-W, H = 412, 915
+W, H = 412, 1024
 
 
 def piece_inner(name: str) -> str:
@@ -208,127 +221,260 @@ HERO_AVATAR = svg_wrap(
 # ------------------------------------------------------------------ CSS
 CSS = """
 * { margin:0; padding:0; box-sizing:border-box; }
-html,body { width:412px; height:915px; overflow:hidden; }
-body { font-family:'Roboto',sans-serif; color:#F2F2F2;
-       background:linear-gradient(180deg,#33302B 0%,#292622 45%,#26231F 100%); }
-.screen { height:915px; display:flex; flex-direction:column; }
-.statusbar { height:32px; padding:2px 20px 0; display:flex; align-items:center;
+html,body { width:412px; height:1024px; overflow:hidden; }
+body { font-family:'Roboto',sans-serif; color:#F1F1F1;
+       background:linear-gradient(180deg,#27241F 0%,#211E1B 100%); }
+.screen { height:1024px; display:flex; flex-direction:column; position:relative; }
+.statusbar { height:32px; flex:none; padding:2px 20px 0; display:flex; align-items:center;
              justify-content:space-between; font-size:15px; font-weight:700; color:#FFFFFF; }
 .statusbar .right { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; }
-.header { height:56px; display:flex; align-items:center; padding:0 16px; gap:8px;
-          color:#A9A9A9; position:relative; }
-.header .title { flex:1; text-align:center; font-size:21px; font-weight:900; color:#F5F5F5; letter-spacing:.2px; }
-.header .ricons { display:flex; align-items:center; gap:22px; }
-.header.bordered { box-shadow:inset 0 -1px 0 rgba(255,255,255,.07); }
+
+/* headers */
+.hdr { height:48px; flex:none; display:flex; align-items:center; padding:0 12px; gap:4px; }
+.hdr.sum { padding:0 16px; }
+.hchip { width:40px; height:40px; border-radius:50%; background:#332F2B; display:grid;
+         place-items:center; color:#969592; flex:none; }
+.hchip.dis { opacity:.45; }
+.hchip svg { width:21px; height:21px; display:block; }
+.htitle { flex:1; text-align:center; font-size:18px; font-weight:700; color:#F1F1F1; }
+.apptitle { flex:1; font-size:16px; font-weight:500; color:#F1F1F1; white-space:nowrap; }
+.importbtn { border:1px solid #938F99; border-radius:999px; padding:8px 16px; font-size:14px;
+             font-weight:500; color:#81B64C; flex:none; }
+
+/* generic buttons (Material defaults: pill shape) */
+.btn { display:grid; place-items:center; font-size:14px; font-weight:500; border-radius:999px; }
+.btn.primary { background:#81B64C; color:#FFFFFF; }
+.btn.outline { border:1px solid #938F99; color:#81B64C; background:transparent; }
+.btn.dis { opacity:.38; }
+.card { background:#332F2B; border:1px solid #45413B; border-radius:16px;
+        box-shadow:0 2px 6px rgba(0,0,0,.25); padding:12px; flex:none; }
 
 /* coach bubble */
-.coachrow { display:flex; align-items:stretch; padding:12px 10px 0 4px; }
-.coach { width:90px; display:flex; align-items:flex-end; overflow:hidden; }
-.coach svg { width:90px; height:auto; margin-bottom:-4px; }
-.bubble { flex:1; background:#FFFFFF; border-radius:16px; padding:13px 15px 14px;
-          margin-left:-4px; position:relative; box-shadow:0 3px 10px rgba(0,0,0,.35); }
-.bubble::before { content:''; position:absolute; left:-16px; top:42px; width:0; height:0;
-          border-top:13px solid transparent; border-bottom:13px solid transparent;
-          border-right:17px solid #FFFFFF; }
-.bubble-head { display:flex; align-items:center; gap:11px; }
-.bookdot { width:34px; height:34px; border-radius:50%; background:#D9B48C;
-           display:grid; place-items:center; flex:none; }
-.bubble-title { flex:1; font-size:15.5px; font-weight:800; color:#232323; line-height:1.2; letter-spacing:-.3px; font-stretch:82%; }
-.evalchip { background:#ECECEC; border-radius:8px; padding:4px 9px; font-size:14px;
-            font-weight:800; color:#333333; }
-.bubble-body { margin-top:6px; font-size:13.5px; font-weight:600; color:#262626; line-height:1.28; letter-spacing:-.35px; font-stretch:82%; }
-.bubble-body.plain { margin-top:0; font-size:14.5px; font-weight:700; line-height:1.32; letter-spacing:-.2px; font-stretch:82%; }
+.coachwrap { padding:0 12px; flex:none; }
+.coachrow { display:flex; align-items:flex-end; gap:6px; }
+.coachava { width:84px; flex:none; display:flex; align-items:flex-end; }
+.coachava svg { width:84px; height:92px; display:block; }
+.coachava.sum { width:90px; }
+.coachava.sum svg { width:90px; height:99px; }
+.bubble { flex:1; min-height:94px; background:#FFFFFF; border:1px solid #EDEAE3; border-radius:14px;
+          box-shadow:0 6px 14px rgba(0,0,0,.35); padding:10px 12px; position:relative;
+          display:flex; flex-direction:column; justify-content:center; }
+.bubble::before { content:''; position:absolute; left:-7px; top:50%; margin-top:-7px;
+          width:15px; height:15px; background:#FFFFFF; transform:rotate(45deg); }
+.bubble.sum { padding:14px 16px; justify-content:flex-start; }
+.bubble.sum .stext { font-size:16px; font-weight:700; color:#2B2723; line-height:22px; }
+.bubble-head { display:flex; align-items:center; gap:8px; }
+.bbadge { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
+          font-size:12px; font-weight:800; flex:none; box-shadow:0 2px 5px rgba(0,0,0,.30); }
+.bubble-title { flex:1; font-size:16px; font-weight:700; color:#191919; line-height:1.25; }
+.evalpill { background:#F0F0F0; border-radius:6px; padding:3px 8px; font-size:12px;
+            font-weight:700; color:#191919; flex:none; }
+.bubble-body { margin-top:4px; font-size:14px; color:#3A3A3A; line-height:20px; }
+
+/* status slot above the board (fixed 60px) */
+.slot { height:60px; flex:none; padding:0 12px; display:flex; align-items:center; }
+.slotline { font-size:14px; font-weight:600; color:#969592; white-space:nowrap;
+            overflow:hidden; text-overflow:ellipsis; }
+.strip { flex:1; background:#332F2B; border:1px solid #45413B; border-radius:16px;
+         box-shadow:0 2px 6px rgba(0,0,0,.25); padding:6px 12px; }
+.strip-row { display:flex; align-items:center; gap:10px; }
+.strip-label { flex:1; min-width:0; font-size:14px; font-weight:600; color:#F1F1F1; white-space:nowrap;
+               overflow:hidden; text-overflow:ellipsis; }
+.strip-meta { font-size:12px; color:#969592; white-space:nowrap; flex:none; }
+.stopbtn { border:1px solid #938F99; color:#81B64C; border-radius:999px; padding:5px 12px;
+           font-size:14px; font-weight:500; flex:none; }
+.strip-bar { height:4px; border-radius:2px; background:#45413B; margin-top:5px; overflow:hidden; }
+.strip-bar i { display:block; height:100%; background:#81B64C; }
+
+/* multi-game chips */
+.gamechips { display:flex; gap:8px; padding:0 12px 8px; flex:none; overflow:hidden; }
+.gchip { border-radius:999px; padding:6px 12px; font-size:14px; font-weight:600;
+         background:#45413B; color:#F1F1F1; white-space:nowrap; }
+.gchip.sel { background:#81B64C; color:#FFFFFF; }
 
 /* board */
-.board { position:relative; display:grid; margin-top:10px;
-         grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); width:412px; height:412px; }
-.sq { position:relative; display:flex; align-items:center; justify-content:center; }
-.sq.light { background:#EBECD0; } .sq.dark { background:#739552; }
-.sq.last { box-shadow:inset 0 0 0 200px rgba(242,201,92,.46); }
-.coord { position:absolute; font-size:13px; font-weight:700; line-height:1; z-index:2; }
-.coord.rank { top:4px; left:5px; } .coord.file { bottom:4px; right:5px; }
-.piece { width:94%; height:94%; display:flex; }
-.piece svg { width:100%; height:100%; filter:drop-shadow(0 2px 1px rgba(0,0,0,.20)); }
-.badge { position:absolute; top:-10px; right:-10px; width:31px; height:31px; border-radius:50%;
-         background:#D9B48C; border:2px solid rgba(255,255,255,.9); display:grid;
-         place-items:center; z-index:4; box-shadow:0 1px 3px rgba(0,0,0,.35); }
-
-.boardwrap { position:relative; margin-top:10px; width:412px; height:412px; }
+.boardwrap { flex:none; display:flex; justify-content:center; }
 .boardimg { width:412px; height:412px; display:block; }
-.boardbadge { position:absolute; width:31px; height:31px; border-radius:50%;
-         background:#D9B48C; border:2px solid rgba(255,255,255,.9); display:grid;
-         place-items:center; z-index:4; box-shadow:0 1px 3px rgba(0,0,0,.35); }
+.hint { height:18px; flex:none; padding:0 12px; font-size:12px; color:#F7C631;
+        display:flex; align-items:center; white-space:nowrap; overflow:hidden; }
 
-/* move strip + bottom bar */
-.movestrip { height:64px; display:flex; align-items:center; padding:0 20px; gap:13px;
-             font-size:19px; font-weight:700; color:#EDEDED; }
-.movestrip .chev { color:#9A9A9A; display:flex; }
-.mnum { color:#DCDCDC; }
-.mmove { color:#F2F2F2; padding:2px; }
-.mmove.dim { color:#7E7E7E; }
-.mmove.current { background:#383430; border-radius:7px; padding:5px 9px;
-                 box-shadow:inset 0 -3px 0 #AFA98F; }
-.bookdot.sm { width:25px; height:25px; }
-.bottombar { margin-top:auto; padding:12px 20px 28px; display:flex; align-items:flex-end; gap:6px; }
-.bbtn { width:66px; flex:none; display:flex; flex-direction:column; align-items:center; gap:6px;
-        color:#969592; font-size:14px; font-weight:600; }
-.bbtn.dim { opacity:.42; }
-.nextbtn { flex:1; height:70px; margin-left:8px; border-radius:14px; display:grid; place-items:center;
-           background:linear-gradient(180deg,#93C65F 0%,#74B33E 55%,#6AA838 100%);
-           box-shadow:0 5px 0 #4C7A26, 0 10px 16px rgba(0,0,0,.45);
-           color:#FFFFFF; font-size:27px; font-weight:800; letter-spacing:.3px; }
+/* move strip */
+.movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:44px; }
+.ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:20px; flex:none; }
+.ms-list { flex:1; display:flex; align-items:center; gap:6px; overflow:hidden; }
+.ms-item { display:flex; align-items:center; gap:4px; flex:none; }
+.ms-num { font-size:14px; font-weight:600; color:#969592; }
+.ms-chip { display:flex; align-items:center; gap:4px; border-radius:7px; padding:5px 7px; }
+.ms-chip.sel { background:#3E3B38; border:1px solid #4C4847; }
+.ms-sym { font-size:14px; font-weight:800; }
+.ms-san { font-size:14px; font-weight:700; color:#F1F1F1; }
+.ms-san.sel { color:#EDF4F8; }
 
-/* summary shared */
-.grid3 { display:grid; grid-template-columns:94px 1fr 1fr; padding:0 22px; align-items:center; }
-.grid4 { display:grid; grid-template-columns:112px 1fr 54px 1fr; padding:0 22px; align-items:center; }
-.pname { text-align:center; font-size:15px; font-weight:700; color:#F5F5F5; padding-top:16px; white-space:nowrap; letter-spacing:-.3px; }
-.avatars { margin-top:9px; }
-.plabel { font-size:18px; font-weight:700; color:#F0F0F0; }
-.avatar { width:98px; height:98px; border-radius:14px; overflow:hidden; justify-self:center; }
-.avatar svg { width:100%; height:100%; display:block; }
-.avatar.white { border:4px solid #86C94C; } .avatar.black { border:4px solid #141414; }
-.accrow { margin-top:16px; }
-.accbox { height:60px; border-radius:10px; display:grid; place-items:center;
-          font-size:22px; font-weight:800; }
-.accbox.white { background:#F4F4F4; color:#222222; margin-right:7px; }
-.accbox.black { background:#4C4C4C; color:#FFFFFF; margin-left:7px; }
-.divider { height:1px; background:rgba(255,255,255,.13); margin:18px 22px 0; }
-.classrow { height:46px; }
-.classlabel { font-size:17.5px; font-weight:700; color:#F0F0F0; }
-.count { text-align:center; font-size:20px; font-weight:800; }
-.classicon { width:37px; height:37px; border-radius:50%; justify-self:center; display:grid;
-             place-items:center; color:#FFFFFF; font-size:17px; font-weight:800; }
-.chevrond { display:flex; justify-content:center; margin-top:6px; color:#8E8E8E; }
-.startbtn { margin:auto 22px 22px; height:80px; border-radius:14px; display:grid; place-items:center;
-            background:linear-gradient(180deg,#93C65F 0%,#74B33E 55%,#6AA838 100%);
-            box-shadow:0 5px 0 #4C7A26, 0 10px 16px rgba(0,0,0,.45);
-            color:#FFFFFF; font-size:27px; font-weight:800; letter-spacing:.3px; }
+/* tab content area */
+.tabarea { flex:1; overflow:hidden; padding:0 12px; display:flex; flex-direction:column; }
+.mlist { display:flex; flex-direction:column; gap:2px; padding-top:2px; }
+.mrow { display:flex; align-items:center; gap:6px; height:36px; flex:none; }
+.mnum2 { width:30px; font-size:12px; font-weight:600; color:#969592; flex:none; }
+.mcell { flex:1; border-radius:10px; padding:7px 8px; display:flex; align-items:center; gap:6px;
+         height:36px; overflow:hidden; }
+.mdot { width:8px; height:8px; border-radius:50%; flex:none; }
+.mtext { font-size:14px; font-weight:600; color:#F1F1F1; white-space:nowrap;
+         overflow:hidden; text-overflow:ellipsis; }
+.mcell.sel .mtext { color:#FFFFFF; font-weight:700; }
 
-/* eval card (summary top) */
-.evalcard { margin:16px 22px 0; height:106px; border-radius:18px; position:relative; overflow:hidden;
-            background:linear-gradient(180deg,#403D39 0%,#403D39 46%,#F3F3F3 46%,#F3F3F3 100%); }
-.evalcard .line { position:absolute; left:0; right:0; top:46%; height:2px; background:#9A9A9A; }
-.evalcard .dot { position:absolute; right:4px; top:46%; transform:translateY(-50%);
-                 width:11px; height:11px; border-radius:50%; background:#E8A15C;
-                 border:2px solid #FFFFFF; }
+/* engine tab */
+.eng-title { font-size:14px; font-weight:700; letter-spacing:.4px; color:#F1F1F1; margin:14px 0 8px; flex:none; }
+.presetrow { display:flex; gap:8px; flex:none; }
+.preset { flex:1; height:40px; border-radius:999px; display:grid; place-items:center;
+          font-size:14px; font-weight:500; background:#45413B; color:#F1F1F1; }
+.preset.sel { background:#81B64C; color:#FFFFFF; }
+.switchrow { display:flex; align-items:center; justify-content:space-between; margin-top:14px;
+             font-size:14px; color:#F1F1F1; flex:none; }
+.switch { width:52px; height:32px; border-radius:999px; background:#81B64C; position:relative; flex:none; }
+.switch .knob { position:absolute; right:4px; top:4px; width:24px; height:24px;
+                border-radius:50%; background:#FFFFFF; }
+.engbtnrow { display:flex; gap:8px; margin-top:14px; flex:none; }
+.engbtnrow .btn { height:40px; padding:0 12px; }
+.panel-eval { font-size:24px; font-weight:700; color:#81B64C; line-height:32px; }
+.panel-line { font-size:14px; line-height:20px; color:#F1F1F1; margin-top:6px; }
+.panel-meta { font-size:12px; color:#969592; margin-top:6px; }
+.tip { font-size:12px; color:#969592; line-height:16px; margin-top:12px; }
+.st-status { font-size:14px; font-weight:600; color:#F1F1F1; }
+.st-line { font-size:14px; line-height:20px; color:#F1F1F1; margin-top:4px; }
+.st-msg { font-size:14px; line-height:20px; color:#969592; margin-top:4px; }
 
-/* details screen */
-.ratingbox { height:62px; border-radius:9px; display:grid; place-items:center;
-             font-size:22px; font-weight:800; }
-.ratingbox.white { background:#F4F4F4; color:#222222; margin-right:7px; }
-.ratingbox.black { background:#4C4C4C; color:#FFFFFF; margin-left:7px; }
-.advtitle { text-align:center; font-size:24px; font-weight:800; color:#F5F5F5; padding:12px 0 6px; }
-.advrow { height:45px; }
-.advicon { width:38px; height:38px; border-radius:50%; background:#82BC46; justify-self:center;
-           display:grid; place-items:center; }
-.lockicon { justify-self:center; display:flex; color:#9A9A9A; }
-.viewstats { display:flex; align-items:center; justify-content:center; gap:9px; padding:10px 0 2px;
-             font-size:16.5px; font-weight:700; color:#C9C9C9; }
-.actionrow { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 22px 0; }
-.actionbtn { height:59px; border-radius:13px; background:#3B3834; display:flex; align-items:center;
-             justify-content:center; gap:11px; font-size:19px; font-weight:800; color:#FFFFFF;
-             box-shadow:0 4px 0 rgba(0,0,0,.4); }
+/* game tab */
+.gametop { display:flex; gap:8px; flex:none; }
+.gametop .btn { height:40px; padding:0 14px; }
+.card-title { font-size:14px; font-weight:700; letter-spacing:.4px; color:#F1F1F1; margin-bottom:6px; }
+.card-line { font-size:14px; line-height:20px; color:#F1F1F1; }
+.card-line.mut { color:#969592; }
+.mt12 { margin-top:12px; }
+.copybtn { height:40px; border-radius:999px; border:1px solid #938F99; color:#81B64C;
+           display:grid; place-items:center; font-size:14px; font-weight:500; flex:none; }
+
+/* bottom chrome: action row + tab bar */
+.bottomchrome { flex:none; padding:0 12px 8px; display:flex; flex-direction:column; gap:8px; }
+.actrow { display:flex; gap:8px; align-items:center; }
+.bestbtn { flex:1; height:48px; border-radius:14px; background:#332F2B; border:1px solid #45413B;
+           color:#F1F1F1; display:flex; align-items:center; justify-content:center; gap:7px;
+           font-size:14px; font-weight:600; }
+.bestbtn svg { width:19px; height:19px; }
+.nextbtn { flex:1.45; height:48px; border-radius:10px; background:linear-gradient(180deg,#81B64C,#639F49);
+           box-shadow:0 4px 9px rgba(76,122,38,.45); color:#FFFFFF; display:grid; place-items:center;
+           font-size:18px; font-weight:700; }
+.nextbtn.dis { opacity:.45; }
+.tabbar { border-radius:20px; background:#332F2B; border:1px solid #45413B; padding:5px;
+          display:flex; gap:4px; }
+.tabitem { flex:1; border-radius:16px; padding:4px 8px; display:flex; flex-direction:column;
+           align-items:center; gap:2px; color:#969592; }
+.tabitem.sel { background:rgba(129,182,76,.28); color:#F1F1F1; }
+.tabitem svg { width:20px; height:20px; display:block; }
+.tabitem .tl { font-size:11px; letter-spacing:.4px; font-weight:500; line-height:14px; }
+.tabitem.sel .tl { font-weight:700; }
+
+/* summary screen */
+.sumscroll { flex:1; overflow:hidden; padding:8px 16px 0; display:flex; flex-direction:column; gap:14px; }
+.evalcard { border-radius:14px; background:#F1F1F1; border:1px solid #45413B;
+            box-shadow:0 5px 12px rgba(0,0,0,.35); overflow:hidden; flex:none; }
+.evalcard .top { height:26px; background:#4C4847; }
+.evalcard svg { display:block; }
+.grid3p { display:grid; grid-template-columns:86px 1fr 1fr; gap:8px; align-items:center; flex:none; }
+.grid3g { display:grid; grid-template-columns:104px 1fr 1fr; gap:8px; align-items:center; flex:none; }
+.grid4 { display:grid; grid-template-columns:104px 1fr 34px 1fr; align-items:center; flex:none; }
+.plabel { font-size:16px; font-weight:600; color:#F1F1F1; }
+.pcol { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+.pname { font-size:13px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden;
+         text-overflow:ellipsis; max-width:100%; text-align:center; line-height:17px; }
+.pava { width:84px; height:84px; border-radius:12px; display:grid; place-items:center;
+        font-size:32px; font-weight:800; }
+.pava.w { background:#F2F2F2; border:3px solid #86C94C; color:#263238; }
+.pava.b { background:#37474F; border:3px solid #000000; color:#FFFFFF; }
+.accbox { border-radius:10px; text-align:center; padding:10px 0; font-size:20px; font-weight:800; }
+.accbox.w { background:#F1F1F1; border:1px solid #EDEAE3; color:#191919; }
+.accbox.b { background:#4C4847; border:1px solid #45413B; color:#FFFFFF; }
+.divider { height:1px; background:#45413B; flex:none; }
+.classrow { height:38px; }
+.classlabel { font-size:16px; font-weight:600; color:#F1F1F1; }
+.count { text-align:center; font-size:18px; font-weight:800; }
+.classicon { width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
+             color:#FFFFFF; font-size:13px; font-weight:800; box-shadow:0 3px 6px rgba(0,0,0,.30); }
+.chevbtn { display:grid; place-items:center; height:40px; color:#969592; font-size:22px; flex:none; }
+.chevbtn .rot { transform:rotate(180deg); display:block; }
+.avgnum { text-align:center; font-size:15px; font-weight:700; color:#F1F1F1; }
+.advtitle { text-align:center; font-size:20px; font-weight:700; letter-spacing:.6px;
+            color:#F1F1F1; padding-top:18px; flex:none; }
+.advrow { height:44px; }
+.advicon { width:36px; height:36px; border-radius:50%; background:#81B64C; display:grid;
+           place-items:center; color:#FFFFFF; }
+.advicon svg { width:20px; height:20px; }
+.lockicon { color:#969592; display:grid; place-items:center; }
+.lockicon svg { width:22px; height:22px; }
+.advdetail { font-size:13px; line-height:18px; color:#969592; padding:0 8px 6px 104px; flex:none; }
+.viewstats { display:flex; align-items:center; justify-content:center; gap:6px; padding-top:12px;
+             color:#969592; font-size:14px; flex:none; }
+.viewstats svg { width:20px; height:20px; }
+.viewstats .rot { transform:rotate(180deg); display:block; }
+.sumactions { display:flex; gap:12px; flex:none; }
+.sumact { flex:1; height:54px; border-radius:12px; background:#3E3B38; border:1px solid #4C4847;
+          color:#EDF4F8; display:flex; align-items:center; justify-content:center; gap:8px;
+          font-size:15px; font-weight:600; }
+.sumact svg { width:20px; height:20px; }
+.keyhead { font-size:16px; font-weight:700; color:#F1F1F1; flex:none; }
+.keycard { background:#332F2B; border:1px solid #45413B; border-radius:16px;
+           box-shadow:0 2px 6px rgba(0,0,0,.25); padding:12px; display:flex; align-items:center;
+           gap:10px; flex:none; }
+.keybadge { width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
+            color:#FFFFFF; font-size:13px; font-weight:800; flex:none;
+            box-shadow:0 3px 6px rgba(0,0,0,.30); }
+.keymid { flex:1; min-width:0; }
+.keyt { font-size:16px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden;
+        text-overflow:ellipsis; }
+.keys { font-size:12px; color:#969592; margin-top:2px; }
+.keychev { font-size:22px; color:#969592; flex:none; }
+.cta { flex:none; margin:0 16px 8px; height:60px; border-radius:10px;
+       background:linear-gradient(180deg,#81B64C,#639F49);
+       box-shadow:0 5px 11px rgba(76,122,38,.45); color:#FFFFFF; display:grid; place-items:center;
+       font-size:18px; font-weight:700; }
+
+/* empty state */
+.empty { flex:1; display:flex; align-items:center; justify-content:center; padding:0 28px; }
+.empty-col { display:flex; flex-direction:column; align-items:center; gap:14px; width:100%; }
+.medallion { width:88px; height:88px; border-radius:50%; background:#332F2B; border:1px solid #45413B;
+             box-shadow:0 8px 16px rgba(0,0,0,.40); display:grid; place-items:center;
+             font-size:44px; color:#81B64C; }
+.empty-title { font-size:22px; font-weight:700; color:#F1F1F1; text-align:center; }
+.empty-sub { font-size:14px; color:#969592; text-align:center; line-height:20px; }
+.empty .btn { width:100%; height:52px; border-radius:14px; font-size:14px; font-weight:600; }
+
+/* import dropdown menu */
+.menu { position:absolute; top:92px; right:12px; width:232px; background:#37332E; border-radius:12px;
+        box-shadow:0 10px 24px rgba(0,0,0,.50); padding:6px 0; z-index:30; }
+.menu-item { padding:12px 16px; font-size:14px; color:#F1F1F1; }
+
+/* dialogs */
+.scrim { position:absolute; inset:0; background:rgba(0,0,0,.55); z-index:40; }
+.dialog { position:absolute; left:24px; right:24px; background:#332F2B; border-radius:20px;
+          padding:24px; z-index:41; box-shadow:0 12px 32px rgba(0,0,0,.50); }
+.dlg-title { font-size:22px; font-weight:500; color:#F1F1F1; margin-bottom:14px; }
+.dlg-text { font-size:14px; line-height:20px; color:#969592; margin-bottom:14px; }
+.field { border:1.5px solid #81B64C; border-radius:6px; padding:14px 12px 10px; position:relative;
+         margin-top:8px; }
+.field .flabel { position:absolute; top:-9px; left:10px; background:#332F2B; padding:0 4px;
+                 font-size:12px; color:#81B64C; }
+.field .fval { font-size:16px; color:#F1F1F1; }
+.field .fph { font-size:15px; color:#969592; }
+.dlg-row { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+.dlg-btn { color:#81B64C; font-size:14px; font-weight:500; padding:8px 10px; }
+.dlg-btn.dis { opacity:.38; }
+.gameitem { padding:8px 0; }
+.gameitem .gt { font-size:15px; font-weight:600; color:#F1F1F1; white-space:nowrap;
+                overflow:hidden; text-overflow:ellipsis; }
+.gameitem .gs { font-size:12px; color:#969592; margin-top:2px; }
+.spin { width:18px; height:18px; border-radius:50%; border:2px solid #45413B;
+        border-top-color:#81B64C; display:inline-block; vertical-align:-3px; margin-right:8px; }
 """
+
 
 BOARD_JS = """
 const PIECES = __PIECES_JSON__;
@@ -390,140 +536,522 @@ def statusbar() -> str:
             f'<span class="right">{signal}<span>4.5G</span>{battery}</span></div>')
 
 
-def header(bordered: bool = False) -> str:
-    cls = "header bordered" if bordered else "header"
-    return (f'<div class="{cls}"><span style="display:flex;color:#B8B8B8">{ICON_BACK}</span>'
-            f'<span class="title">Game Review</span>'
-            f'<span class="ricons"><span style="display:flex">{ICON_COACH_SEARCH}</span>'
-            f'<span style="display:flex">{ICON_GEAR}</span></span></div>')
+ICON_FLIP = svg_wrap(
+    "0 0 24 24",
+    '<path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08a6 6 0 1 1-1.41-6.24L13 11h7V4l-2.35 2.35Z" fill="currentColor"/>', 24)
+ICON_SEARCH = svg_wrap(
+    "0 0 24 24",
+    '<circle cx="10.5" cy="10.5" r="6.3" stroke="currentColor" stroke-width="2.1" fill="none"/>'
+    '<path d="M15.3 15.3L20.5 20.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>', 24)
+ICON_LISTTAB = svg_wrap(
+    "0 0 24 24",
+    '<path d="M4 6.2h2.6v2.6H4zM9.5 6.2H20M4 10.7h2.6v2.6H4zM9.5 10.7H20M4 15.2h2.6v2.6H4zM9.5 15.2H20" '
+    'stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none"/>', 24)
+ICON_INFO = svg_wrap(
+    "0 0 24 24",
+    '<circle cx="12" cy="12" r="8.6" stroke="currentColor" stroke-width="2" fill="none"/>'
+    '<circle cx="12" cy="8.1" r="1.5" fill="currentColor"/>'
+    '<path d="M12 11.2v4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>', 24)
 
 
-def coach_bubble(title=None, eval_chip=None, body="", plain=False) -> str:
-    body_cls = "bubble-body plain" if plain else "bubble-body"
-    head = ""
-    if title is not None:
-        chip = f'<span class="evalchip">{eval_chip}</span>' if eval_chip else ""
-        head = (f'<div class="bubble-head"><span class="bookdot">{ICON_BOOK}</span>'
-                f'<span class="bubble-title">{title}</span>{chip}</div>')
-    return (f'<div class="coachrow"><div class="coach">{COACH_AVATAR}</div>'
-            f'<div class="bubble">{head}<div class="{body_cls}">{body}</div></div></div>')
+def header(back_enabled: bool = True, summary: bool = False) -> str:
+    """App header: back chip, centred title, flip + engine chips."""
+    cls = "hdr sum" if summary else "hdr"
+    dis = "" if back_enabled else " dis"
+    return (f'<div class="{cls}">'
+            f'<span class="hchip{dis}">{ICON_BACK}</span>'
+            f'<span class="htitle">Game Review</span>'
+            f'<span class="hchip">{ICON_FLIP}</span>'
+            f'<span class="hchip">{ICON_GEAR}</span>'
+            f'</div>')
 
 
-CLASS_ROWS = [
-    # label, left, icon html, right, colour
-    ("Brilliant", "0", '<span>!!</span>', "0", "#2BD9C4", "#25B7A5"),
-    ("Great", "0", '<span>!</span>', "0", "#7FA8DC", "#84A9D6"),
-    ("Book", "2", ICON_BOOK, "1", "#DDB98E", "#D3A97E"),
-    ("Mistake", "0", '<span>?</span>', "0", "#F6A95C", "#EE9B4B"),
-    ("Miss", "0", '<span>&#10005;</span>', "0", "#F57F72", "#EE6F63"),
-    ("Blunder", "0", '<span>??</span>', "0", "#F5503F", "#F23E33"),
+def empty_header() -> str:
+    """No-game header: app title + Import button."""
+    return ('<div class="hdr">'
+            '<span class="apptitle">\u265e Chess Review Studio</span>'
+            '<span class="importbtn">Import \u25be</span>'
+            '</div>')
+
+
+# ---------------------------------------------------------------- board
+# Board layer composited with PIL from the app's own ejgfv piece PNGs
+# (android/app/src/main/res/drawable-nodpi) on the Green board, from
+# Black's perspective (the app's flipped=true default): last-move
+# highlight on g8->f6, best-move arrow d1->b3, coordinates and the
+# Great (!) classification badge - mirroring Board() in ChessReviewApp.kt.
+_REPO = BASE.parent.parent
+_PIECE_PNG = _REPO / "android" / "app" / "src" / "main" / "res" / "drawable-nodpi"
+_FONT_CANDIDATES = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
 ]
 
 
-def class_rows() -> str:
+def _pil_font(px: int):
+    from PIL import ImageFont
+
+    for path in _FONT_CANDIDATES:
+        try:
+            return ImageFont.truetype(path, px)
+        except Exception:
+            continue
+    return ImageFont.load_default()
+
+
+def _board_uri() -> str:
+    import base64
+    import io
+
+    from PIL import Image, ImageDraw
+
+    fen = "rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R"
+    light, dark = (235, 236, 208), (115, 149, 82)
+    S, sq = 824, 103
+    img = Image.new("RGB", (S, S), dark)
+    d = ImageDraw.Draw(img)
+
+    def blend(base, over, a):
+        return tuple(int(base[i] * (1 - a) + over[i] * a) for i in range(3))
+
+    # squares (flipped: display col c -> file 7-c, display row r -> rank r)
+    for r in range(8):
+        for c in range(8):
+            file, rank = 7 - c, r
+            base = light if (file + rank) % 2 == 1 else dark
+            if "abcdefgh"[file] + str(rank + 1) in ("g8", "f6"):
+                base = blend(base, (255, 235, 120), 105 / 255)
+            d.rectangle([c * sq, r * sq, (c + 1) * sq - 1, (r + 1) * sq - 1], fill=base)
+
+    # pieces
+    pos = {}
+    for ri, row in enumerate(fen.split(" ")[0].split("/")):
+        rank, file = 7 - ri, 0
+        for ch in row:
+            if ch.isdigit():
+                file += int(ch)
+            else:
+                pos[(file, rank)] = ch
+                file += 1
+    for (file, rank), ch in pos.items():
+        c, r = 7 - file, rank
+        name = ("w" if ch.isupper() else "b") + ch.upper().lower()
+        p = Image.open(_PIECE_PNG / f"piece_{name}.png").convert("RGBA")
+        size = int(sq * 0.91)
+        p = p.resize((size, size), Image.LANCZOS)
+        img.paste(p, (c * sq + (sq - size) // 2, r * sq + (sq - size) // 2), p)
+
+    def center(file, rank):
+        return ((7 - file + 0.5) * sq, (rank + 0.5) * sq)
+
+    # best-move arrow d1 -> b3 (BestMoveGreen #43A047)
+    d.line([center(3, 0), center(1, 2)], fill=(67, 160, 71), width=int(sq * 0.14))
+    tc = center(1, 2)
+    d.ellipse([tc[0] - sq * 0.20, tc[1] - sq * 0.20, tc[0] + sq * 0.20, tc[1] + sq * 0.20],
+              fill=(67, 160, 71))
+
+    # coordinates (0.18 * square, opposite colour, bold)
+    font = _pil_font(int(sq * 0.18))
+    for r in range(8):  # rank labels, left column (file h when flipped)
+        col = dark if (7 + r) % 2 == 1 else light
+        d.text((6, r * sq + 4), str(r + 1), font=font, fill=col)
+    for c in range(8):  # file labels, bottom row (rank 1 when flipped)
+        file = 7 - c
+        col = dark if (file + 0) % 2 == 1 else light
+        txt = "abcdefgh"[file]
+        tw = d.textlength(txt, font=font)
+        d.text(((c + 1) * sq - 6 - tw, S - 4 - int(sq * 0.18)), txt, font=font, fill=col)
+
+    # Great (!) badge on f6: top-end, -6dp y offset, 0.52 * square
+    bc, br, bd = 2, 5, int(sq * 0.52)
+    bx, by = (bc + 1) * sq - bd, br * sq - 12
+    d.ellipse([bx, by, bx + bd, by + bd], fill=(116, 154, 191), outline=(255, 255, 255), width=3)
+    f2 = _pil_font(int(sq * 0.24))
+    tw = d.textlength("!", font=f2)
+    d.text((bx + (bd - tw) / 2, by + bd / 2 - sq * 0.13), "!", font=f2, fill=(255, 255, 255))
+
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+BOARD_URI = _board_uri()
+
+# ------------------------------------------------------- sample game data
+# Opera Game (Paul Morphy vs Duke Karl / Count Isouard, Paris 1858) -
+# the app's built-in sample game, shown after a full scan at ply 12
+# (…Nf6, labelled Great). Labels/colours mirror labelColor() +
+# shortLabel() (full label word) in the app.
+LABEL_COLORS = {
+    "Brilliant": "#26C2A3", "Great": "#749BBF", "Book": "#D5A47D",
+    "Mistake": "#FFA459", "Miss": "#FF7769", "Blunder": "#FA412D",
+}
+LABEL_SYMBOLS = {
+    "Brilliant": "!!", "Great": "!", "Book": "📖",
+    "Mistake": "?", "Miss": "✕", "Blunder": "??",
+}
+# ply (1-based) -> (san, label)
+MOVE_LABELS = {
+    1: ("e4", "Book"), 2: ("e5", "Book"), 3: ("Nf3", "Book"), 4: ("d6", "Book"),
+    5: ("d4", "Great"), 6: ("Bg4", "Book"), 7: ("dxe5", "Great"), 8: ("Bxf3", "Mistake"),
+    9: ("Qxf3", "Great"), 10: ("dxe5", "Book"), 11: ("Bc4", "Great"), 12: ("Nf6", "Great"),
+    13: ("Qb3", "Great"), 14: ("Qe7", "Mistake"), 15: ("Nc3", "Great"), 16: ("c6", "Book"),
+    17: ("Bg5", "Great"), 18: ("b5", "Miss"), 19: ("Nxb5", "Brilliant"),
+    20: ("cxb5", "Mistake"), 21: ("Bxb5+", "Brilliant"), 22: ("Nbd7", "Great"),
+    23: ("O-O-O", "Brilliant"), 24: ("Rd8", "Mistake"), 25: ("Rxd7", "Great"),
+    26: ("Rxd7", "Miss"), 27: ("Rd1", "Great"), 28: ("Qe6", "Mistake"),
+    29: ("Bxd7+", "Brilliant"), 30: ("Nxd7", "Blunder"), 31: ("Qb8+", "Brilliant"),
+    32: ("Nxb8", "Mistake"), 33: ("Rd8#", "Brilliant"),
+}
+CURRENT_PLY = 12
+SUMMARY_TEXT = ("Brilliant 6 • Great 11 • Book 7 • Mistake 6 • Miss 2 • Blunder 1\n"
+                "White avg loss 9 cp • Black avg loss 48 cp")
+
+
+def coach_html() -> str:
+    badge = '<span class="bbadge" style="background:#749BBF">!</span>'
+    return (
+        '<div class="coachwrap" style="margin-top:8px"><div class="coachrow">'
+        f'<div class="coachava">{COACH_AVATAR}</div>'
+        '<div class="bubble"><div class="bubble-head">'
+        f'{badge}<span class="bubble-title">Nf6 is the best move</span>'
+        '<span class="evalpill">+0.31</span></div>'
+        '<div class="bubble-body">Stockfish&#8217;s top choice. Line: Nf6 Be7 Qb3 Qe7</div>'
+        '</div></div></div>')
+
+
+def slot_html(scanning: bool) -> str:
+    if scanning:
+        return (
+            '<div class="slot" style="margin-top:8px"><div class="strip">'
+            '<div class="strip-row">'
+            '<span class="strip-label">Move 12/33 • White to move • ongoing • '
+            'Scanning 12/34 (Balanced)</span>'
+            '<span class="strip-meta">depth 14 • nodes 182340 • 421000 nps</span>'
+            '<span class="stopbtn">Stop</span></div>'
+            '<div class="strip-bar"><i style="width:35%"></i></div>'
+            '</div></div>')
+    return ('<div class="slot" style="margin-top:8px">'
+            '<span class="slotline">12/33 • White to move • ongoing</span></div>')
+
+
+def chips_html() -> str:
+    return ('<div class="gamechips" style="margin-top:8px">'
+            '<span class="gchip sel">Game 1: Paul Morphy vs Duke Karl / Count Isouard • Opera Game</span>'
+            '<span class="gchip">Game 2: Paul Morphy vs Adolf Anderssen • London 1858</span>'
+            '</div>')
+
+
+def board_html() -> str:
+    return (f'<div class="boardwrap" style="margin-top:8px">'
+            f'<img class="boardimg" src="{BOARD_URI}" alt=""></div>')
+
+
+def movestrip_html() -> str:
+    items = [
+        ("6.", "Bc4", "Great", False),
+        ("", "Nf6", "Great", True),
+        ("7.", "Qb3", "Great", False),
+        ("", "Qe7", "Mistake", False),
+        ("8.", "Nc3", "Great", False),
+    ]
     out = []
-    for label, left, icon, right, colour, bg in CLASS_ROWS:
+    for num, san, label, sel in items:
+        num_html = f'<span class="ms-num">{num}</span>' if num else ""
+        cls = "ms-chip sel" if sel else "ms-chip"
+        san_cls = "ms-san sel" if sel else "ms-san"
+        out.append(
+            f'<span class="ms-item">{num_html}<span class="{cls}">'
+            f'<span class="ms-sym" style="color:{LABEL_COLORS[label]}">{LABEL_SYMBOLS[label]}</span>'
+            f'<span class="{san_cls}">{san}</span></span></span>')
+    return ('<div class="movestrip" style="margin-top:8px">'
+            '<span class="ms-arrow">&lt;</span>'
+            f'<div class="ms-list">{"".join(out)}</div>'
+            '<span class="ms-arrow">&gt;</span></div>')
+
+
+def move_cell(san: str, label: str) -> str:
+    color = LABEL_COLORS[label]
+    return (f'<span class="mcell" style="background:{color}">'
+            f'<span class="mdot" style="background:{color}"></span>'
+            f'<span class="mtext">{san} • {label}</span></span>')
+
+
+def movelist_html() -> str:
+    # List auto-scrolled to the current move (ply 12, row 7-9 visible).
+    rows = []
+    for number in (7, 8, 9, 10):
+        w_san, w_lab = MOVE_LABELS[2 * number - 1]
+        b_san, b_lab = MOVE_LABELS[2 * number]
+        rows.append(
+            f'<div class="mrow"><span class="mnum2">{number}.</span>'
+            f'{move_cell(w_san, w_lab)}{move_cell(b_san, b_lab)}</div>')
+    return f'<div class="mlist">{"".join(rows)}</div>'
+
+
+def engine_tab_html() -> str:
+    return (
+        '<div class="engbtnrow">'
+        '<span class="btn primary" style="flex:1.25">Analyze game</span>'
+        '<span class="btn outline" style="flex:1">This position</span>'
+        '<span class="btn outline dis" style="flex:.85">Stop</span></div>'
+        '<div class="card mt12"><div class="card-title">Stockfish</div>'
+        '<div class="panel-eval">+0.31</div>'
+        '<div class="panel-line">Best: Qb3</div>'
+        '<div class="panel-line">Qb3 Qe7 Nc3 c6</div>'
+        '<div class="panel-meta">depth 16 • nodes 412207 • 388120 nps</div></div>'
+        '<div class="tip">Tip: while a scan runs, the board, evaluation, best move, '
+        'move counter, navigation and Stop stay pinned above. The Moves tab follows '
+        'the scan automatically.</div>')
+
+
+def engine_tab_top_html() -> str:
+    return (
+        '<div class="card"><div class="st-status">Stockfish sf_19 ready</div>'
+        '<div class="st-line">34/34 positions scanned · Balanced</div></div>'
+        '<div class="eng-title">Scan preset</div>'
+        '<div class="presetrow"><span class="preset">Quick</span>'
+        '<span class="preset sel">Balanced</span><span class="preset">Deep</span></div>'
+        '<div class="switchrow"><span>Auto-analyze position</span>'
+        '<span class="switch"><span class="knob"></span></span></div>')
+
+
+def game_tab_html() -> str:
+    summary = SUMMARY_TEXT.replace("\n", "<br>")
+    return (
+        '<div class="gametop"><span class="btn primary" style="flex:1">Review summary</span>'
+        '<span class="btn outline">Import \u25be</span></div>'
+        '<div class="card mt12"><div class="card-title">Review summary</div>'
+        f'<div class="card-line">{summary}</div></div>'
+        '<div class="card mt12"><div class="card-title">Game</div>'
+        '<div class="card-line">Paul Morphy vs Duke Karl / Count Isouard • Opera Game</div>'
+        '<div class="card-line">Result 1-0 • 33 moves</div>'
+        '<div class="card-line">Move 12/33</div></div>'
+        '<div class="copybtn mt12">Copy PGN</div>'
+        '<div class="tip">Native Kotlin app · Stockfish sf_19 runs on-device '
+        '(no WebView). Move labels appear in the Moves tab after a scan.</div>')
+
+
+def bottom_chrome_html(tab: str) -> str:
+    def item(key, icon, label):
+        cls = "tabitem sel" if tab == key else "tabitem"
+        return f'<span class="{cls}">{icon}<span class="tl">{label}</span></span>'
+
+    return (
+        '<div class="bottomchrome" style="margin-top:8px">'
+        '<div class="actrow">'
+        f'<span class="bestbtn">{ICON_SEARCH}Best move</span>'
+        '<span class="nextbtn">Next</span></div>'
+        '<div class="tabbar">'
+        f'{item("moves", ICON_LISTTAB, "Moves")}'
+        f'{item("engine", ICON_GEAR, "Engine")}'
+        f'{item("game", ICON_INFO, "Game")}'
+        '</div></div>')
+
+
+def review_screen(tab="moves", scanning=False, chips=False, dialog="", engine_top=False) -> str:
+    parts = [statusbar(), header(back_enabled=not scanning)]
+    if chips:
+        parts.append(chips_html())
+    parts.append(coach_html())
+    parts.append(slot_html(scanning))
+    parts.append(board_html())
+    parts.append('<div class="hint" style="margin-top:8px"></div>')
+    parts.append(movestrip_html())
+    if tab == "moves":
+        content = movelist_html()
+    elif tab == "engine":
+        content = (engine_tab_top_html() + engine_tab_html()) if engine_top else engine_tab_html()
+    else:
+        content = game_tab_html()
+    parts.append(f'<div class="tabarea" style="margin-top:8px">{content}</div>')
+    parts.append(bottom_chrome_html(tab))
+    if dialog:
+        parts.append('<div class="scrim"></div>' + dialog)
+    return '<div class="screen" style="padding:8px 0">' + "".join(parts) + "</div>"
+
+
+def empty_body_html() -> str:
+    return (
+        '<div class="empty"><div class="empty-col">'
+        '<div class="medallion">♞</div>'
+        '<div class="empty-title">Import a game to start reviewing</div>'
+        '<div class="empty-sub">Paste a PGN, open a file, load the sample game '
+        '— or pull your latest games straight from Chess.com.</div>'
+        '<div style="height:4px;width:100%"></div>'
+        '<span class="btn primary">Import from Chess.com</span>'
+        '<span class="btn outline">Load sample game</span>'
+        '</div></div>')
+
+
+def empty_screen(menu_open=False, dialog="") -> str:
+    parts = [statusbar(), empty_header(), empty_body_html()]
+    if menu_open:
+        items = "".join(
+            f'<div class="menu-item">{label}</div>'
+            for label in ("Paste PGN", "Import from Chess.com", "Open file", "Load sample game"))
+        parts.append(f'<div class="menu">{items}</div>')
+    if dialog:
+        parts.append('<div class="scrim"></div>' + dialog)
+    return '<div class="screen" style="padding:8px 0">' + "".join(parts) + "</div>"
+
+
+def paste_dialog_html() -> str:
+    return (
+        '<div class="dialog" style="top:318px">'
+        '<div class="dlg-title">Paste PGN</div>'
+        '<div class="field" style="min-height:168px"><span class="flabel">PGN from Chess.com, Lichess, or a file</span>'
+        '<div class="fval" style="line-height:22px">1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 '
+        '5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6</div></div>'
+        '<div class="dlg-row"><span class="dlg-btn">Cancel</span>'
+        '<span class="dlg-btn">Load game</span></div></div>')
+
+
+def chesscom_user_dialog_html() -> str:
+    return (
+        '<div class="dialog" style="top:340px">'
+        '<div class="dlg-title">Import from Chess.com</div>'
+        '<div class="dlg-text">Enter a Chess.com username to load their most recent games.</div>'
+        '<div class="field"><span class="flabel">Chess.com username</span>'
+        '<div class="fval">magnuscarlsen</div></div>'
+        '<div class="dlg-row"><span class="dlg-btn">Cancel</span>'
+        '<span class="dlg-btn">Fetch games</span></div></div>')
+
+
+def chesscom_games_dialog_html() -> str:
+    games = [
+        ("MagnusCarlsen vs HansNiemann", "2830 vs 2740 • 1-0 • rapid • rated"),
+        ("GukeshD vs MagnusCarlsen", "2780 vs 2835 • 1/2-1/2 • blitz • rated"),
+        ("MagnusCarlsen vs Firouzja2003", "2830 vs 2800 • 0-1 • bullet • rated"),
+        ("Nakamura vs MagnusCarlsen", "2810 vs 2830 • 1/2-1/2 • rapid • casual"),
+    ]
+    items = "".join(
+        f'<div class="gameitem"><div class="gt">{t}</div><div class="gs">{s}</div></div>'
+        for t, s in games)
+    return (
+        '<div class="dialog" style="top:322px">'
+        '<div class="dlg-title">Games by magnuscarlsen</div>'
+        f'<div style="max-height:240px;overflow:hidden">{items}</div>'
+        '<div class="dlg-row"><span class="dlg-btn">Close</span></div></div>')
+
+
+def eval_graph_svg() -> str:
+    cps = [10, 25, 40, -15, 35, 55, 80, 30, 110, 150, 120, 70, 130, 95, 160, 190,
+           230, 210, 280, 330, 290, 360, 410, 380, 440, 460, 420, 470, 490, 500, 495, 500, 500]
+    pts = []
+    for i, cp in enumerate(cps):
+        x = i / (len(cps) - 1) * 380
+        y = 22 - max(-600, min(600, cp)) / 600 * 19.8
+        pts.append(f"{x:.1f},{y:.1f}")
+    last = pts[-1].split(",")
+    return (
+        '<svg width="380" height="44" viewBox="0 0 380 44">'
+        '<line x1="0" y1="22" x2="380" y2="22" stroke="#D8D3C8" stroke-width="1.5"/>'
+        f'<polyline points="{" ".join(pts)}" fill="none" stroke="#312E2B" stroke-width="3" '
+        'stroke-linejoin="round" stroke-linecap="round"/>'
+        f'<circle cx="{last[0]}" cy="{last[1]}" r="4" fill="#FFFFFF"/>'
+        f'<circle cx="{last[0]}" cy="{last[1]}" r="2.2" fill="#312E2B"/></svg>')
+
+
+CLASS_COUNTS = [
+    ("Brilliant", "6", "!!", "0"),
+    ("Great", "9", "!", "2"),
+    ("Book", "2", "📖", "5"),
+    ("Mistake", "0", "?", "6"),
+    ("Miss", "0", "✕", "2"),
+    ("Blunder", "0", "??", "1"),
+]
+
+
+def class_rows_html() -> str:
+    out = []
+    for label, w, sym, b in CLASS_COUNTS:
+        color = LABEL_COLORS[label]
         out.append(
             f'<div class="grid4 classrow"><span class="classlabel">{label}</span>'
-            f'<span class="count" style="color:{colour}">{left}</span>'
-            f'<span class="classicon" style="background:{bg}">{icon}</span>'
-            f'<span class="count" style="color:{colour}">{right}</span></div>')
+            f'<span class="count" style="color:{color}">{w}</span>'
+            f'<span class="classicon" style="background:{color}">{sym}</span>'
+            f'<span class="count" style="color:{color}">{b}</span></div>')
     return "".join(out)
 
 
-def players_block() -> str:
-    return (
-        '<div class="grid3"><span></span>'
-        '<span class="pname">SeymourButz6969</span>'
-        '<span class="pname">Laiser_unrated</span></div>'
-        '<div class="grid3 avatars"><span class="plabel">Players</span>'
-        f'<span class="avatar white">{DUCK_AVATAR}</span>'
-        f'<span class="avatar black">{HERO_AVATAR}</span></div>'
-        '<div class="grid3 accrow"><span class="plabel">Accuracy</span>'
-        '<span class="accbox white">100.0</span>'
-        '<span class="accbox black">100.0</span></div>')
-
-
-def summary_page() -> str:
-    bubble = coach_bubble(
-        body="There are some great moves to review in an otherwise tough game. Let&#8217;s take a look!",
-        plain=True)
-    return (
-        '<div class="screen">' + statusbar() + header() + bubble
-        + '<div class="evalcard"><div class="line"></div><div class="dot"></div></div>'
-        + players_block()
-        + '<div class="divider"></div>'
-        + '<div style="padding-top:12px">' + class_rows() + '</div>'
-        + f'<div class="chevrond">{ICON_CHEV_D}</div>'
-        + '<div class="startbtn">Start Review</div>'
-        + '</div>')
-
-
-def details_page() -> str:
+def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
     adv = [
-        ("Opening", ICON_THUMB),
-        ("Tactics", ICON_CHECK),
-        ("Strategy", ICON_CHECK),
+        ("Opening", ICON_THUMB, "Book moves — White 2 • Black 5 • Book until 8… c6"),
+        ("Tactics", ICON_CHECK, "15… Nxd7 • Blunder (180 cp lost)"),
+        ("Strategy", ICON_CHECK, "Avg cp loss — White 9 • Black 48"),
     ]
-    adv_rows = "".join(
-        f'<div class="grid4 advrow"><span class="classlabel">{label}</span><span></span>'
-        f'<span class="advicon">{icon}</span>'
-        f'<span class="lockicon">{ICON_LOCK}</span></div>' for label, icon in adv)
+    adv_html = []
+    for label, icon, detail in adv:
+        adv_html.append(
+            f'<div class="grid4 advrow" style="grid-template-columns:104px 1fr 36px 44px"><span class="classlabel">{label}</span><span></span>'
+            f'<span class="advicon">{icon}</span>'
+            f'<span class="lockicon">{ICON_LOCK}</span></div>')
+        if stats_open:
+            adv_html.append(f'<div class="advdetail">{detail}</div>')
+    chev_rot = ' class="rot"' if avg_expanded else ""
+    stats_chev_rot = ' class="rot"' if stats_open else ""
+    avg_html = ""
+    if avg_expanded:
+        avg_html = (
+            '<div class="grid4" style="height:36px">'
+            '<span class="classlabel" style="font-size:15px;font-weight:700">Avg cp loss</span>'
+            '<span class="avgnum">9</span><span></span><span class="avgnum">48</span></div>')
+    key_cards = [
+        ("15… Nxd7 • Blunder", "180 cp lost", "??", "#FA412D"),
+        ("9… b5 • Miss", "130 cp lost", "✕", "#FF7769"),
+        ("13… Rxd7 • Miss", "115 cp lost", "✕", "#FF7769"),
+    ]
+    keys_html = "".join(
+        f'<div class="keycard"><span class="keybadge" style="background:{c}">{s}</span>'
+        f'<span class="keymid"><div class="keyt">{t}</div>'
+        f'<div class="keys">{sub}</div></span>'
+        f'<span class="keychev">›</span></div>'
+        for t, sub, s, c in key_cards)
     return (
-        '<div class="screen">' + statusbar() + header(bordered=True)
-        + '<div style="padding-top:10px">' + class_rows() + '</div>'
-        + f'<div class="chevrond">{ICON_CHEV_D}</div>'
+        # coach row (summary variant: 90x99 avatar, plain bold sentence)
+        '<div class="coachrow">'
+        f'<div class="coachava sum">{COACH_AVATAR}</div>'
+        '<div class="bubble sum"><span class="stext">There are a few tough moments '
+        'to review in this game. Let&#8217;s take a look!</span></div></div>'
+        # eval card
+        f'<div class="evalcard"><div class="top"></div>{eval_graph_svg()}</div>'
+        # players
+        '<div class="grid3p"><span class="plabel">Players</span>'
+        '<div class="pcol"><span class="pname">Paul Morphy</span><span class="pava w">P</span></div>'
+        '<div class="pcol"><span class="pname">Duke Karl / Count Isouard</span>'
+        '<span class="pava b">D</span></div></div>'
+        '<div class="grid3p"><span class="plabel">Accuracy</span>'
+        '<span class="accbox w">66.6</span><span class="accbox b">9.6</span></div>'
+        '<div class="divider"></div>'
+        + class_rows_html()
+        + f'<div class="chevbtn"><span{chev_rot}>⌄</span></div>'
+        + avg_html
         + '<div class="divider"></div>'
-        + '<div class="grid4" style="margin-top:22px"><span class="classlabel">Game Rating</span>'
-          '<span class="ratingbox white">1650</span><span></span>'
-          '<span class="ratingbox black">1650</span></div>'
+        + '<div class="grid3g"><span class="classlabel" style="font-size:15px;font-weight:700">Game Rating</span>'
+          '<span class="accbox w">1433</span><span class="accbox b">1062</span></div>'
         + '<div class="advtitle">Advanced Stats</div>'
-        + adv_rows
-        + f'<div class="viewstats">{ICON_BARS}<span>View All Stats</span></div>'
-        + f'<div class="actionrow"><span class="actionbtn">{ICON_SHARE}Share</span>'
-          f'<span class="actionbtn">{ICON_PLUS}New Game</span></div>'
-        + '<div class="startbtn">Start Review</div>'
-        + '</div>')
+        + "".join(adv_html)
+        + f'<div class="viewstats">{ICON_BARS}<span>View All Stats</span>'
+          f'<span{stats_chev_rot}>⌄</span></div>'
+        + f'<div class="sumactions"><span class="sumact">{ICON_SHARE}Share</span>'
+          f'<span class="sumact">{ICON_PLUS}New Game</span></div>'
+        + '<div class="keyhead">Key moments</div>'
+        + keys_html)
 
 
-def review_page() -> str:
-    bubble = coach_bubble(
-        title="c4 is the last book move", eval_chip="+0.31",
-        body="Immediately pressuring you with a wing pawn.")
-    movestrip = (
-        '<div class="movestrip">'
-        f'<span class="chev">{ICON_CHEV_L}</span>'
-        '<span class="mmove dim">d4</span>'
-        '<span class="mmove">d5</span>'
-        '<span class="mnum">2.</span>'
-        f'<span class="bookdot sm">{ICON_BOOK}</span>'
-        '<span class="mmove current">c4</span>'
-        f'<span style="display:flex">{ICON_BOOKS}</span>'
-        '<span class="chev" style="margin-left:auto">'
-        + ICON_CHEV_R + '</span></div>')
-    bottom = (
-        '<div class="bottombar">'
-        f'<span class="bbtn">{ICON_BULB}<span>Explain</span></span>'
-        f'<span class="bbtn dim">{ICON_BEST}<span>Best</span></span>'
-        f'<span class="bbtn">{ICON_STAR}<span>Skills</span></span>'
-        '<span class="nextbtn">Next</span></div>')
-    if (BASE / "board-review.png").exists():
-        # Board layer rendered with the chess.com-boards-and-pieces
-        # renderer (Green board + ejgfv pieces, black perspective);
-        # see README. Fallback below uses SVG pieces.
-        board_html = ('<div class="boardwrap"><img class="boardimg" src="board-review.png" alt="">'
-                      f'<div class="boardbadge" style="left:288px;top:145px">{ICON_BOOK}</div></div>')
-        script = ""
-    else:
-        board_html = '<div class="board" id="board"></div>'
-        script = ("<script>buildBoard('board',"
-                  "'rnbqkbnr/ppp1pppp/8/3p4/2P5/8/PP1PPPPP/RNBQKBNR b KQkq - 0 2',"
-                  "['c2','c4'],'c4',true);</script>")
+def summary_screen(scroll_px=0, avg_expanded=False, stats_open=False) -> str:
+    inner = summary_inner_html(avg_expanded, stats_open)
+    style = f"transform:translateY(-{scroll_px}px)" if scroll_px else ""
     return (
-        '<div class="screen">' + statusbar() + header() + bubble
-        + board_html
-        + movestrip + bottom
-        + '</div>' + script)
+        '<div class="screen" style="padding:8px 0">'
+        + statusbar() + header(summary=True)
+        + f'<div class="sumscroll"><div style="{style};display:flex;flex-direction:column;gap:14px">'
+        + inner
+        + '</div></div>'
+        + '<div class="cta">Start Review</div></div>')
+
+
 
 
 def page(body: str) -> str:
@@ -535,9 +1063,19 @@ def page(body: str) -> str:
 
 
 PAGES = [
-    ("android-summary", summary_page()),
-    ("android-review", review_page()),
-    ("android-summary-details", details_page()),
+    ("android-empty", empty_screen()),
+    ("android-import-menu", empty_screen(menu_open=True)),
+    ("android-review", review_screen(tab="moves")),
+    ("android-review-scanning", review_screen(tab="moves", scanning=True, chips=True)),
+    ("android-engine", review_screen(tab="engine")),
+    ("android-engine-setup", review_screen(tab="engine", engine_top=True)),
+    ("android-game", review_screen(tab="game")),
+    ("android-summary", summary_screen()),
+    ("android-summary-details", summary_screen(scroll_px=640, avg_expanded=True)),
+    ("android-summary-stats", summary_screen(scroll_px=720, avg_expanded=True, stats_open=True)),
+    ("android-paste-dialog", review_screen(tab="moves", dialog=paste_dialog_html())),
+    ("android-chesscom-dialog", empty_screen(dialog=chesscom_user_dialog_html())),
+    ("android-chesscom-games", empty_screen(dialog=chesscom_games_dialog_html())),
 ]
 
 
