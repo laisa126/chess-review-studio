@@ -10,6 +10,7 @@ All notable changes follow Semantic Versioning.
 - Native Stockfish `sf_19` (arm64) compiled from pinned source in GitHub Actions and launched as a UCI child process for responsive on-device scanning.
 - Dedicated Android GitHub Actions workflow that builds Stockfish, runs Kotlin tests, assembles the debug APK, and verifies the engine binary is packaged.
 - Sticky analysis layout: on Android the board, eval/best-move strip, scan progress with Stop, and navigation stay pinned while only the active tab (Moves/Engine/Game) scrolls; the move list is now a paired vertical list that auto-scrolls and follows scans. On web the review topbar stays sticky on tablet/mobile and the board sticks on larger screens. See `docs/ANALYSIS_UI_PLAN.md`.
+- Clone-style Game Review screens on Android (own icons/copy, inspired by a popular chess app's review flow): summary screen with coach bubble, tappable eval graph, player accuracy and classification-count table, plus a review screen with coach bubble, destination-square classification badge, horizontal move strip, and Moves/Explain/Best/Skills + Next bottom bar. A finished scan now opens the summary automatically.
 
 ## [1.0.0] - 2026-12-26
 

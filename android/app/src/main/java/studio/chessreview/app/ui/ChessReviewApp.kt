@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +35,18 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,12 +73,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import studio.chessreview.app.chess.GameStatus
 import studio.chessreview.app.chess.Move
 import studio.chessreview.app.chess.PgnGame
@@ -77,6 +93,9 @@ import studio.chessreview.app.chess.fileOf
 import studio.chessreview.app.chess.rankOf
 import studio.chessreview.app.chess.squareAt
 import studio.chessreview.app.chess.squareName
+import java.util.Locale
+import kotlin.math.exp
+import kotlin.math.roundToInt
 import studio.chessreview.app.chess.Color as ChessColor
 
 private val BoardLight = Color(0xFFEBECD0)
@@ -91,6 +110,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     var showPasteDialog by remember { mutableStateOf(false) }
     var pasteText by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf(AnalysisTab.MOVES) }
+    var showSummary by remember { mutableStateOf(false) }
+    var wasScanning by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
 
     val fileLauncher = rememberLauncherForActivityResult(
@@ -99,168 +120,251 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
         if (uri != null) viewModel.importUri(uri)
     }
 
-    // Following a scan is easier in the move list, which auto-scrolls to the
-    // position being scanned. Jump there as soon as a scan starts.
+    // A scan auto-switches to the move list (which follows the scan), and
+    // finishing a scan opens the Game Review summary, like a review flow.
     LaunchedEffect(state.isScanning) {
-        if (state.isScanning) selectedTab = AnalysisTab.MOVES
+        if (state.isScanning) {
+            selectedTab = AnalysisTab.MOVES
+            showSummary = false
+        }
+        if (wasScanning && !state.isScanning && state.summaryText.isNotBlank()) {
+            showSummary = true
+        }
+        wasScanning = state.isScanning
     }
 
-    // The screen is NOT one long scroll anymore. Only the tab content below
-    // the controls scrolls; the header, analysis strip, board and navigation
-    // stay pinned while you review or while Stockfish scans the game.
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // Board is width-driven in portrait; the height cap keeps short
-        // landscape screens usable without scrolling the pinned chrome away.
-        val boardSize = minOf(maxWidth - 24.dp, maxHeight * 0.52f)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "♞ Chess Review Studio",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+    val copyGamePgn: () -> Unit = {
+        val currentGame = state.game
+        if (currentGame != null) {
+            val pgn = PgnParser.toPgn(
+                PgnGame(currentGame.headers, currentGame.startPosition, currentGame.moves, currentGame.sans, currentGame.result)
             )
-            ImportMenu(
-                onPaste = { showPasteDialog = true },
-                onOpenFile = {
-                    fileLauncher.launch(arrayOf("text/plain", "text/x-pgn", "application/x-chess-pgn", "*/*"))
-                },
-                onSample = { viewModel.loadSample() }
-            )
+            clipboard.setText(AnnotatedString(pgn))
+            viewModel.setMessage("PGN copied to clipboard.")
         }
+    }
 
-        if (state.gameLabels.size > 1) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(state.gameLabels) { index, label ->
-                    val selected = index == state.gameIndex
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.clickable { viewModel.selectGame(index) }
+    val openFilePicker: () -> Unit = {
+        fileLauncher.launch(arrayOf("text/plain", "text/x-pgn", "application/x-chess-pgn", "*/*"))
+    }
+
+    val game = state.game
+    if (showSummary && game != null) {
+        // Clone-style Game Review summary screen (own layout/text/icons).
+        SummaryScreen(
+            state = state,
+            onCloseReview = { showSummary = false },
+            onStartReview = {
+                showSummary = false
+                selectedTab = AnalysisTab.MOVES
+                viewModel.goToStart()
+            },
+            onSelectPly = { ply ->
+                showSummary = false
+                selectedTab = AnalysisTab.MOVES
+                viewModel.goTo(ply)
+            },
+            onCopyPgn = copyGamePgn,
+            onPaste = { showPasteDialog = true },
+            onOpenFile = openFilePicker,
+            onSample = { viewModel.loadSample() },
+            onFlip = { viewModel.toggleFlip() },
+            onEngine = {
+                showSummary = false
+                selectedTab = AnalysisTab.ENGINE
+            }
+        )
+    } else {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            // Board is width-driven in portrait; the height cap keeps short
+            // landscape screens usable without scrolling the pinned chrome away.
+            val boardSize = minOf(maxWidth - 24.dp, maxHeight * 0.52f)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (game == null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = label,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1
+                            text = "♞ Chess Review Studio",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ImportMenu(
+                            onPaste = { showPasteDialog = true },
+                            onOpenFile = openFilePicker,
+                            onSample = { viewModel.loadSample() }
                         )
                     }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = { if (state.summaryText.isNotBlank()) showSummary = true },
+                            enabled = state.summaryText.isNotBlank()
+                        ) {
+                            Icon(Icons.Filled.ArrowBack, contentDescription = "Review summary")
+                        }
+                        Text(
+                            text = "Game Review",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { viewModel.toggleFlip() }) {
+                            Icon(Icons.Filled.Refresh, contentDescription = "Flip board")
+                        }
+                        IconButton(onClick = { selectedTab = AnalysisTab.ENGINE }) {
+                            Icon(Icons.Filled.Settings, contentDescription = "Engine settings")
+                        }
+                    }
                 }
-            }
-        }
 
-        val game = state.game
-        if (game == null) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Import a PGN to start reviewing a game.")
-            }
-        } else {
-            val displayIndex = state.displayIndex.coerceIn(0, game.moves.size)
-            val position = game.positions[displayIndex]
-            val analysis = state.analyses[displayIndex]
-            val bestMove = analysis?.bestMove?.let { Move.parseUci(it) }
-            val lastMove = if (displayIndex > 0) game.moves[displayIndex - 1] else null
+                if (state.gameLabels.size > 1) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        itemsIndexed(state.gameLabels) { index, label ->
+                            val selected = index == state.gameIndex
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.clickable { viewModel.selectGame(index) }
+                            ) {
+                                Text(
+                                    text = label,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
 
-            AnalysisStatusStrip(
-                state = state,
-                gameTitle = game.title,
-                displayIndex = displayIndex,
-                totalMoves = game.moves.size,
-                turnText = if (position.turn == ChessColor.WHITE) "White" else "Black",
-                statusText = statusText(position),
-                onStop = { viewModel.stopAnalysis() }
-            )
+                if (game == null) {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Import a PGN to start reviewing a game.")
+                    }
+                } else {
+                    val displayIndex = state.displayIndex.coerceIn(0, game.moves.size)
+                    val position = game.positions[displayIndex]
+                    val analysis = state.analyses[displayIndex]
+                    val bestMove = analysis?.bestMove?.let { Move.parseUci(it) }
+                    val lastMove = if (displayIndex > 0) game.moves[displayIndex - 1] else null
+                    val lastLabel = if (displayIndex > 0) state.moveLabels[displayIndex - 1] else null
+                    val badgeSymbol = classificationSymbol(lastLabel?.label)
+                    val badgeColor = labelColor(lastLabel?.label, false)
 
-            // Pinned board: the eval bar stretches to exactly the board height.
-            Row(
-                modifier = Modifier.height(boardSize),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                EvalBar(
-                    evalWhiteCp = analysis?.evalWhiteCp,
-                    mateWhite = analysis?.mateWhite,
-                    modifier = Modifier.width(16.dp).fillMaxHeight()
-                )
-                Board(
-                    position = position,
-                    flipped = state.flipped,
-                    selectedSquare = state.selectedSquare,
-                    lastMove = lastMove,
-                    bestMove = bestMove,
-                    onSquare = { viewModel.selectSquare(it) },
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                )
-            }
+                    CoachBubble(
+                        headline = coachHeadline(game, state, displayIndex),
+                        body = coachBody(game, state, displayIndex),
+                        badgeSymbol = badgeSymbol,
+                        badgeColor = badgeColor,
+                        evalText = evalChipText(analysis)
+                    )
 
-            NavigationControls(
-                canGoBack = displayIndex > 0,
-                canGoForward = displayIndex < game.moves.size,
-                onStart = { viewModel.goToStart() },
-                onBack = { viewModel.goBack() },
-                onForward = { viewModel.goForward() },
-                onEnd = { viewModel.goToEnd() },
-                onFlip = { viewModel.toggleFlip() }
-            )
+                    AnalysisStatusStrip(
+                        state = state,
+                        displayIndex = displayIndex,
+                        totalMoves = game.moves.size,
+                        turnText = if (position.turn == ChessColor.WHITE) "White" else "Black",
+                        statusText = statusText(position),
+                        onStop = { viewModel.stopAnalysis() }
+                    )
 
-            if (state.selectedSquare >= 0) {
-                Text(
-                    text = "Selected ${squareName(state.selectedSquare)} — tap a highlighted square to move.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+                    // Pinned board: the eval bar stretches to exactly the board height.
+                    Row(
+                        modifier = Modifier.height(boardSize),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        EvalBar(
+                            evalWhiteCp = analysis?.evalWhiteCp,
+                            mateWhite = analysis?.mateWhite,
+                            modifier = Modifier.width(16.dp).fillMaxHeight()
+                        )
+                        Board(
+                            position = position,
+                            flipped = state.flipped,
+                            selectedSquare = state.selectedSquare,
+                            lastMove = lastMove,
+                            bestMove = bestMove,
+                            badgeSymbol = badgeSymbol,
+                            badgeColor = badgeColor,
+                            onSquare = { viewModel.selectSquare(it) },
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
 
-            AnalysisTabs(
-                selected = selectedTab,
-                onSelect = { selectedTab = it },
-                isScanning = state.isScanning
-            )
+                    if (state.selectedSquare >= 0) {
+                        Text(
+                            text = "Selected ${squareName(state.selectedSquare)} — tap a highlighted square to move.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when (selectedTab) {
-                    AnalysisTab.MOVES -> MoveList(
+                    MoveStrip(
                         game = game,
                         state = state,
                         onSelect = { viewModel.goTo(it) }
                     )
 
-                    AnalysisTab.ENGINE -> EngineTabContent(
-                        state = state,
-                        onPreset = { viewModel.setPreset(it) },
-                        onAutoAnalyze = { viewModel.setAutoAnalyze(it) },
-                        onAnalyzeGame = { viewModel.analyzeGame() },
-                        onAnalyzeCurrent = { viewModel.analyzeCurrent() },
-                        onStop = { viewModel.stopAnalysis() }
-                    )
-
-                    AnalysisTab.GAME -> GameTabContent(
-                        state = state,
-                        onCopyPgn = {
-                            val pgn = PgnParser.toPgn(
-                                PgnGame(game.headers, game.startPosition, game.moves, game.sans, game.result)
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        when (selectedTab) {
+                            AnalysisTab.MOVES -> MoveList(
+                                game = game,
+                                state = state,
+                                onSelect = { viewModel.goTo(it) }
                             )
-                            clipboard.setText(AnnotatedString(pgn))
-                            viewModel.setMessage("PGN copied to clipboard.")
+
+                            AnalysisTab.ENGINE -> EngineTabContent(
+                                state = state,
+                                onPreset = { viewModel.setPreset(it) },
+                                onAutoAnalyze = { viewModel.setAutoAnalyze(it) },
+                                onAnalyzeGame = { viewModel.analyzeGame() },
+                                onAnalyzeCurrent = { viewModel.analyzeCurrent() },
+                                onStop = { viewModel.stopAnalysis() }
+                            )
+
+                            AnalysisTab.GAME -> GameTabContent(
+                                state = state,
+                                onShowSummary = { showSummary = true },
+                                onPaste = { showPasteDialog = true },
+                                onOpenFile = openFilePicker,
+                                onSample = { viewModel.loadSample() },
+                                onCopyPgn = copyGamePgn
+                            )
                         }
+                    }
+
+                    BottomActionBar(
+                        selected = selectedTab,
+                        onSelectTab = { selectedTab = it },
+                        onBest = {
+                            viewModel.analyzeCurrent()
+                            selectedTab = AnalysisTab.ENGINE
+                        },
+                        canNext = displayIndex < game.moves.size,
+                        onNext = { viewModel.goForward() }
                     )
                 }
             }
         }
-    }
     }
 
     if (showPasteDialog) {
@@ -349,7 +453,6 @@ private fun engineMetaText(state: ChessUiState): String = buildString {
 @Composable
 private fun AnalysisStatusStrip(
     state: ChessUiState,
-    gameTitle: String,
     displayIndex: Int,
     totalMoves: Int,
     turnText: String,
@@ -361,52 +464,25 @@ private fun AnalysisStatusStrip(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Move $displayIndex/$totalMoves • $turnText to move • $statusText",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                val meta = engineMetaText(state)
+                if (meta.isNotBlank()) {
                     Text(
-                        text = gameTitle,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = state.currentEvalText,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "Best ${state.currentBestText}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "Move $displayIndex/$totalMoves",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                    val meta = engineMetaText(state)
-                    Text(
-                        text = if (meta.isNotBlank()) meta else "$turnText to move • $statusText",
+                        text = meta,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
@@ -444,24 +520,85 @@ private fun AnalysisStatusStrip(
 }
 
 @Composable
-private fun AnalysisTabs(selected: AnalysisTab, onSelect: (AnalysisTab) -> Unit, isScanning: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        AnalysisTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            Button(
-                onClick = { onSelect(tab) },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                )
-            ) {
-                Text(
-                    text = if (tab == AnalysisTab.ENGINE && isScanning) "Engine ●" else tab.label,
-                    maxLines = 1
-                )
-            }
+private fun BottomActionBar(
+    selected: AnalysisTab,
+    onSelectTab: (AnalysisTab) -> Unit,
+    onBest: () -> Unit,
+    canNext: Boolean,
+    onNext: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        BottomBarButton(
+            modifier = Modifier.weight(0.85f),
+            label = "Moves",
+            selected = selected == AnalysisTab.MOVES,
+            onClick = { onSelectTab(AnalysisTab.MOVES) }
+        ) {
+            Icon(Icons.Filled.List, contentDescription = "Moves")
         }
+        BottomBarButton(
+            modifier = Modifier.weight(0.85f),
+            label = "Explain",
+            selected = selected == AnalysisTab.ENGINE,
+            onClick = { onSelectTab(AnalysisTab.ENGINE) }
+        ) {
+            Icon(Icons.Filled.Info, contentDescription = "Explain")
+        }
+        BottomBarButton(
+            modifier = Modifier.weight(0.85f),
+            label = "Best",
+            selected = false,
+            onClick = onBest
+        ) {
+            Icon(Icons.Filled.Search, contentDescription = "Best move")
+        }
+        BottomBarButton(
+            modifier = Modifier.weight(0.85f),
+            label = "Skills",
+            selected = selected == AnalysisTab.GAME,
+            onClick = { onSelectTab(AnalysisTab.GAME) }
+        ) {
+            Icon(Icons.Filled.Star, contentDescription = "Skills and summary")
+        }
+        Button(
+            onClick = onNext,
+            enabled = canNext,
+            modifier = Modifier
+                .weight(1.3f)
+                .height(48.dp)
+        ) {
+            Text("Next")
+        }
+    }
+}
+
+@Composable
+private fun BottomBarButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit
+) {
+    val contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier = modifier
+            .clickable { onClick() }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) { icon() }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1
+        )
     }
 }
 
@@ -539,7 +676,14 @@ private fun EngineTabContent(
 }
 
 @Composable
-private fun GameTabContent(state: ChessUiState, onCopyPgn: () -> Unit) {
+private fun GameTabContent(
+    state: ChessUiState,
+    onShowSummary: () -> Unit,
+    onPaste: () -> Unit,
+    onOpenFile: () -> Unit,
+    onSample: () -> Unit,
+    onCopyPgn: () -> Unit
+) {
     val game = state.game ?: return
     Column(
         modifier = Modifier
@@ -548,6 +692,20 @@ private fun GameTabContent(state: ChessUiState, onCopyPgn: () -> Unit) {
             .padding(bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Button(
+                onClick = onShowSummary,
+                enabled = state.summaryText.isNotBlank(),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Review summary")
+            }
+            ImportMenu(onPaste = onPaste, onOpenFile = onOpenFile, onSample = onSample)
+        }
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier.fillMaxWidth()
@@ -558,7 +716,7 @@ private fun GameTabContent(state: ChessUiState, onCopyPgn: () -> Unit) {
                     Text(state.summaryText, style = MaterialTheme.typography.bodyMedium)
                 } else {
                     Text(
-                        text = "No scan summary yet. Open the Engine tab and tap \u201cAnalyze game\u201d to classify every move with native Stockfish.",
+                        text = "No scan summary yet. Open Explain and tap \u201cAnalyze game\u201d to classify every move with native Stockfish.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -584,6 +742,752 @@ private fun GameTabContent(state: ChessUiState, onCopyPgn: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+private fun classificationSymbol(label: String?): String? = when (label) {
+    "Best" -> "!"
+    "Excellent" -> "✓"
+    "Good" -> "✓"
+    "Inaccuracy" -> "?!"
+    "Mistake" -> "?"
+    "Blunder" -> "??"
+    else -> null
+}
+
+private fun evalChipText(analysis: PositionAnalysis?): String = when {
+    analysis == null -> "—"
+    analysis.mateWhite != null && analysis.mateWhite != 0 ->
+        if (analysis.mateWhite > 0) "M${analysis.mateWhite}" else "-M${-analysis.mateWhite}"
+    analysis.evalWhiteCp != null -> String.format(Locale.US, "%+.2f", analysis.evalWhiteCp / 100.0)
+    else -> "—"
+}
+
+private fun coachHeadline(game: LoadedGame, state: ChessUiState, ply: Int): String {
+    if (ply <= 0) return "Starting position"
+    val san = game.sans.getOrNull(ply - 1) ?: return "Move $ply"
+    return when (state.moveLabels[ply - 1]?.label) {
+        "Best" -> "$san is the best move"
+        "Excellent" -> "$san is an excellent move"
+        "Good" -> "$san is a good move"
+        "Inaccuracy" -> "$san is an inaccuracy"
+        "Mistake" -> "$san is a mistake"
+        "Blunder" -> "$san is a blunder"
+        else -> "$san played"
+    }
+}
+
+private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String {
+    if (ply <= 0) {
+        val startAnalysis = state.analyses[0]
+        val line = startAnalysis?.pvSan?.take(4)?.joinToString(" ")
+        return when {
+            startAnalysis == null -> "Open Explain and tap Analyze game to scan this game with Stockfish."
+            !line.isNullOrBlank() -> "Engine line: $line"
+            else -> "Evaluation ${evalChipText(startAnalysis)}."
+        }
+    }
+    val label = state.moveLabels[ply - 1]
+    val before = state.analyses[ply - 1]
+    val bestSan = before?.bestSan
+    val san = game.sans.getOrNull(ply - 1).orEmpty()
+    return when (label?.label) {
+        "Best" -> {
+            val line = before?.pvSan?.take(4)?.joinToString(" ")
+            if (!line.isNullOrBlank()) "Stockfish's top choice. Line: $line" else "Stockfish ranks $san as its top choice."
+        }
+        "Excellent", "Good" -> if (!bestSan.isNullOrBlank() && bestSan != san) {
+            "Only ${label.cpLoss} cp lost. Best was $bestSan."
+        } else {
+            "Only ${label.cpLoss} cp lost — the position stays under control."
+        }
+        "Inaccuracy", "Mistake", "Blunder" -> {
+            val bestText = if (!bestSan.isNullOrBlank()) "Best was $bestSan. " else ""
+            "${bestText}(${label.cpLoss} cp lost)"
+        }
+        else -> if (!bestSan.isNullOrBlank()) {
+            "Best was $bestSan. Open Explain to scan the full game."
+        } else {
+            "Not analysed yet. Open Explain and tap Analyze game."
+        }
+    }
+}
+
+@Composable
+private fun CoachBubble(
+    headline: String,
+    body: String,
+    badgeSymbol: String?,
+    badgeColor: Color,
+    evalText: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("♞", color = Color.White, fontSize = 24.sp)
+        }
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = Color(0xFFFFFFFF),
+            modifier = Modifier.weight(1f)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (badgeSymbol != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(badgeColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = badgeSymbol,
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    Text(
+                        text = headline,
+                        modifier = Modifier.weight(1f),
+                        color = Color(0xFF191919),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFFF0F0F0))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = evalText,
+                            color = Color(0xFF191919),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+                Text(
+                    text = body,
+                    color = Color(0xFF3A3A3A),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> Unit) {
+    val listState = rememberLazyListState()
+    val currentItem = (state.displayIndex - 1).coerceIn(0, maxOf(0, game.moves.size - 1))
+
+    LaunchedEffect(state.displayIndex) {
+        if (game.moves.isNotEmpty() && !listState.isScrollInProgress) {
+            if (state.isScanning) {
+                listState.scrollToItem(currentItem, -24)
+            } else {
+                listState.animateScrollToItem(currentItem, -24)
+            }
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TextButton(
+            onClick = { onSelect(state.displayIndex - 1) },
+            enabled = state.displayIndex > 0
+        ) {
+            Text("<", fontSize = 20.sp)
+        }
+        LazyRow(
+            state = listState,
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            itemsIndexed(game.moves, key = { index, _ -> index }) { index, _ ->
+                val ply = index + 1
+                val selected = state.displayIndex == ply
+                val label = state.moveLabels[index]?.label
+                val symbol = classificationSymbol(label)
+                val isWhiteMove = game.positions[index].turn == ChessColor.WHITE
+                val number = game.startPosition.fullmoveNumber +
+                    (index + if (game.startPosition.turn == ChessColor.WHITE) 0 else 1) / 2
+                val prefix = when {
+                    isWhiteMove -> "$number. "
+                    index == 0 -> "$number… "
+                    else -> ""
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.clickable { onSelect(ply) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (symbol != null) {
+                            Text(
+                                text = symbol,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary else labelColor(label, false),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                        }
+                        Text(
+                            text = prefix + game.sans[index],
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+        TextButton(
+            onClick = { onSelect(state.displayIndex + 1) },
+            enabled = state.displayIndex < game.moves.size
+        ) {
+            Text(">", fontSize = 20.sp)
+        }
+    }
+}
+
+private fun classificationCounts(game: LoadedGame, state: ChessUiState): Map<String, Pair<Int, Int>> {
+    val counts = mutableMapOf<String, Pair<Int, Int>>()
+    state.moveLabels.forEach { (index, label) ->
+        val isWhite = game.positions[index].turn == ChessColor.WHITE
+        val (white, black) = counts[label.label] ?: (0 to 0)
+        counts[label.label] = if (isWhite) (white + 1) to black else white to (black + 1)
+    }
+    return counts
+}
+
+private fun averageCpLoss(game: LoadedGame, state: ChessUiState, isWhite: Boolean): Int? {
+    val losses = state.moveLabels.entries
+        .filter { (game.positions[it.key].turn == ChessColor.WHITE) == isWhite }
+        .map { it.value.cpLoss }
+    return losses.takeIf { it.isNotEmpty() }?.average()?.toInt()
+}
+
+private fun accuracyForColor(game: LoadedGame, state: ChessUiState, isWhite: Boolean): String {
+    val avgLoss = averageCpLoss(game, state, isWhite) ?: return "—"
+    val accuracy = (103.1668 * exp(-0.04354 * avgLoss) - 3.1669).coerceIn(0.0, 100.0)
+    return String.format(Locale.US, "%.1f", accuracy)
+}
+
+private fun coachSummarySentence(state: ChessUiState): String {
+    val labels = state.moveLabels.values
+    val good = labels.count { it.label == "Best" || it.label == "Excellent" || it.label == "Good" }
+    val bad = labels.count { it.label == "Mistake" || it.label == "Blunder" }
+    return when {
+        labels.isEmpty() -> "Press Start Review, or run Analyze game in Explain to see your results."
+        bad >= 2 -> "There are a few tough moments to review in this game. Let's take a look!"
+        good > 0 && bad == 0 -> "Plenty of great moves to review in a clean game. Let's take a look!"
+        good > 0 -> "There are some great moves to review in this game. Let's take a look!"
+        else -> "Here's your full game review. Let's take a look!"
+    }
+}
+
+private fun moveNumberLabel(game: LoadedGame, moveIndex: Int): String {
+    val isWhite = game.positions[moveIndex].turn == ChessColor.WHITE
+    val number = game.startPosition.fullmoveNumber +
+        (moveIndex + if (game.startPosition.turn == ChessColor.WHITE) 0 else 1) / 2
+    return if (isWhite) "$number." else "$number…"
+}
+
+@Composable
+private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (isWhite) Color(0xFFF2F2F2) else Color(0xFF37474F))
+                .border(2.dp, if (isWhite) Color(0xFF263238) else Color.Black, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = name.take(1).uppercase(),
+                fontSize = 28.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (isWhite) Color(0xFF263238) else Color.White
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccuracyBox(text: String, isWhite: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (isWhite) Color(0xFFF5F5F5) else Color(0xFF424242))
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (isWhite) Color(0xFF191919) else Color.White,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun SummaryClassRow(
+    displayName: String,
+    symbol: String,
+    internalLabel: String,
+    whiteCount: Int,
+    blackCount: Int
+) {
+    val color = labelColor(internalLabel, false)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = displayName,
+            modifier = Modifier.width(104.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+        Text(
+            text = "$whiteCount",
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            color = color,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 18.sp,
+            maxLines = 1
+        )
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(color),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = symbol,
+                color = Color.White,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 14.sp,
+                maxLines = 1
+            )
+        }
+        Text(
+            text = "$blackCount",
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            color = color,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 18.sp,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun EvalGraph(
+    game: LoadedGame,
+    analyses: Map<Int, PositionAnalysis>,
+    currentIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val points = remember(analyses, game.moves.size) {
+        (0..game.moves.size).mapNotNull { i ->
+            val analysis = analyses[i] ?: return@mapNotNull null
+            val cp = when {
+                analysis.mateWhite != null && analysis.mateWhite != 0 ->
+                    if (analysis.mateWhite > 0) 1000 else -1000
+                analysis.evalWhiteCp != null -> analysis.evalWhiteCp
+                else -> return@mapNotNull null
+            }
+            i to cp.coerceIn(-600, 600)
+        }
+    }
+    val lineColor = MaterialTheme.colorScheme.primary
+    Canvas(
+        modifier = modifier.pointerInput(game.moves.size) {
+            detectTapGestures { offset ->
+                val ply = (offset.x / size.width * game.moves.size).roundToInt()
+                    .coerceIn(0, game.moves.size)
+                onSelect(ply)
+            }
+        }
+    ) {
+        val w = size.width
+        val h = size.height
+        val midY = h / 2f
+        drawLine(Color.Gray, Offset(0f, midY), Offset(w, midY), strokeWidth = 1.5f)
+        if (points.size < 2) {
+            drawCircle(Color.Gray, radius = 4f, center = Offset(w / 2f, midY))
+            return@Canvas
+        }
+        fun xFor(index: Int): Float = if (game.moves.size == 0) w / 2f else index.toFloat() / game.moves.size * w
+        fun yFor(cp: Int): Float = midY - (cp / 600f) * (h / 2f * 0.9f)
+        for (k in 0 until points.size - 1) {
+            val (i1, c1) = points[k]
+            val (i2, c2) = points[k + 1]
+            drawLine(lineColor, Offset(xFor(i1), yFor(c1)), Offset(xFor(i2), yFor(c2)), strokeWidth = 3f)
+        }
+        points.forEach { (i, cp) ->
+            drawCircle(lineColor, radius = 4f, center = Offset(xFor(i), yFor(cp)))
+        }
+        val current = points.firstOrNull { it.first == currentIndex }
+            ?: points.minByOrNull { kotlin.math.abs(it.first - currentIndex) }
+        current?.let { (i, cp) ->
+            val center = Offset(xFor(i), yFor(cp))
+            drawCircle(Color.White, radius = 8f, center = center)
+            drawCircle(lineColor, radius = 5f, center = center)
+        }
+    }
+}
+
+@Composable
+private fun SummaryScreen(
+    state: ChessUiState,
+    onCloseReview: () -> Unit,
+    onStartReview: () -> Unit,
+    onSelectPly: (Int) -> Unit,
+    onCopyPgn: () -> Unit,
+    onPaste: () -> Unit,
+    onOpenFile: () -> Unit,
+    onSample: () -> Unit,
+    onFlip: () -> Unit,
+    onEngine: () -> Unit
+) {
+    val game = state.game ?: return
+    var expanded by remember { mutableStateOf(false) }
+    val whiteName = game.headers["White"]?.takeIf { it.isNotBlank() } ?: "White"
+    val blackName = game.headers["Black"]?.takeIf { it.isNotBlank() } ?: "Black"
+    val counts = classificationCounts(game, state)
+    val classRows = listOf(
+        Triple("Great", "!", "Best"),
+        Triple("Excellent", "✓", "Excellent"),
+        Triple("Good", "✓", "Good"),
+        Triple("Inaccuracy", "?!", "Inaccuracy"),
+        Triple("Mistake", "?", "Mistake"),
+        Triple("Blunder", "??", "Blunder")
+    )
+    val worstMoves = state.moveLabels.entries.sortedByDescending { it.value.cpLoss }.take(3)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onCloseReview) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Back to review")
+            }
+            Text(
+                text = "Game Review",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = onFlip) {
+                Icon(Icons.Filled.Refresh, contentDescription = "Flip board")
+            }
+            IconButton(onClick = onEngine) {
+                Icon(Icons.Filled.Settings, contentDescription = "Engine settings")
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("♞", color = Color.White, fontSize = 24.sp)
+                }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFFFFFFF),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = coachSummarySentence(state),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        color = Color(0xFF191919),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Evaluation",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = evalChipText(state.analyses[state.displayIndex]),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1
+                        )
+                    }
+                    EvalGraph(
+                        game = game,
+                        analyses = state.analyses,
+                        currentIndex = state.displayIndex,
+                        onSelect = onSelectPly,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(110.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Players",
+                    modifier = Modifier.width(104.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                PlayerColumn(name = whiteName, isWhite = true, modifier = Modifier.weight(1f))
+                PlayerColumn(name = blackName, isWhite = false, modifier = Modifier.weight(1f))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Accuracy",
+                    modifier = Modifier.width(104.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                AccuracyBox(
+                    text = accuracyForColor(game, state, isWhite = true),
+                    isWhite = true,
+                    modifier = Modifier.weight(1f)
+                )
+                AccuracyBox(
+                    text = accuracyForColor(game, state, isWhite = false),
+                    isWhite = false,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                classRows.forEach { (displayName, symbol, internalLabel) ->
+                    val (whiteCount, blackCount) = counts[internalLabel] ?: (0 to 0)
+                    SummaryClassRow(
+                        displayName = displayName,
+                        symbol = symbol,
+                        internalLabel = internalLabel,
+                        whiteCount = whiteCount,
+                        blackCount = blackCount
+                    )
+                }
+                IconButton(
+                    onClick = { expanded = !expanded },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(if (expanded) "⌃" else "⌄", fontSize = 22.sp)
+                }
+                if (expanded) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Avg cp loss",
+                            modifier = Modifier.width(104.dp),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = averageCpLoss(game, state, isWhite = true)?.toString() ?: "—",
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.size(34.dp))
+                        Text(
+                            text = averageCpLoss(game, state, isWhite = false)?.toString() ?: "—",
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            if (worstMoves.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Key moments",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    worstMoves.forEach { (index, label) ->
+                        val ply = index + 1
+                        val symbol = classificationSymbol(label.label) ?: "•"
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectPly(ply) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(labelColor(label.label, false)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = symbol,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${moveNumberLabel(game, index)} ${game.sans[index]} • ${label.label}",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${label.cpLoss} cp lost",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                                Text("›", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedButton(onClick = onCopyPgn, modifier = Modifier.weight(1f)) {
+                Text("Copy PGN")
+            }
+            ImportMenu(onPaste = onPaste, onOpenFile = onOpenFile, onSample = onSample)
+        }
+        Button(
+            onClick = onStartReview,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Text("Start Review", style = MaterialTheme.typography.titleMedium)
+        }
     }
 }
 
@@ -623,6 +1527,8 @@ private fun Board(
     selectedSquare: Int,
     lastMove: Move?,
     bestMove: Move?,
+    badgeSymbol: String? = null,
+    badgeColor: Color = Color(0xFF43A047),
     onSquare: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -743,6 +1649,26 @@ private fun Board(
                                         )
                                     )
                                 )
+                            }
+                            if (badgeSymbol != null && lastMove != null && square == lastMove.to) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(1.dp)
+                                        .size(squareDp * 0.46f)
+                                        .clip(CircleShape)
+                                        .background(badgeColor)
+                                        .border(1.5.dp, Color.White, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = badgeSymbol,
+                                        color = Color.White,
+                                        fontSize = with(density) { (squareDp.toPx() * 0.24f).toSp() },
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }

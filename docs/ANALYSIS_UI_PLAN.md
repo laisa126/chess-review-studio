@@ -53,11 +53,38 @@ instead of parsing the progress text.
 - **Short landscape phones:** sticky board disabled (viewport too short);
   two-column layout with internally scrolling insight panel is kept.
 
+## Clone-style Game Review screens (Android) — screenshot reference pass
+
+Layout inspired by a popular chess app's Game Review flow, reimplemented
+with our own icons, glyphs and copy (no copied artwork/assets):
+
+- **Summary screen** (auto-opens when a scan finishes; also via header
+  back arrow or Skills → Review summary): coach bubble with a
+  data-generated sentence, tappable evaluation graph (tap a ply to jump
+  to it), Players row (names from PGN White/Black headers, initial
+  avatars — white player gets the light box, black the dark box),
+  per-player Accuracy (Lichess-style cp-loss formula), classification
+  counts table (Great/Excellent/Good/Inaccuracy/Mistake/Blunder with
+  colour badge + per-colour counts, expandable chevron revealing average
+  cp loss), tappable Key moments (worst 3 moves by cp loss), Copy PGN +
+  Import row, and a pinned full-width **Start Review** button.
+  Deliberately omitted: fabricated stats (game rating, opening/tactics/
+  strategy grades, premium locks) — only real computed values are shown.
+- **Review screen**: header (back-to-summary, centred title, flip,
+  settings→Engine), coach bubble above the board (classification badge,
+  headline like "c4 is a mistake", eval chip, explanation with best-move
+  hint), slim move-counter/progress strip, board with a classification
+  badge on the destination square, a reference-style horizontal move
+  strip with inline classification symbols, and a pinned bottom bar
+  (Moves / Explain / Best / Skills + big Next). Best runs/refreshes the
+  current-position analysis; Explain opens the Engine tab.
+
 ## Deliberately not done yet (backlog)
 
 - Android: captured-material/player strips above/below the board; tap a
   PV move to play it; compact-board toggle for very small heights;
-  eval-graph mini strip in the Game tab.
+  opening-book detection for a real Book count (currently only moves the
+  engine labels are counted).
 - Web phone: experiment with a shrunk sticky board (dropping player
   strips + board toolbar while stuck) once the tablet pattern is proven
   on real devices.
