@@ -404,7 +404,7 @@ private fun Board(
         modifier = modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(10.dp))
-            .bord63238), RoundedCornerShape(10.dp))
+            .border(2.dp, Color(0xFF263238), RoundedCornerShape(10.dp))
             .background(BoardDark)
     ) {
         val squareDp = maxWidth / 8
