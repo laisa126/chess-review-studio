@@ -120,6 +120,9 @@ data class ChessUiState(
     val flipped: Boolean = true,
     val selectedSquare: Int = -1,
     val autoAnalyze: Boolean = true,
+    val soundEnabled: Boolean = true,
+    val showArrows: Boolean = true,
+    val animateMoves: Boolean = true,
     val preset: AnalysisPreset = AnalysisPreset.BALANCED,
     val engineStatus: String = "Native Stockfish not started",
     val isSearching: Boolean = false,
@@ -150,7 +153,15 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     private val engine = StockfishEngine(application)
 
-    private val _uiState = MutableStateFlow(ChessUiState())
+    private val boardPrefs = application.getSharedPreferences("board_settings", 0)
+
+    private val _uiState = MutableStateFlow(
+        ChessUiState(
+            soundEnabled = boardPrefs.getBoolean("sound_enabled", true),
+            showArrows = boardPrefs.getBoolean("show_arrows", true),
+            animateMoves = boardPrefs.getBoolean("animate_moves", true)
+        )
+    )
     val uiState: StateFlow<ChessUiState> = _uiState
 
     private var parsedGames: List<PgnGame> = emptyList()
@@ -161,20 +172,9 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     private var scanJob: Job? = null
     private var generation = 0
 
-    init {
-        try {
-            parsedGames = PgnParser.parseGames(PgnParser.SAMPLE_PGN)
-            selectParsedGame(
-                index = 0,
-                autoAnalyzeCurrent = false,
-                message = "Sample game loaded. Tap Analyze game to scan it with native Stockfish."
-            )
-        } catch (e: Exception) {
-            _uiState.update {
-                it.copy(message = "Could not load the sample game: ${e.message ?: e.javaClass.simpleName}")
-            }
-        }
-    }
+    // No game is loaded on launch: the app opens on the import/options
+    // landing screen and the board only appears once a game is imported
+    // (paste, file, sample game, or Chess.com).
 
     fun importText(text: String, source: String) {
         try {
@@ -260,6 +260,21 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     fun setAutoAnalyze(enabled: Boolean) {
         _uiState.update { it.copy(autoAnalyze = enabled) }
         if (enabled) analyzeCurrent()
+    }
+
+    fun setSoundEnabled(enabled: Boolean) {
+        boardPrefs.edit().putBoolean("sound_enabled", enabled).apply()
+        _uiState.update { it.copy(soundEnabled = enabled) }
+    }
+
+    fun setShowArrows(shown: Boolean) {
+        boardPrefs.edit().putBoolean("show_arrows", shown).apply()
+        _uiState.update { it.copy(showArrows = shown) }
+    }
+
+    fun setAnimateMoves(enabled: Boolean) {
+        boardPrefs.edit().putBoolean("animate_moves", enabled).apply()
+        _uiState.update { it.copy(animateMoves = enabled) }
     }
 
     fun toggleFlip() {

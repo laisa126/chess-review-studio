@@ -445,6 +445,9 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
              font-size:44px; color:#81B64C; }
 .empty-title { font-size:22px; font-weight:700; color:#F1F1F1; text-align:center; }
 .empty-sub { font-size:14px; color:#969592; text-align:center; line-height:20px; }
+.btnrow2 { display:flex; gap:8px; width:100%; }
+.btnrow2 .btn { flex:1; }
+.optcard { width:100%; text-align:left; padding:14px; }
 .empty .btn { width:100%; height:52px; border-radius:14px; font-size:14px; font-weight:600; }
 
 /* import dropdown menu */
@@ -602,6 +605,7 @@ def _pil_font(px: int):
 def _board_uri() -> str:
     import base64
     import io
+    import math
 
     from PIL import Image, ImageDraw
 
@@ -644,10 +648,19 @@ def _board_uri() -> str:
     def center(file, rank):
         return ((7 - file + 0.5) * sq, (rank + 0.5) * sq)
 
-    # best-move arrow d1 -> b3 (BestMoveGreen #43A047)
-    d.line([center(3, 0), center(1, 2)], fill=(67, 160, 71), width=int(sq * 0.14))
-    tc = center(1, 2)
-    d.ellipse([tc[0] - sq * 0.20, tc[1] - sq * 0.20, tc[0] + sq * 0.20, tc[1] + sq * 0.20],
+    # best-move arrow d1 -> b3 (BestMoveGreen #43A047): shaft + triangle head
+    frm, to = center(3, 0), center(1, 2)
+    dx, dy = to[0] - frm[0], to[1] - frm[1]
+    ln = math.hypot(dx, dy)
+    ux, uy = dx / ln, dy / ln
+    px, py = -uy, ux
+    head_len, head_wid = sq * 0.44, sq * 0.36
+    base = (to[0] - ux * head_len, to[1] - uy * head_len)
+    d.line([frm, base], fill=(67, 160, 71), width=int(sq * 0.15))
+    tip = (to[0] - ux * sq * 0.02, to[1] - uy * sq * 0.02)
+    d.polygon([tip,
+               (base[0] + px * head_wid / 2, base[1] + py * head_wid / 2),
+               (base[0] - px * head_wid / 2, base[1] - py * head_wid / 2)],
               fill=(67, 160, 71))
 
     # coordinates (0.18 * square, opposite colour, bold)
@@ -813,6 +826,13 @@ def engine_tab_top_html() -> str:
         '<div class="presetrow"><span class="preset">Quick</span>'
         '<span class="preset sel">Balanced</span><span class="preset">Deep</span></div>'
         '<div class="switchrow"><span>Auto-analyze position</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="eng-title">Board</div>'
+        '<div class="switchrow"><span>Board sounds</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="switchrow"><span>Best-move arrow</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="switchrow"><span>Animate piece moves</span>'
         '<span class="switch"><span class="knob"></span></span></div>')
 
 
@@ -881,6 +901,19 @@ def empty_body_html() -> str:
         '<div style="height:4px;width:100%"></div>'
         '<span class="btn primary">Import from Chess.com</span>'
         '<span class="btn outline">Load sample game</span>'
+        '<div class="btnrow2"><span class="btn outline">Paste PGN</span>'
+        '<span class="btn outline">Open file</span></div>'
+        '<div class="card optcard"><div class="eng-title" style="margin-top:0">Review options</div>'
+        '<div class="presetrow"><span class="preset">Quick</span>'
+        '<span class="preset sel">Balanced</span><span class="preset">Deep</span></div>'
+        '<div class="switchrow"><span>Auto-analyze on import</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="switchrow"><span>Board sounds</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="switchrow"><span>Best-move arrow</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="switchrow"><span>Animate piece moves</span>'
+        '<span class="switch"><span class="knob"></span></span></div></div>'
         '</div></div>')
 
 

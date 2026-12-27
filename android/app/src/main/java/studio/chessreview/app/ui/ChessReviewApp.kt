@@ -15,6 +15,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -88,6 +89,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -384,7 +386,9 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                                modifier = Modifier.fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -424,6 +428,73 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                     shape = RoundedCornerShape(14.dp)
                                 ) {
                                     Text("Load sample game", fontWeight = FontWeight.SemiBold)
+                                }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { showPasteDialog = true },
+                                        modifier = Modifier.weight(1f).height(52.dp),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        Text("Paste PGN", fontWeight = FontWeight.SemiBold)
+                                    }
+                                    OutlinedButton(
+                                        onClick = openFilePicker,
+                                        modifier = Modifier.weight(1f).height(52.dp),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        Text("Open file", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                Card(
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(1.dp, CmBorder),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Text(
+                                            "Review options",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.4.sp
+                                        )
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            AnalysisPreset.entries.forEach { preset ->
+                                                val selected = preset == state.preset
+                                                Button(
+                                                    onClick = { viewModel.setPreset(preset) },
+                                                    modifier = Modifier.weight(1f),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                ) {
+                                                    Text(preset.label)
+                                                }
+                                            }
+                                        }
+                                        BoardOptionRow("Auto-analyze on import", state.autoAnalyze) {
+                                            viewModel.setAutoAnalyze(it)
+                                        }
+                                        BoardOptionRow("Board sounds", state.soundEnabled) {
+                                            viewModel.setSoundEnabled(it)
+                                        }
+                                        BoardOptionRow("Best-move arrow", state.showArrows) {
+                                            viewModel.setShowArrows(it)
+                                        }
+                                        BoardOptionRow("Animate piece moves", state.animateMoves) {
+                                            viewModel.setAnimateMoves(it)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -483,6 +554,10 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         bestMove = bestMove,
                         badgeSymbol = badgeSymbol,
                         badgeColor = badgeColor,
+                        lastMoveSan = if (displayIndex > 0) game.sans[displayIndex - 1] else null,
+                        soundEnabled = state.soundEnabled && !state.isScanning && state.scanPreviewIndex == null,
+                        showArrows = state.showArrows,
+                        animateMoves = state.animateMoves && !state.isScanning && state.scanPreviewIndex == null,
                         onSquare = { viewModel.selectSquare(it) },
                         modifier = Modifier.size(boardSize).align(Alignment.CenterHorizontally)
                     )
@@ -519,6 +594,9 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 state = state,
                                 onPreset = { viewModel.setPreset(it) },
                                 onAutoAnalyze = { viewModel.setAutoAnalyze(it) },
+                                onSoundChange = { viewModel.setSoundEnabled(it) },
+                                onArrowsChange = { viewModel.setShowArrows(it) },
+                                onAnimateChange = { viewModel.setAnimateMoves(it) },
                                 onAnalyzeGame = { viewModel.analyzeGame() },
                                 onAnalyzeCurrent = { viewModel.analyzeCurrent() },
                                 onStop = { viewModel.stopAnalysis() }
@@ -996,6 +1074,9 @@ private fun EngineTabContent(
     state: ChessUiState,
     onPreset: (AnalysisPreset) -> Unit,
     onAutoAnalyze: (Boolean) -> Unit,
+    onSoundChange: (Boolean) -> Unit,
+    onArrowsChange: (Boolean) -> Unit,
+    onAnimateChange: (Boolean) -> Unit,
     onAnalyzeGame: () -> Unit,
     onAnalyzeCurrent: () -> Unit,
     onStop: () -> Unit
@@ -1036,6 +1117,10 @@ private fun EngineTabContent(
             Text("Auto-analyze position")
             Switch(checked = state.autoAnalyze, onCheckedChange = onAutoAnalyze)
         }
+        Text("Board", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+        BoardOptionRow("Board sounds", state.soundEnabled, onSoundChange)
+        BoardOptionRow("Best-move arrow", state.showArrows, onArrowsChange)
+        BoardOptionRow("Animate piece moves", state.animateMoves, onAnimateChange)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Button(
                 onClick = onAnalyzeGame,
@@ -2237,6 +2322,57 @@ private fun SummaryScreen(
     }
 }
 @Composable
+private data class PieceSlide(val dxSquares: Float, val dySquares: Float, val knight: Boolean)
+
+/**
+ * Work out where each newly arrived piece slid from by diffing the
+ * previous and current occupancy (Chessground-style cosmetic diff):
+ * exact piece matches first, then pawn-to-promotion matches.
+ */
+private fun computePieceSlides(
+    previous: Map<Int, Piece>,
+    current: Map<Int, Piece>,
+    flipped: Boolean
+): Map<Int, PieceSlide> {
+    if (previous.isEmpty() || previous == current) return emptyMap()
+    val result = mutableMapOf<Int, PieceSlide>()
+    val usedSources = mutableSetOf<Int>()
+    for ((dest, piece) in current) {
+        if (previous[dest] == piece) continue
+        var source = previous.keys.firstOrNull { sq ->
+            sq != dest && sq !in usedSources && previous[sq] == piece && current[sq] != piece
+        }
+        if (source == null && piece.type != PieceType.PAWN) {
+            source = previous.keys.firstOrNull { sq ->
+                val prevPiece = previous[sq]
+                sq != dest && sq !in usedSources && prevPiece?.type == PieceType.PAWN &&
+                    prevPiece.color == piece.color && current[sq] != prevPiece
+            }
+        }
+        if (source != null) {
+            usedSources += source
+            result[dest] = PieceSlide(
+                dxSquares = (colForSquare(source, flipped) - colForSquare(dest, flipped)).toFloat(),
+                dySquares = (rowForSquare(source, flipped) - rowForSquare(dest, flipped)).toFloat(),
+                knight = piece.type == PieceType.KNIGHT
+            )
+        }
+    }
+    return result
+}
+
+@Composable
+private fun BoardOptionRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label)
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
 private fun Board(
     position: Position,
     flipped: Boolean,
@@ -2245,6 +2381,10 @@ private fun Board(
     bestMove: Move?,
     badgeSymbol: String? = null,
     badgeColor: Color = Color(0xFF43A047),
+    lastMoveSan: String? = null,
+    soundEnabled: Boolean = true,
+    showArrows: Boolean = true,
+    animateMoves: Boolean = true,
     onSquare: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -2263,6 +2403,52 @@ private fun Board(
             -1
         }
     }
+
+    val boardContext = LocalContext.current
+    val soundPlayer = remember { BoardSoundPlayer(boardContext) }
+    DisposableEffect(Unit) { onDispose { soundPlayer.release() } }
+    LaunchedEffect(soundEnabled) { soundPlayer.enabled = soundEnabled }
+
+    // Play the move sound once per played move. During scan previews the
+    // caller passes soundEnabled = false, which also keeps the board quiet.
+    var lastSoundedMove by remember { mutableStateOf<Move?>(null) }
+    LaunchedEffect(lastMove, position) {
+        val move = lastMove
+        if (move != null && move != lastSoundedMove) {
+            lastSoundedMove = move
+            if (soundEnabled) {
+                val san = lastMoveSan.orEmpty()
+                val movedPiece = position.pieceAt(move.to)
+                val isCastle = movedPiece?.type == PieceType.KING &&
+                    kotlin.math.abs(fileOf(move.to) - fileOf(move.from)) == 2
+                val givesCheck = position.isInCheck(position.turn)
+                val kind = when {
+                    move.promotion != null || san.contains("=") -> BoardSoundPlayer.Kind.PROMOTE
+                    givesCheck -> BoardSoundPlayer.Kind.CHECK
+                    isCastle || san.startsWith("O-O") -> BoardSoundPlayer.Kind.CASTLE
+                    san.contains("x") -> BoardSoundPlayer.Kind.CAPTURE
+                    else -> BoardSoundPlayer.Kind.MOVE
+                }
+                soundPlayer.play(kind)
+            }
+        }
+    }
+
+    // Sliding piece animation: diff the previous occupancy against the new
+    // one so the moved piece glides from its origin square (castling and
+    // promotion included) instead of popping in place.
+    val currentPieces = remember(position) {
+        position.board.mapIndexedNotNull { square, piece -> piece?.let { square to it } }.toMap()
+    }
+    var previousPieces by remember { mutableStateOf<Map<Int, Piece>>(emptyMap()) }
+    val pieceSlides = remember(position, animateMoves, flipped) {
+        if (animateMoves) {
+            computePieceSlides(previousPieces, currentPieces, flipped)
+        } else {
+            emptyMap()
+        }
+    }
+    LaunchedEffect(position) { previousPieces = currentPieces }
 
     BoxWithConstraints(
         modifier = modifier
@@ -2292,7 +2478,17 @@ private fun Board(
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .background(background)
-                                .clickable { onSquare(square) }
+                                .clickable {
+                                    val tappedPiece = position.pieceAt(square)
+                                    when {
+                                        square in targetSquares -> Unit
+                                        tappedPiece != null && tappedPiece.color == position.turn ->
+                                            soundPlayer.play(BoardSoundPlayer.Kind.SELECT)
+                                        selectedSquare >= 0 ->
+                                            soundPlayer.play(BoardSoundPlayer.Kind.ILLEGAL)
+                                    }
+                                    onSquare(square)
+                                }
                         ) {
                             if (square == kingInCheckSquare) {
                                 Box(
@@ -2356,10 +2552,25 @@ private fun Board(
                             }
                             val pieceScale = remember(square) { Animatable(1f) }
                             val badgeScale = remember(square) { Animatable(1f) }
-                            LaunchedEffect(piece) {
-                                if (piece != null) {
+                            val slide = pieceSlides[square]
+                            val slideProgress = remember(square) { Animatable(1f) }
+                            LaunchedEffect(slide) {
+                                if (slide != null) {
+                                    slideProgress.snapTo(0f)
+                                    slideProgress.animateTo(
+                                        1f,
+                                        tween(if (slide.knight) 240 else 190, FastOutSlowInEasing)
+                                    )
+                                } else {
+                                    slideProgress.snapTo(1f)
+                                }
+                            }
+                            LaunchedEffect(piece, slide) {
+                                if (piece != null && slide == null) {
                                     pieceScale.snapTo(0.8f)
                                     pieceScale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f))
+                                } else {
+                                    pieceScale.snapTo(1f)
                                 }
                             }
                             LaunchedEffect(badgeSymbol, lastMove) {
@@ -2377,7 +2588,16 @@ private fun Board(
                                         .align(Alignment.Center)
                                         .padding(squareDp * 0.045f)
                                         .fillMaxSize()
-                                        .graphicsLayer { scaleX = pieceScale.value; scaleY = pieceScale.value }
+                                        .graphicsLayer {
+                                            scaleX = pieceScale.value
+                                            scaleY = pieceScale.value
+                                            if (slide != null) {
+                                                val remaining = 1f - slideProgress.value
+                                                val squarePx = with(density) { squareDp.toPx() }
+                                                translationX = slide.dxSquares * squarePx * remaining
+                                                translationY = slide.dySquares * squarePx * remaining
+                                            }
+                                        }
                                 )
                             }
                             if (badgeSymbol != null && lastMove != null && square == lastMove.to) {
@@ -2407,7 +2627,12 @@ private fun Board(
             }
         }
 
-        if (bestMove != null) {
+        if (bestMove != null && showArrows) {
+            val arrowProgress = remember(bestMove, flipped) { Animatable(0f) }
+            LaunchedEffect(bestMove, flipped) {
+                arrowProgress.snapTo(0f)
+                arrowProgress.animateTo(1f, tween(280, FastOutSlowInEasing))
+            }
             Canvas(Modifier.fillMaxSize()) {
                 val squareSize = size.width / 8f
                 fun center(square: Int): Offset {
@@ -2417,18 +2642,39 @@ private fun Board(
                 }
                 val from = center(bestMove.from)
                 val to = center(bestMove.to)
-                drawLine(
-                    color = BestMoveGreen,
-                    start = from,
-                    end = to,
-                    strokeWidth = squareSize * 0.14f,
-                    cap = StrokeCap.Round
-                )
-                drawCircle(
-                    color = BestMoveGreen,
-                    radius = squareSize * 0.20f,
-                    center = to
-                )
+                val delta = to - from
+                val length = delta.getDistance()
+                if (length > 0f) {
+                    val unit = Offset(delta.x / length, delta.y / length)
+                    val perp = Offset(-unit.y, unit.x)
+                    val progress = arrowProgress.value.coerceIn(0f, 1f)
+                    val tip = Offset(from.x + delta.x * progress, from.y + delta.y * progress)
+                    val headScale = progress.coerceAtLeast(0.15f)
+                    val headLength = squareSize * 0.44f * headScale
+                    val headWidth = squareSize * 0.36f * headScale
+                    val headBase = Offset(tip.x - unit.x * headLength, tip.y - unit.y * headLength)
+                    val arrowColor = BestMoveGreen.copy(alpha = 0.88f)
+                    drawLine(
+                        color = arrowColor,
+                        start = from,
+                        end = headBase,
+                        strokeWidth = squareSize * 0.15f,
+                        cap = StrokeCap.Round
+                    )
+                    val head = Path().apply {
+                        moveTo(tip.x, tip.y)
+                        lineTo(
+                            headBase.x + perp.x * headWidth / 2f,
+                            headBase.y + perp.y * headWidth / 2f
+                        )
+                        lineTo(
+                            headBase.x - perp.x * headWidth / 2f,
+                            headBase.y - perp.y * headWidth / 2f
+                        )
+                        close()
+                    }
+                    drawPath(head, arrowColor)
+                }
             }
         }
     }

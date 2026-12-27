@@ -31,7 +31,7 @@ Renders of **every screen in the Android (Kotlin/Compose) app**, matching the cu
 <p align="center"><b>Start and import</b></p>
 
 <p align="center">
-  <img src="docs/previews/android-empty.png" width="250" alt="Empty start screen: Chess Review Studio title with Import button, green knight medallion, Import a game to start reviewing heading and Import from Chess.com / Load sample game buttons">
+  <img src="docs/previews/android-empty.png" width="250" alt="Empty start screen (first thing on open, no board): Chess Review Studio title with Import button, green knight medallion, Import a game to start reviewing heading, Import from Chess.com, Load sample game, Paste PGN and Open file buttons, and a Review options card with Quick/Balanced/Deep preset chips plus Auto-analyze on import, Board sounds, Best-move arrow and Animate piece moves toggles">
   <img src="docs/previews/android-import-menu.png" width="250" alt="Import dropdown menu on the empty start screen: Paste PGN, Import from Chess.com, Open file, Load sample game">
 </p>
 
@@ -54,7 +54,7 @@ Renders of **every screen in the Android (Kotlin/Compose) app**, matching the cu
 
 <p align="center">
   <img src="docs/previews/android-engine.png" width="250" alt="Engine tab showing the analysis panel: Analyze game, This position and Stop buttons, Stockfish +0.31 card, Best move and Next above the bottom tabs">
-  <img src="docs/previews/android-engine-setup.png" width="250" alt="Engine tab top view: Stockfish sf_19 ready status card (34/34 positions scanned, Balanced) and the Quick/Balanced/Deep scan preset buttons">
+  <img src="docs/previews/android-engine-setup.png" width="250" alt="Engine tab top view: Stockfish sf_19 ready status card (34/34 positions scanned, Balanced), Quick/Balanced/Deep scan preset buttons, Auto-analyze position toggle and Board options (Board sounds, Best-move arrow, Animate piece moves)">
   <img src="docs/previews/android-game.png" width="250" alt="Game tab: Review summary primary button and Import dropdown, Import game from Chess.com button, and the PGN title card (Paul Morphy vs Duke Karl / Count Isouard, Paris 1858, 1-0)">
 </p>
 
