@@ -81,13 +81,12 @@ def svg_wrap(view_box, inner, size=None, cls=""):
 
 
 ICON_BACK = svg_wrap("0 0 24 24",
-                     '<path d="M20 12H5M10.5 5.5L4 12l6.5 6.5" stroke="currentColor" '
+                     '<path d="M20 12H5.5M11 4.5L4.2 12l6.8 7.5" stroke="currentColor" '
                      'stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>', 26)
 ICON_GEAR = svg_wrap(
     "0 0 24 24",
-    '<circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="2.1"/>'
-    '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" '
-    'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', 26)
+    '<path fill-rule="evenodd" fill="currentColor" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z '
+    'M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 1 0 0-6.4Z"/>', 26)
 ICON_COACH_SEARCH = svg_wrap(
     "0 0 24 24",
     '<circle cx="10.5" cy="10.5" r="6.3" stroke="currentColor" stroke-width="2.1"/>'
@@ -227,6 +226,8 @@ html,body { width:412px; height:902px; overflow:hidden; }
 body { font-family:'Roboto',sans-serif; color:#F1F1F1;
        background:linear-gradient(180deg,#262320 0%,#2E2A27 55%,#312D29 100%); }
 .screen { height:902px; display:flex; flex-direction:column; position:relative; }
+.homeind { position:absolute; left:50%; transform:translateX(-50%); bottom:6px; width:136px; height:4px;
+           border-radius:2px; background:rgba(241,241,241,.6); flex:none; }
 .statusbar { height:40px; flex:none; padding:2px 20px 0; display:flex; align-items:center;
              justify-content:space-between; font-size:15px; font-weight:700; color:#FFFFFF; }
 .statusbar .right { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; }
@@ -238,8 +239,10 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
          place-items:center; color:#969592; flex:none; }
 .hchip.dis { opacity:.45; }
 .hchip svg { width:23px; height:23px; display:block; }
-.hchip.back svg, .hchip.srch svg { width:28px; height:28px; }
-.htitle { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:17px; font-weight:800; color:#F1F1F1; white-space:nowrap; }
+.hchip.back svg { width:28px; height:28px; }
+.hchip.srch svg { width:30px; height:30px; }
+.hchip.gear svg { width:24px; height:24px; }
+.htitle { position:absolute; left:50%; top:50%; transform:translate(-50%,-56%); font-size:17.5px; font-weight:800; letter-spacing:-0.4px; color:#F1F1F1; white-space:nowrap; }
 .apptitle { flex:1; font-size:17px; font-weight:800; color:#F1F1F1; white-space:nowrap; }
 .importbtn { border:1px solid #4C4847; border-radius:12px; padding:8px 16px; font-size:14px; background:#3E3B38;
              font-weight:600; color:#F1F1F1; flex:none; }
@@ -258,21 +261,22 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .coachava img { position:absolute; left:-4px; top:4px; width:95px; height:89px; display:block; }
 .coachava.sum { width:90px; height:99px; }
 .coachava.sum img { position:static; width:90px; height:99px; object-fit:cover; }
-.bubble { flex:1; min-height:92px; background:#FFFFFF; border-radius:19px;
-          padding:12px 17px; position:relative;
+.bubble { flex:1; min-height:93px; background:#FFFFFF; border-radius:19px;
+          padding:11.5px 16px; position:relative;
           display:flex; flex-direction:column; justify-content:center; }
-.bubble::before { content:''; position:absolute; left:-9px; top:65%; margin-top:-9px;
+.bubble.sum::before { content:''; position:absolute; left:-9px; top:65%; margin-top:-9px;
           width:19px; height:19px; background:#FFFFFF; border-bottom-left-radius:7px; transform:rotate(25deg); }
-.bubble.sum { padding:14px 16px; justify-content:flex-start; }
+.btail { position:absolute; left:-15px; top:44.8px; width:24px; height:24px; }
+.bubble.sum { padding:14px 16px; justify-content:flex-start; min-height:92px; }
 .bubble.sum .stext { font-size:16px; font-weight:700; color:#2B2723; line-height:22px; }
-.bubble-head { display:flex; align-items:center; gap:20px; }
-.bbadge { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
-.bbadge svg { width:22px; height:22px; display:block; }
+.bubble-head { display:flex; align-items:center; gap:10px; }
+.bbadge { width:25px; height:25px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
+.bbadge svg { width:26px; height:26px; display:block; }
           font-size:12px; font-weight:800; flex:none; }
-.bubble-title { flex:1; font-size:16px; font-weight:700; color:#191919; line-height:1.25; }
-.evalpill { background:#F0F0F0; border-radius:6px; padding:3px 8px; font-size:12px;
+.bubble-title { flex:1; font-size:14px; font-weight:700; color:#191919; line-height:1.25; letter-spacing:-0.2px; transform:translateY(1.3px); }
+.evalpill { background:#F0F0F0; border-radius:6px; padding:4px 10px; font-size:13px; transform:translateY(-1px);
             font-weight:700; color:#191919; flex:none; }
-.bubble-body { margin-top:4px; font-size:14px; color:#33302B; font-weight:700; line-height:20px; }
+.bubble-body { margin-top:8px; font-size:13.5px; color:#33302B; font-weight:700; line-height:18.5px; letter-spacing:-0.27px; }
 
 /* status slot above the board (fixed 48px) */
 .slot { height:48px; flex:none; padding:0 12px; display:flex; align-items:center; }
@@ -307,20 +311,20 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* move strip */
 .movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:44px; }
 .ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:44px; flex:none; }
-.ms-list { flex:1; display:flex; align-items:center; justify-content:flex-start; padding-left:124px; gap:12px; overflow:hidden; }
-.ms-item { display:flex; align-items:center; gap:4px; flex:none; }
-.ms-num { font-size:16px; font-weight:600; color:#E8E6E1; }
-.ms-chip { display:flex; align-items:center; gap:3px; border-radius:5px; padding:3px 7px; position:relative; }
-.ms-chip.sel { background:#45413B; }
-.ms-chip.sel::after { content:''; position:absolute; left:7px; right:7px; bottom:2px; height:3px; border-radius:2px; background:#C9C4BC; }
+.ms-list { flex:1; display:flex; align-items:center; justify-content:flex-start; padding-left:125px; gap:27.5px; overflow:hidden; }
+.ms-item { display:flex; align-items:center; gap:3px; flex:none; }
+.ms-num { font-size:15px; font-weight:600; color:#E8E6E1; }
+.ms-chip { display:flex; align-items:center; gap:3px; border-radius:4px; padding:3px 4.5px 3px 2px; position:relative; }
+.ms-chip.sel { background:#3A3633; }
+.ms-chip.sel::after { content:''; position:absolute; left:2px; right:2px; bottom:1px; height:2.5px; border-radius:2px; background:#C9C4BC; }
 .ms-sym { font-size:14px; font-weight:800; }
-.ms-san { font-size:16px; font-weight:800; color:#F1F1F1; }
+.ms-san { font-size:16px; font-weight:800; color:#FFFFFF; }
 .ms-san.sel { color:#FFFFFF; }
-.ms-book { width:26px; height:26px; border-radius:50%; background:#D5A47D; color:#FFFFFF;
-           display:grid; place-items:center; flex:none; }
-.ms-book svg { width:22px; height:22px; display:block; }
-.ms-list { -webkit-mask-image:linear-gradient(90deg,transparent,#000 20px,#000 95%,transparent 100%);
-           mask-image:linear-gradient(90deg,transparent,#000 20px,#000 95%,transparent 100%); }
+.ms-book { width:14px; height:14px; border-radius:50%; background:#D5A47D; color:#FFFFFF;
+           display:grid; place-items:center; flex:none; margin-left:1.5px; margin-right:-3.5px; }
+.ms-book svg { width:14px; height:14px; display:block; }
+.ms-list { -webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 97%,transparent 100%);
+           mask-image:linear-gradient(90deg,transparent,#000 18px,#000 97%,transparent 100%); }
 
 /* tab content area */
 .tabarea { flex:1; overflow:hidden; padding:0 12px; display:flex; flex-direction:column; }
@@ -375,15 +379,15 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .bestbtn svg { width:19px; height:19px; }
 .nextbtn { flex:1.45; height:48px; border-radius:9px; background:linear-gradient(180deg,#85B950,#5E9947);
            box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; display:grid; place-items:center;
-           font-size:19px; font-weight:800; }
+           font-size:20px; font-weight:800; letter-spacing:1.2px; }
 .nextbtn.dis { opacity:.45; }
 .bbrow { display:flex; gap:6px; align-items:center; }
 .bbtab { flex:.72; height:57px; display:flex; flex-direction:column; align-items:center;
-         justify-content:center; gap:4px; color:#8F8C88; }
+         justify-content:center; gap:3px; color:#8F8C88; }
 .bbtab.sel { color:#969592; }
-.bbtab svg { width:30px; height:30px; display:block; }
+.bbtab svg { width:27px; height:27px; display:block; }
 .bbtab .tl { font-size:11px; font-weight:700; line-height:15px; }
-.bbnext { flex:1.63; height:57px; }
+.bbnext { flex:1.66; height:57px; }
 
 /* summary screen */
 .sumscroll { flex:1; overflow:hidden; padding:8px 16px 0; display:flex; flex-direction:column; gap:14px; }
@@ -595,7 +599,7 @@ def header(back_enabled: bool = True, summary: bool = False) -> str:
             f'<span class="htitle">Game Review</span>'
             '<span style="flex:1"></span>'
             f'<span class="hchip srch">{ICON_SEARCHSTAR}</span>'
-            f'<span class="hchip">{ICON_GEAR}</span>'
+            f'<span class="hchip gear">{ICON_GEAR}</span>'
             f'</div>')
 
 
@@ -639,7 +643,7 @@ def _board_uri() -> str:
 
     from PIL import Image, ImageDraw
 
-    fen = "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR"
+    fen = "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR"
     light, dark = (238, 238, 210), (118, 150, 85)
     S, sq = 824, 103
     img = Image.new("RGB", (S, S), dark)
@@ -653,7 +657,7 @@ def _board_uri() -> str:
         for c in range(8):
             file, rank = 7 - c, r
             base = light if (file + rank) % 2 == 1 else dark
-            if "abcdefgh"[file] + str(rank + 1) in ("e2", "d4"):
+            if "abcdefgh"[file] + str(rank + 1) in ("d2", "d4"):
                 base = blend(base, (201, 168, 106), 140 / 255)
             d.rectangle([c * sq, r * sq, (c + 1) * sq - 1, (r + 1) * sq - 1], fill=base)
 
@@ -694,13 +698,14 @@ def _board_uri() -> str:
     # Book badge on d4: tan disc + white open-book glyph, corner offset
     bc, br, bd = 4, 3, int(sq * 0.56)
     bx, by = (bc + 1) * sq - bd + int(sq * 0.23), br * sq - int(sq * 0.23)
-    d.ellipse([bx, by, bx + bd, by + bd], fill=(213, 164, 125), outline=(255, 255, 255), width=3)
+    d.ellipse([bx, by, bx + bd, by + bd], fill=(213, 164, 125))
     cx, cy = bx + bd / 2, by + bd / 2
-    bw, bh = bd * 0.56, bd * 0.42
+    bw, bh = bd * 0.55, bd * 0.44
     d.polygon([(cx, cy - bh * 0.34), (cx - bw / 2, cy - bh * 0.50),
-               (cx - bw / 2, cy + bh * 0.34), (cx, cy + bh * 0.50)], fill=(255, 255, 255))
+               (cx - bw / 2, cy + bh * 0.42), (cx, cy + bh * 0.28)], fill=(255, 255, 255))
     d.polygon([(cx, cy - bh * 0.34), (cx + bw / 2, cy - bh * 0.50),
-               (cx + bw / 2, cy + bh * 0.34), (cx, cy + bh * 0.50)], fill=(255, 255, 255))
+               (cx + bw / 2, cy + bh * 0.42), (cx, cy + bh * 0.28)], fill=(255, 255, 255))
+    d.line([(cx, cy - bh * 0.36), (cx, cy + bh * 0.24)], fill=(213, 164, 125), width=4)
 
     buf = io.BytesIO()
     img.save(buf, "PNG")
@@ -745,9 +750,9 @@ SUMMARY_TEXT = ("Brilliant 3 • Great 6 • Best 6 • Excellent 5 • Good 2 �
 def coach_html() -> str:
     badge = f'<span class="bbadge" style="background:#D5A47D">{ICON_BOOK}</span>'
     return (
-        '<div class="coachwrap" style="margin-top:96px"><div class="coachrow">'
+        '<div class="coachwrap" style="margin-top:97px"><div class="coachrow">'
         f'<div class="coachava"><img src="coach.png" alt=""></div>'
-        '<div class="bubble"><div class="bubble-head">'
+        '<div class="bubble"><svg class="btail" viewBox="0 0 24 24"><path d="M24 0C16 1 8 7 0 14.5 0.5 16.5 4 20 24 24Z" fill="#FFFFFF"/></svg><div class="bubble-head">'
         f'{badge}<span class="bubble-title">d4 is a book move</span>'
         '<span class="evalpill">+0.21</span></div>'
         '<div class="bubble-body">This is the second-most popular starting move.</div>'
@@ -775,30 +780,31 @@ def chips_html() -> str:
 
 def board_html(grow: bool = False) -> str:
     cls = "boardwrap grow" if grow else "boardwrap"
-    return (f'<div class="{cls}" style="margin-top:9px">'
+    return (f'<div class="{cls}" style="margin-top:8px">'
             '<span class="evalbar-v"><span class="ep-top" style="height:52%"></span><span class="ep-bot"></span></span>'
             f'<img class="boardimg" src="{BOARD_URI}" alt=""></div>')
 
 
 def movestrip_html() -> str:
     items = [
-        ("1.", "d4", False, True),
-        ("", "d5", False, False),
-        ("2.", "c4", True, False),
+        ("1.", "d4", False, True, 1),
+        ("", "d5", False, False, 1),
+        ("2.", "c4", True, False, 0.2),
     ]
     out = []
-    for num, san, book, sel in items:
+    for num, san, book, sel, alpha in items:
         num_html = f'<span class="ms-num">{num}</span>' if num else ""
         book_html = f'<span class="ms-book">{ICON_BOOK}</span>' if book else ""
         cls = "ms-chip sel" if sel else "ms-chip"
         san_cls = "ms-san sel" if sel else "ms-san"
+        astyle = "" if alpha >= 1 else f' style="opacity:{alpha}"'
         out.append(
             f'<span class="ms-item">{num_html}{book_html}<span class="{cls}">'
-            f'<span class="{san_cls}">{san}</span></span></span>')
+            f'<span class="{san_cls}"{astyle}>{san}</span></span></span>')
     return ('<div class="movestrip" style="margin-top:45px">'
-            '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></span>'
+            '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="25" height="25" style="transform:translateX(-8px)" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5L6.5 12l8 8.5"/></svg></span>'
             f'<div class="ms-list">{"".join(out)}</div>'
-            '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg></span></div>')
+            '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="25" height="25" style="transform:translateX(8px)" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5L17.5 12l-8 8.5"/></svg></span></div>')
 
 def move_cell(san: str, label: str) -> str:
     color = LABEL_COLORS[label]
@@ -902,6 +908,8 @@ def review_screen(tab="moves", scanning=False, chips=False, dialog="", engine_to
         content = game_tab_html()
         parts.append(f'<div class="tabarea" style="margin-top:8px">{content}</div>')
     parts.append(bottom_chrome_html(tab))
+    if tab == "moves" and not scanning and not dialog:
+        parts.append('<div class="homeind"></div>')
     if dialog:
         parts.append('<div class="scrim"></div>' + dialog)
     return '<div class="screen" style="padding:8px 0">' + "".join(parts) + "</div>"

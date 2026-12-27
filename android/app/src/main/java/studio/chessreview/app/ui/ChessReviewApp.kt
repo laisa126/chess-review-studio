@@ -338,24 +338,25 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 }
                             }
                         ) {
-                            Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = HeaderIconTint, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = HeaderIconTint, modifier = Modifier.size(32.dp))
                         }
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = { showMoveListSheet = true }) {
-                            SearchStarGlyph(color = HeaderIconTint, modifier = Modifier.size(22.dp))
+                            SearchStarGlyph(color = HeaderIconTint, modifier = Modifier.size(27.dp))
                         }
                         IconButton(onClick = { showSettingsSheet = true }) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = HeaderIconTint, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = HeaderIconTint, modifier = Modifier.size(26.dp))
                         }
                     }
                     Text(
                         text = "Game Review",
                         color = CmText,
-                        fontSize = 17.sp,
+                        fontSize = 17.5.sp,
                         fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.4).sp,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.align(Alignment.Center).offset(y = (-1).dp)
                     )
                     }
                 }
@@ -1094,7 +1095,9 @@ private fun GreenCtaButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    large: Boolean = false
+    large: Boolean = false,
+    fontSizeSp: Float = 0f,
+    letterSpacingSp: Float = 0f
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -1121,8 +1124,9 @@ private fun GreenCtaButton(
         Text(
             text = text,
             color = Color.White,
-            fontSize = if (large) 22.sp else 18.sp,
+            fontSize = if (fontSizeSp > 0f) fontSizeSp.sp else if (large) 22.sp else 18.sp,
             fontWeight = FontWeight.ExtraBold,
+            letterSpacing = letterSpacingSp.sp,
             maxLines = 1
         )
     }
@@ -1245,7 +1249,7 @@ private fun ReviewBottomBar(
             onClick = onExplain,
             modifier = Modifier.weight(0.72f)
         ) { contentColor ->
-            BulbGlyph(color = contentColor, modifier = Modifier.size(26.dp))
+            BulbGlyph(color = contentColor, modifier = Modifier.size(24.dp))
         }
         ReviewBottomTab(
             label = "Best",
@@ -1253,7 +1257,7 @@ private fun ReviewBottomBar(
             onClick = onBest,
             modifier = Modifier.weight(0.72f)
         ) { contentColor ->
-            SearchStarGlyph(color = contentColor, modifier = Modifier.size(26.dp))
+            SearchStarGlyph(color = contentColor, modifier = Modifier.size(24.dp))
         }
         ReviewBottomTab(
             label = "Skills",
@@ -1265,14 +1269,16 @@ private fun ReviewBottomBar(
                 Icons.Filled.Star,
                 contentDescription = "Skills",
                 tint = contentColor,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
         GreenCtaButton(
             text = "Next",
             onClick = onNext,
             enabled = canNext,
-            modifier = Modifier.weight(1.65f).height(54.dp)
+            fontSizeSp = 20f,
+            letterSpacingSp = 1.2f,
+            modifier = Modifier.weight(1.66f).height(56.dp)
         )
     }
 }
@@ -1292,7 +1298,7 @@ private fun ReviewBottomTab(
     )
     Column(
         modifier = modifier
-            .height(54.dp)
+            .height(56.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable { onClick() },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1303,8 +1309,8 @@ private fun ReviewBottomTab(
         Text(
             text = label,
             color = contentColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
             maxLines = 1
         )
     }
@@ -1628,9 +1634,9 @@ private fun CoachBubble(
         }
         Box(modifier = Modifier.weight(1f)) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(19.dp),
                 color = Color(0xFFFFFFFF),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 93.dp)
             ) {
                 AnimatedContent(
                     targetState = headline to body,
@@ -1638,23 +1644,23 @@ private fun CoachBubble(
                     label = "coachText"
                 ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.5.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(19.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (badgeSymbol != null) {
                             Box(
                                 modifier = Modifier
-                                    .size(23.dp)
+                                    .size(25.dp)
                                     .clip(CircleShape)
                                     .background(badgeColor),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (badgeIsBook) {
-                                    BookGlyph(color = Color.White, modifier = Modifier.size(16.dp))
+                                    BookGlyph(color = Color.White, modifier = Modifier.size(21.dp))
                                 } else {
                                     Text(
                                         text = badgeSymbol,
@@ -1668,23 +1674,25 @@ private fun CoachBubble(
                         }
                         Text(
                             text = headline,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).offset(y = 1.3.dp),
                             color = Color(0xFF191919),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.2).sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Box(
                             modifier = Modifier
+                                .offset(y = (-1).dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(Color(0xFFF0F0F0))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = evalText,
                                 color = Color(0xFF191919),
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
@@ -1693,9 +1701,10 @@ private fun CoachBubble(
                     Text(
                         text = body,
                         color = Color(0xFF33302B),
-                        fontSize = 14.sp,
-                        lineHeight = 19.sp,
+                        fontSize = 13.5.sp,
+                        lineHeight = 18.5.sp,
                         fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.27).sp,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1705,23 +1714,32 @@ private fun CoachBubble(
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = (-8).dp, y = 14.dp)
-                    .size(17.dp)
-                    .rotate(25f)
-                    .clip(RoundedCornerShape(bottomStart = 6.dp))
-                    .background(Color(0xFFFFFFFF))
-            )
+                    .offset(x = (-15).dp, y = 10.3.dp)
+                    .size(24.dp)
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val s = size.width / 24f
+                    val tail = Path().apply {
+                        moveTo(24f * s, 0f)
+                        cubicTo(16f * s, 1f * s, 8f * s, 7f * s, 0f, 14.5f * s)
+                        cubicTo(0.5f * s, 16.5f * s, 4f * s, 20f * s, 24f * s, 24f * s)
+                        close()
+                    }
+                    drawPath(tail, Color(0xFFFFFFFF))
+                }
+            }
         }
     }
 }
 @Composable
 private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> Unit) {
     val listState = rememberLazyListState()
+    val centreShiftPx = with(LocalDensity.current) { 5.dp.toPx() }
     val currentItem = (state.displayIndex - 1).coerceIn(0, maxOf(0, game.moves.size - 1))
 
     LaunchedEffect(state.displayIndex) {
         if (game.moves.isNotEmpty() && !listState.isScrollInProgress) {
-            val centreOffset = (listState.layoutInfo.viewportSize.width * 0.50f).toInt()
+            val centreOffset = (listState.layoutInfo.viewportSize.width * 0.50f).toInt() - centreShiftPx.toInt()
             if (state.isScanning) {
                 listState.scrollToItem(currentItem, centreOffset)
             } else {
@@ -1742,7 +1760,7 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
             LazyRow(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(27.5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 contentPadding = PaddingValues(horizontal = 4.dp)
             ) {
@@ -1761,59 +1779,62 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                     val opponentMove = isWhiteMove != userIsBlack
                     val showBook = label == "Book" && opponentMove && !selected
                     val distance = kotlin.math.abs(ply - state.displayIndex)
-                    val fade = if (selected) 1f else (1f - minOf(0.55f, distance * 0.16f))
+                    val sanAlpha = if (selected || distance <= 1) 1f else 0.2f
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (prefix.isNotBlank()) {
                             Text(
                                 text = prefix.trim(),
-                                color = CmText.copy(alpha = fade),
-                                fontSize = 14.sp,
+                                color = CmText,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1
                             )
-                            Spacer(Modifier.width(5.dp))
+                            Spacer(Modifier.width(3.dp))
                         }
                         if (showBook) {
                             Box(
                                 modifier = Modifier
-                                    .size(25.dp)
+                                    .offset(x = 1.5.dp)
+                                    .size(14.dp)
                                     .clip(CircleShape)
                                     .background(CmBookTan),
                                 contentAlignment = Alignment.Center
                             ) {
-                                BookGlyph(color = Color.White, modifier = Modifier.size(16.dp))
+                                BookGlyph(color = Color.White, modifier = Modifier.size(11.5.dp))
                             }
-                            Spacer(Modifier.width(5.dp))
                         }
                         val chipColor by animateColorAsState(
-                            if (selected) CmTrack else Color.Transparent,
+                            if (selected) Color(0xFF3A3633) else Color.Transparent,
                             label = "moveStripChip"
                         )
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.offset(x = if (showBook) 1.dp else 0.dp)
+                        ) {
                             Box {
                                 Surface(
-                                    shape = RoundedCornerShape(5.dp),
+                                    shape = RoundedCornerShape(4.dp),
                                     color = chipColor,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(5.dp))
+                                        .clip(RoundedCornerShape(4.dp))
                                         .clickable { onSelect(ply) }
                                 ) {
                                     Text(
                                         text = game.sans[index],
-                                        color = if (selected) Color.White else CmText.copy(alpha = fade),
-                                        fontSize = 14.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = Color.White.copy(alpha = sanAlpha),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.ExtraBold,
                                         maxLines = 1,
-                                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)
+                                        modifier = Modifier.padding(start = 2.dp, end = 4.5.dp, top = 3.dp, bottom = 3.dp)
                                     )
                                 }
                                 if (selected) {
                                     Box(
                                         Modifier
                                             .align(Alignment.BottomCenter)
-                                            .padding(bottom = 2.dp)
-                                            .width(26.dp)
-                                            .height(3.dp)
+                                            .padding(bottom = 1.dp)
+                                            .fillMaxWidth(0.84f)
+                                            .height(2.5.dp)
                                             .clip(RoundedCornerShape(2.dp))
                                             .background(Color(0xFFC9C4BC))
                                     )
@@ -1849,16 +1870,16 @@ private fun ChevronGlyph(left: Boolean, color: Color, modifier: Modifier = Modif
         val h = size.height
         val p = Path().apply {
             if (left) {
-                moveTo(w * 0.62f, h * 0.12f)
-                lineTo(w * 0.26f, h * 0.5f)
-                lineTo(w * 0.62f, h * 0.88f)
+                moveTo(w * 0.63f, h * 0.13f)
+                lineTo(w * 0.25f, h * 0.5f)
+                lineTo(w * 0.63f, h * 0.87f)
             } else {
-                moveTo(w * 0.38f, h * 0.12f)
-                lineTo(w * 0.74f, h * 0.5f)
-                lineTo(w * 0.38f, h * 0.88f)
+                moveTo(w * 0.37f, h * 0.13f)
+                lineTo(w * 0.75f, h * 0.5f)
+                lineTo(w * 0.37f, h * 0.87f)
             }
         }
-        drawPath(p, color, style = Stroke(width = w * 0.16f, cap = StrokeCap.Round))
+        drawPath(p, color, style = Stroke(width = w * 0.133f, cap = StrokeCap.Round))
     }
 }
 
@@ -1866,7 +1887,7 @@ private fun ChevronGlyph(left: Boolean, color: Color, modifier: Modifier = Modif
 private fun StripChevron(text: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(width = 36.dp, height = 40.dp)
+            .size(width = 44.dp, height = 40.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center
@@ -1874,7 +1895,7 @@ private fun StripChevron(text: String, enabled: Boolean, onClick: () -> Unit) {
         ChevronGlyph(
             left = text == "‹",
             color = CmMuted.copy(alpha = if (enabled) 1f else 0.35f),
-            modifier = Modifier.size(32.dp)
+            modifier = Modifier.size(25.dp).offset(x = if (text == "‹") (-8).dp else 8.dp)
         )
     }
 }
@@ -2920,16 +2941,15 @@ private fun Board(
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(x = squareDp * 0.20f, y = (-squareDp * 0.20f))
-                                        .size(squareDp * 0.50f)
+                                        .offset(x = squareDp * 0.38f, y = (-squareDp * 0.22f))
+                                        .size(squareDp * 0.55f)
                                         .clip(CircleShape)
                                         .background(badgeColor)
-                                        .border(1.5.dp, Color.White, CircleShape)
                                         .graphicsLayer { scaleX = badgeScale.value; scaleY = badgeScale.value },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (badgeIsBook) {
-                                        BookGlyph(color = Color.White, modifier = Modifier.size(squareDp * 0.27f))
+                                        BookGlyph(color = Color.White, modifier = Modifier.size(squareDp * 0.34f))
                                     } else {
                                         Text(
                                             text = badgeSymbol,
