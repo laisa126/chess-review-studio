@@ -188,16 +188,16 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             // Board is width-driven in portrait; the height cap keeps short
             // landscape screens usable without scrolling the pinned chrome away.
-            val boardSize = minOf(maxWidth - 24.dp, maxHeight * 0.52f)
+            val boardSize = minOf(maxWidth, maxHeight * 0.52f)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (game == null) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -216,7 +216,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     }
                 } else {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(
@@ -243,7 +243,10 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 }
 
                 if (state.gameLabels.size > 1) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    ) {
                         itemsIndexed(state.gameLabels) { index, label ->
                             val selected = index == state.gameIndex
                             Surface(
@@ -264,7 +267,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
 
                 if (game == null) {
                     Box(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("Import a PGN to start reviewing a game.")
@@ -279,22 +282,28 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     val badgeSymbol = classificationSymbol(lastLabel?.label)
                     val badgeColor = labelColor(lastLabel?.label, false)
 
-                    CoachBubble(
-                        headline = coachHeadline(game, state, displayIndex),
-                        body = coachBody(game, state, displayIndex),
-                        badgeSymbol = badgeSymbol,
-                        badgeColor = badgeColor,
-                        evalText = evalChipText(analysis)
-                    )
+                    Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        CoachBubble(
+                            headline = coachHeadline(game, state, displayIndex),
+                            body = coachBody(game, state, displayIndex),
+                            badgeSymbol = badgeSymbol,
+                            badgeColor = badgeColor,
+                            evalText = evalChipText(analysis)
+                        )
+                    }
 
-                    AnalysisStatusStrip(
-                        state = state,
-                        displayIndex = displayIndex,
-                        totalMoves = game.moves.size,
-                        turnText = if (position.turn == ChessColor.WHITE) "White" else "Black",
-                        statusText = statusText(position),
-                        onStop = { viewModel.stopAnalysis() }
-                    )
+                    if (state.isScanning || state.isSearching) {
+                        Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+                            AnalysisStatusStrip(
+                                state = state,
+                                displayIndex = displayIndex,
+                                totalMoves = game.moves.size,
+                                turnText = if (position.turn == ChessColor.WHITE) "White" else "Black",
+                                statusText = statusText(position),
+                                onStop = { viewModel.stopAnalysis() }
+                            )
+                        }
+                    }
 
                     Board(
                         position = position,
@@ -312,17 +321,19 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             text = "Selected ${squareName(state.selectedSquare)} — tap a highlighted square to move.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
                         )
                     }
 
-                    MoveStrip(
-                        game = game,
-                        state = state,
-                        onSelect = { viewModel.goTo(it) }
-                    )
+                    Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        MoveStrip(
+                            game = game,
+                            state = state,
+                            onSelect = { viewModel.goTo(it) }
+                        )
+                    }
 
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
                         when (selectedTab) {
                             AnalysisTab.MOVES -> MoveList(
                                 game = game,
@@ -350,16 +361,18 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         }
                     }
 
-                    BottomActionBar(
-                        selected = selectedTab,
-                        onSelectTab = { selectedTab = it },
-                        onBest = {
-                            viewModel.analyzeCurrent()
-                            selectedTab = AnalysisTab.ENGINE
-                        },
-                        canNext = displayIndex < game.moves.size,
-                        onNext = { viewModel.goForward() }
-                    )
+                    Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        BottomActionBar(
+                            selected = selectedTab,
+                            onSelectTab = { selectedTab = it },
+                            onBest = {
+                                viewModel.analyzeCurrent()
+                                selectedTab = AnalysisTab.ENGINE
+                            },
+                            canNext = displayIndex < game.moves.size,
+                            onNext = { viewModel.goForward() }
+                        )
+                    }
                 }
             }
         }
@@ -1030,32 +1043,44 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                     index == 0 -> "$number… "
                     else -> ""
                 }
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.clickable { onSelect(ply) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (prefix.isNotBlank()) {
+                        Text(
+                            text = prefix.trim(),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(7.dp),
+                        color = if (selected) Color(0xFF383430) else Color.Transparent,
+                        modifier = Modifier.clickable { onSelect(ply) }
                     ) {
-                        if (symbol != null) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (symbol != null) {
+                                Text(
+                                    text = symbol,
+                                    color = if (selected) Color.White else labelColor(label, false),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
+                            }
                             Text(
-                                text = symbol,
-                                color = if (selected) MaterialTheme.colorScheme.onPrimary else labelColor(label, false),
+                                text = game.sans[index],
+                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
                         }
-                        Text(
-                            text = prefix + game.sans[index],
-                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            maxLines = 1
-                        )
                     }
                 }
             }
@@ -1129,15 +1154,15 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
         )
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(72.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(if (isWhite) Color(0xFFF2F2F2) else Color(0xFF37474F))
-                .border(2.dp, if (isWhite) Color(0xFF263238) else Color.Black, RoundedCornerShape(10.dp)),
+                .border(3.dp, if (isWhite) Color(0xFF86C94C) else Color.Black, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = name.take(1).uppercase(),
-                fontSize = 28.sp,
+                fontSize = 32.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isWhite) Color(0xFF263238) else Color.White
             )
@@ -1646,12 +1671,7 @@ private fun Board(
                         val rank = rankOf(square)
                         val isLight = (file + rank) % 2 == 1
                         val piece = position.pieceAt(square)
-                        val background = when {
-                            square == selectedSquare -> SelectedGold
-                            lastMove != null && (square == lastMove.from || square == lastMove.to) -> LastMoveTint
-                            isLight -> BoardLight
-                            else -> BoardDark
-                        }
+                        val background = if (isLight) BoardLight else BoardDark
 
                         Box(
                             modifier = Modifier
@@ -1665,6 +1685,19 @@ private fun Board(
                                     Modifier
                                         .fillMaxSize()
                                         .background(Color(0x55FF0000))
+                                )
+                            }
+                            if (square == selectedSquare) {
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(Color(0x99FFD54F))
+                                )
+                            } else if (lastMove != null && (square == lastMove.from || square == lastMove.to)) {
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(Color(0x69FFEB78))
                                 )
                             }
                             if (displayCol == 0) {
@@ -1721,8 +1754,8 @@ private fun Board(
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
-                                        .padding(1.dp)
-                                        .size(squareDp * 0.46f)
+                                        .offset(y = (-6).dp)
+                                        .size(squareDp * 0.52f)
                                         .clip(CircleShape)
                                         .background(badgeColor)
                                         .border(1.5.dp, Color.White, CircleShape),
