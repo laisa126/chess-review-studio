@@ -130,39 +130,39 @@ private val BestMoveGreen = Color(0xFF43A047)
 
 // Exact design tokens from n5za/chess-mate (popup.css :root variables and
 // the content.js move-review card styles), wired into Compose.
-private val CmBackground = Color(0xFF101822)
-private val CmSurface = Color(0xFF172330)
-private val CmBorder = Color(0xFF304454)
-private val CmText = Color(0xFFE4EDF5)
-private val CmMuted = Color(0xFFAFC0CE)
-private val CmAccent = Color(0xFF9BE5C3)
-private val CmControlBorder = Color(0xFF496174)
-private val CmBubbleBorder = Color(0xFF36515E)
-private val CmBubbleStart = Color(0xFF17342F)
-private val CmBubbleEnd = Color(0xFF14202B)
-private val CmCardStart = Color(0xFF19352F)
-private val CmCardEnd = Color(0xFF182433)
-private val CmMetricBg = Color(0xFF101C25)
-private val CmMetricBorder = Color(0xFF324956)
-private val CmPillBorder = Color(0xFF4A665F)
-private val CmPillText = Color(0xFFB6EDD0)
-private val CmEyebrow = Color(0xFFA5E7C5)
-private val CmTrack = Color(0xFF344652)
-private val CmButtonBg = Color(0xFF1B2D3B)
-private val CmButtonBorder = Color(0xFF526B7B)
-private val CmBadgeBg = Color(0xFF14212B)
-private val CmBookTan = Color(0xFFD9B48C)
-private val CmGreenStart = Color(0xFF2B8F66)
-private val CmGreenEnd = Color(0xFF1F6F4E)
-private val CmGreenBorder = Color(0xFF35A878)
-private val CmGreenShadow = Color(0xFF14532D)
-private val CmBodyText = Color(0xFFBACBD6)
-private val CmMetaText = Color(0xFFA9BDC9)
+private val CmBackground = Color(0xFF24221F)
+private val CmSurface = Color(0xFF332F2B)
+private val CmBorder = Color(0xFF45413B)
+private val CmText = Color(0xFFF1F1F1)
+private val CmMuted = Color(0xFF969592)
+private val CmAccent = Color(0xFF81B64C)
+private val CmControlBorder = Color(0xFF45413B)
+private val CmBubbleBorder = Color(0xFFEDEAE3)
+private val CmBubbleStart = Color(0xFFFFFFFF)
+private val CmBubbleEnd = Color(0xFFFFFFFF)
+private val CmCardStart = Color(0xFF4C4847)
+private val CmCardEnd = Color(0xFF4C4847)
+private val CmMetricBg = Color(0xFF4C4847)
+private val CmMetricBorder = Color(0xFF4C4847)
+private val CmPillBorder = Color(0xFFF1F1EF)
+private val CmPillText = Color(0xFF2B2723)
+private val CmEyebrow = Color(0xFF969592)
+private val CmTrack = Color(0xFF45413B)
+private val CmButtonBg = Color(0xFF3E3B38)
+private val CmButtonBorder = Color(0xFF4C4847)
+private val CmBadgeBg = Color(0xFFD5A47D)
+private val CmBookTan = Color(0xFFD5A47D)
+private val CmGreenStart = Color(0xFF81B64C)
+private val CmGreenEnd = Color(0xFF639F49)
+private val CmGreenBorder = Color(0xFF5D9948)
+private val CmGreenShadow = Color(0xFF4C7A26)
+private val CmBodyText = Color(0xFF312E2B)
+private val CmMetaText = Color(0xFF969592)
 private val CmBubbleText = Color(0xFFEDF4F8)
 private val CmBubbleBrush = Brush.verticalGradient(listOf(CmBubbleStart, CmBubbleEnd))
 private val CmStrengthBrush = Brush.verticalGradient(listOf(CmCardStart, CmCardEnd))
 private val CmGreenBrush = Brush.verticalGradient(listOf(CmGreenStart, CmGreenEnd))
-private val ScreenBackgroundBrush = Brush.verticalGradient(listOf(Color(0xFF101822), Color(0xFF0D141E)))
+private val ScreenBackgroundBrush = Brush.verticalGradient(listOf(Color(0xFF24221F), Color(0xFF24221F)))
 
 @Composable
 fun ChessReviewApp(viewModel: ChessViewModel) {
@@ -355,20 +355,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             headline = coachHeadline(game, state, displayIndex),
                             body = coachBody(game, state, displayIndex),
                             badgeSymbol = badgeSymbol,
-                            badgeColor = if (lastLabel?.label == "Book") CmBookTan else badgeColor,
-                            evalText = evalChipText(analysis),
-                            metrics = listOf(
-                                "Eval" to evalChipText(analysis),
-                                "Best move" to ((if (displayIndex > 0) state.analyses[displayIndex - 1] else analysis)?.bestSan ?: "\u2014"),
-                                when {
-                                    lastLabel?.label == "Book" -> "Book" to
-                                        if (OpeningBook.isLastBookMove(game.sans.take(displayIndex))) "Last" else "Book"
-                                    lastLabel != null -> "Loss" to "${lastLabel.cpLoss} cp"
-                                    else -> "Status" to "\u2014"
-                                }
-                            ),
-                            trackFraction = if (game.moves.isEmpty()) 0f else displayIndex.toFloat() / game.moves.size,
-                            trackMeta = "Move $displayIndex of ${game.moves.size} \u00b7 ${if (position.turn == ChessColor.WHITE) "White" else "Black"} to move"
+                            badgeColor = badgeColor,
+                            evalText = evalChipText(analysis)
                         )
                     }
 
@@ -642,11 +630,11 @@ private fun GreenCtaButton(
 ) {
     Box(
         modifier = modifier
-            .shadow(4.dp, RoundedCornerShape(12.dp), clip = false, ambientColor = CmGreenShadow, spotColor = CmGreenShadow)
+            .shadow(4.dp, RoundedCornerShape(10.dp), clip = false, ambientColor = CmGreenShadow, spotColor = CmGreenShadow)
             .alpha(if (enabled) 1f else 0.45f)
-            .clip(RoundedCornerShape(12.dp))
-            .background(CmGreenBrush, RoundedCornerShape(12.dp))
-            .border(1.dp, CmGreenBorder, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
+            .background(CmGreenBrush, RoundedCornerShape(10.dp))
+            .border(1.dp, CmGreenBorder, RoundedCornerShape(10.dp))
             .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -708,28 +696,24 @@ private fun BottomBarButton(
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit
 ) {
-    val contentColor = if (selected) CmAccent else CmMuted
+    val contentColor = CmMuted
     Column(
         modifier = modifier
-            .height(58.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (selected) Color(0xFF19352F) else CmBackground)
-            .border(1.dp, if (selected) CmAccent else CmControlBorder, RoundedCornerShape(9.dp))
             .clickable { onClick() }
-            .padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) { icon() }
         Text(
             text = label,
+            style = MaterialTheme.typography.labelSmall,
             color = contentColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1
         )
     }
 }
+
 @Composable
 private fun EngineTabContent(
     state: ChessUiState,
@@ -1036,143 +1020,82 @@ private fun CoachAvatar(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ReviewPill(text: String) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50.dp))
-            .border(1.dp, CmPillBorder, RoundedCornerShape(50.dp))
-            .padding(horizontal = 9.dp, vertical = 3.dp)
-    ) {
-        Text(
-            text = text,
-            color = CmPillText,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
 private fun CoachBubble(
     headline: String,
     body: String,
     badgeSymbol: String?,
     badgeColor: Color,
-    evalText: String,
-    metrics: List<Pair<String, String>>,
-    trackFraction: Float,
-    trackMeta: String
+    evalText: String
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.Bottom
     ) {
-        CoachAvatar(modifier = Modifier.width(90.dp).height(99.dp))
+        CoachAvatar(modifier = Modifier.width(84.dp).height(92.dp))
         Box(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(CmBubbleBrush)
-                    .border(1.dp, CmBubbleBorder, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFFFFFFF),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "GAME REVIEW / COACH",
-                        modifier = Modifier.weight(1f),
-                        color = CmEyebrow,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.5.sp
-                        ),
-                        maxLines = 1
-                    )
-                    ReviewPill(evalText)
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (badgeSymbol != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (badgeSymbol != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(badgeColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = badgeSymbol,
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Text(
+                            text = headline,
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFF191919),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(CmBadgeBg)
-                                .border(1.dp, badgeColor, RoundedCornerShape(7.dp)),
-                            contentAlignment = Alignment.Center
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFF0F0F0))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = badgeSymbol,
-                                color = badgeColor,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                text = evalText,
+                                color = Color(0xFF191919),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
                         }
                     }
                     Text(
-                        text = headline,
-                        modifier = Modifier.weight(1f),
-                        color = CmBubbleText,
-                        fontSize = 18.sp,
-                        lineHeight = 23.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
+                        text = body,
+                        color = Color(0xFF3A3A3A),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = body,
-                    color = CmBodyText,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    metrics.forEach { (label, value) ->
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(CmMetricBg)
-                                .border(1.dp, CmMetricBorder, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
-                        ) {
-                            Text(text = label, color = CmBodyText, fontSize = 10.sp, maxLines = 1)
-                            Text(
-                                text = value,
-                                color = CmText,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(CmTrack)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(trackFraction.coerceIn(0f, 1f))
-                            .background(CmAccent)
-                    )
-                }
-                Text(text = trackMeta, color = CmMetaText, fontSize = 11.sp, maxLines = 1)
             }
             Box(
                 modifier = Modifier
@@ -1180,7 +1103,7 @@ private fun CoachBubble(
                     .offset(x = (-6).dp)
                     .size(15.dp)
                     .rotate(45f)
-                    .background(Color(0xFF1D3A34))
+                    .background(Color(0xFFFFFFFF))
             )
         }
     }
@@ -1367,21 +1290,21 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
 private fun AccuracyBox(text: String, isWhite: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .height(50.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(CmMetricBg)
-            .border(1.dp, if (isWhite) CmPillBorder else CmMetricBorder, RoundedCornerShape(8.dp)),
+            .background(if (isWhite) Color(0xFFF1F1F1) else Color(0xFF4C4847))
+            .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            fontSize = 21.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = CmText,
+            color = if (isWhite) Color(0xFF191919) else Color.White,
             maxLines = 1
         )
     }
 }
+
 @Composable
 private fun SummaryClassRow(
     displayName: String,
@@ -1413,19 +1336,16 @@ private fun SummaryClassRow(
         )
         Box(
             modifier = Modifier
-                .defaultMinSize(minWidth = 30.dp)
-                .height(30.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(CmBadgeBg)
-                .border(1.dp, color, RoundedCornerShape(7.dp))
-                .padding(horizontal = 5.dp),
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(color),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = symbol,
-                color = color,
+                color = Color.White,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 12.sp,
+                fontSize = 14.sp,
                 maxLines = 1
             )
         }
@@ -1461,7 +1381,7 @@ private fun EvalGraph(
             i to cp.coerceIn(-600, 600)
         }
     }
-    val lineColor = CmAccent
+    val lineColor = Color(0xFF312E2B)
     Canvas(
         modifier = modifier.pointerInput(game.moves.size) {
             detectTapGestures { offset ->
@@ -1474,9 +1394,9 @@ private fun EvalGraph(
         val w = size.width
         val h = size.height
         val midY = h / 2f
-        drawLine(CmBorder, Offset(0f, midY), Offset(w, midY), strokeWidth = 1.5f)
+        drawLine(Color(0xFFD8D3C8), Offset(0f, midY), Offset(w, midY), strokeWidth = 1.5f)
         if (points.size < 2) {
-            drawCircle(CmTrack, radius = 4f, center = Offset(w / 2f, midY))
+            drawCircle(Color(0xFF312E2B), radius = 4f, center = Offset(w / 2f, midY))
             return@Canvas
         }
         fun xFor(index: Int): Float = if (game.moves.size == 0) w / 2f else index.toFloat() / game.moves.size * w
@@ -1572,35 +1492,19 @@ private fun SummaryScreen(
             ) {
                 CoachAvatar(modifier = Modifier.width(90.dp).height(99.dp))
                 Box(modifier = Modifier.weight(1f)) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(CmBubbleBrush)
-                            .border(1.dp, CmBubbleBorder, RoundedCornerShape(14.dp))
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .background(Color(0xFFFFFFFF))
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "GAME REVIEW",
-                                modifier = Modifier.weight(1f),
-                                color = CmEyebrow,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 1.5.sp
-                                ),
-                                maxLines = 1
-                            )
-                            ReviewPill("Review complete")
-                        }
                         Text(
                             text = coachSummarySentence(state),
-                            color = CmBubbleText,
+                            color = Color(0xFF2B2723),
                             fontSize = 16.sp,
                             lineHeight = 22.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     Box(
@@ -1609,7 +1513,7 @@ private fun SummaryScreen(
                             .offset(x = (-6).dp)
                             .size(15.dp)
                             .rotate(45f)
-                            .background(Color(0xFF1D3A34))
+                            .background(Color(0xFFFFFFFF))
                     )
                 }
             }
@@ -1618,101 +1522,81 @@ private fun SummaryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(CmStrengthBrush)
-                    .border(1.dp, CmBorder, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .background(Color(0xFFF1F1F1))
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "EVALUATION",
-                        modifier = Modifier.weight(1f),
-                        color = CmEyebrow,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.5.sp
-                        ),
-                        maxLines = 1
-                    )
-                    ReviewPill(evalChipText(state.analyses[state.displayIndex]))
-                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(26.dp)
+                        .background(Color(0xFF4C4847))
+                )
                 EvalGraph(
                     game = game,
                     analyses = state.analyses,
                     currentIndex = state.displayIndex,
                     onSelect = onSelectPly,
-                    modifier = Modifier.fillMaxWidth().height(64.dp)
+                    modifier = Modifier.fillMaxWidth().height(44.dp)
                 )
             }
 
-            Column(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Players",
+                    modifier = Modifier.width(86.dp),
+                    color = CmText,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+                PlayerColumn(name = whiteName, isWhite = true, modifier = Modifier.weight(1f))
+                PlayerColumn(name = blackName, isWhite = false, modifier = Modifier.weight(1f))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Accuracy",
+                    modifier = Modifier.width(86.dp),
+                    color = CmText,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+                AccuracyBox(
+                    text = accuracyForColor(game, state, isWhite = true),
+                    isWhite = true,
+                    modifier = Modifier.weight(1f)
+                )
+                AccuracyBox(
+                    text = accuracyForColor(game, state, isWhite = false),
+                    isWhite = false,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(CmSurface)
-                    .border(1.dp, CmBorder, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Players",
-                        modifier = Modifier.width(86.dp),
-                        color = CmText,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
+                    .height(1.dp)
+                    .background(CmBorder)
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                classRows.forEach { (displayName, symbol, internalLabel) ->
+                    val (whiteCount, blackCount) = counts[internalLabel] ?: (0 to 0)
+                    SummaryClassRow(
+                        displayName = displayName,
+                        symbol = symbol,
+                        internalLabel = internalLabel,
+                        whiteCount = whiteCount,
+                        blackCount = blackCount
                     )
-                    PlayerColumn(name = whiteName, isWhite = true, modifier = Modifier.weight(1f))
-                    PlayerColumn(name = blackName, isWhite = false, modifier = Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Accuracy",
-                        modifier = Modifier.width(86.dp),
-                        color = CmText,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-                    AccuracyBox(
-                        text = accuracyForColor(game, state, isWhite = true),
-                        isWhite = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    AccuracyBox(
-                        text = accuracyForColor(game, state, isWhite = false),
-                        isWhite = false,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(CmBorder)
-                )
-                Spacer(Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    classRows.forEach { (displayName, symbol, internalLabel) ->
-                        val (whiteCount, blackCount) = counts[internalLabel] ?: (0 to 0)
-                        SummaryClassRow(
-                            displayName = displayName,
-                            symbol = symbol,
-                            internalLabel = internalLabel,
-                            whiteCount = whiteCount,
-                            blackCount = blackCount
-                        )
-                    }
                 }
                 IconButton(
                     onClick = { expanded = !expanded },
@@ -1756,117 +1640,144 @@ private fun SummaryScreen(
                 }
             }
 
-            if (expanded) {
-                Column(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(CmBorder)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Game Rating",
+                    modifier = Modifier.width(104.dp),
+                    color = CmText,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+                AccuracyBox(
+                    text = gameRatingForColor(game, state, isWhite = true),
+                    isWhite = true,
+                    modifier = Modifier.weight(1f)
+                )
+                AccuracyBox(
+                    text = gameRatingForColor(game, state, isWhite = false),
+                    isWhite = false,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Advanced Stats",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(CmSurface)
-                        .border(1.dp, CmBorder, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
-                ) {
+                        .padding(top = 18.dp, bottom = 8.dp),
+                    textAlign = TextAlign.Center,
+                    color = CmText,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                listOf(
+                    "Opening" to Icons.Filled.ThumbUp,
+                    "Tactics" to Icons.Filled.Check,
+                    "Strategy" to Icons.Filled.Check
+                ).forEach { (label, icon) ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Game Rating",
+                            text = label,
                             modifier = Modifier.width(104.dp),
                             color = CmText,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1
                         )
-                        AccuracyBox(
-                            text = gameRatingForColor(game, state, isWhite = true),
-                            isWhite = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        AccuracyBox(
-                            text = gameRatingForColor(game, state, isWhite = false),
-                            isWhite = false,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Text(
-                        text = "Advanced Stats",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 18.dp, bottom = 8.dp),
-                        textAlign = TextAlign.Center,
-                        color = CmText,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    listOf(
-                        "Opening" to Icons.Filled.ThumbUp,
-                        "Tactics" to Icons.Filled.Check,
-                        "Strategy" to Icons.Filled.Check
-                    ).forEach { (label, icon) ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().height(44.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Spacer(Modifier.weight(1f))
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(CmAccent),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = label,
-                                modifier = Modifier.width(104.dp),
-                                color = CmText,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
+                            Icon(
+                                icon,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(Modifier.weight(1f))
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(CmAccent),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    icon,
-                                    contentDescription = null,
-                                    tint = Color(0xFF101822),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier.width(44.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Filled.Lock,
-                                    contentDescription = null,
-                                    tint = CmMuted,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
                         }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            verticalAlignment = Alignment.Bottom
+                        Box(
+                            modifier = Modifier.width(44.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(Modifier.width(3.dp).height(6.dp).clip(RoundedCornerShape(1.dp)).background(CmMuted))
-                            Box(Modifier.width(3.dp).height(10.dp).clip(RoundedCornerShape(1.dp)).background(CmMuted))
-                            Box(Modifier.width(3.dp).height(14.dp).clip(RoundedCornerShape(1.dp)).background(CmMuted))
+                            Icon(
+                                Icons.Filled.Lock,
+                                contentDescription = null,
+                                tint = CmMuted,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
-                        Spacer(Modifier.width(9.dp))
-                        Text(
-                            text = "View All Stats",
-                            color = CmMuted,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Box(Modifier.width(3.dp).height(6.dp).clip(RoundedCornerShape(1.dp)).background(CmMuted))
+                        Box(Modifier.width(3.dp).height(10.dp).clip(RoundedCornerShape(1.dp)).background(CmMuted))
+                        Box(Modifier.width(3.dp).height(14.dp).clip(RoundedCornerShape(1.dp)).background(CmMuted))
+                    }
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        text = "View All Stats",
+                        color = CmMuted,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onSharePgn,
+                    modifier = Modifier.weight(1f).height(54.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, CmButtonBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = CmButtonBg,
+                        contentColor = CmBubbleText
+                    )
+                ) {
+                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Share", fontWeight = FontWeight.SemiBold)
+                }
+                ImportMenu(
+                    onPaste = onPaste,
+                    onOpenFile = onOpenFile,
+                    onSample = onSample,
+                    modifier = Modifier.weight(1f),
+                    buttonLabel = "New Game",
+                    actionStyle = true
+                )
             }
 
             if (worstMoves.isNotEmpty()) {
@@ -1894,19 +1805,16 @@ private fun SummaryScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .defaultMinSize(minWidth = 34.dp)
-                                        .height(34.dp)
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(CmBadgeBg)
-                                        .border(1.dp, chipColor, RoundedCornerShape(7.dp))
-                                        .padding(horizontal = 5.dp),
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(chipColor),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = symbol,
-                                        color = chipColor,
+                                        color = Color.White,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 12.sp,
+                                        fontSize = 13.sp,
                                         maxLines = 1
                                     )
                                 }
@@ -1933,33 +1841,6 @@ private fun SummaryScreen(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = onSharePgn,
-                modifier = Modifier.weight(1f).height(54.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, CmButtonBorder),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = CmButtonBg,
-                    contentColor = CmBubbleText
-                )
-            ) {
-                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Share", fontWeight = FontWeight.SemiBold)
-            }
-            ImportMenu(
-                onPaste = onPaste,
-                onOpenFile = onOpenFile,
-                onSample = onSample,
-                modifier = Modifier.weight(1f),
-                buttonLabel = "New Game",
-                actionStyle = true
-            )
-        }
         GreenCtaButton(
             text = "Start Review",
             onClick = onStartReview,
@@ -2373,24 +2254,23 @@ private fun MovePlyCell(
 @Composable
 private fun labelColor(label: String?, selected: Boolean): Color {
     if (selected) return MaterialTheme.colorScheme.primary
-    // Colours from REVIEW_BADGES in n5za/chess-mate content.js
-    // (Best #A7E3AD, Excellent #9BD8C0, Good #C2D998, Inaccuracy #F3CE7C,
-    // Mistake #F3B17D, Miss #EAB0F4, Blunder #FF9999), mapped onto this
-    // app's taxonomy names.
+    // Colours measured from the reference screens; identical to the
+    // chess.com tokens documented in ALL-CHESS docs/CHESSCOM_REFERENCE.md
+    // (Brilliant #26C2A3, Great #749BBF, Book #D5A47D, Inaccuracy #F7C631,
+    // Mistake #FFA459, Miss #FF7769, Blunder #FA412D, Good #95B776).
     return when (label) {
-        "Brilliant" -> Color(0xFFA7E3AD)
-        "Great" -> Color(0xFF9BD8C0)
-        "Excellent" -> Color(0xFF9BD8C0)
-        "Good" -> Color(0xFFC2D998)
-        "Book" -> Color(0xFF9BE5C3)
-        "Inaccuracy" -> Color(0xFFF3CE7C)
-        "Mistake" -> Color(0xFFF3B17D)
-        "Miss" -> Color(0xFFEAB0F4)
-        "Blunder" -> Color(0xFFFF9999)
+        "Brilliant" -> Color(0xFF26C2A3)
+        "Great" -> Color(0xFF749BBF)
+        "Excellent" -> Color(0xFF81B64C)
+        "Good" -> Color(0xFF95B776)
+        "Book" -> Color(0xFFD5A47D)
+        "Inaccuracy" -> Color(0xFFF7C631)
+        "Mistake" -> Color(0xFFFFA459)
+        "Miss" -> Color(0xFFFF7769)
+        "Blunder" -> Color(0xFFFA412D)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
 }
-
 private fun shortLabel(label: String): String = when (label) {
     "Excellent" -> "Excellent"
     "Inaccuracy" -> "Inaccuracy"

@@ -36,15 +36,15 @@ class MainActivity : ComponentActivity() {
 private fun ChessReviewStudioTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
-            primary = Color(0xFF2B8F66),
+            primary = Color(0xFF81B64C),
             onPrimary = Color(0xFFFFFFFF),
-            secondary = Color(0xFF9BE5C3),
-            background = Color(0xFF101822),
-            surface = Color(0xFF172330),
-            onBackground = Color(0xFFE4EDF5),
-            onSurface = Color(0xFFE4EDF5),
-            onSurfaceVariant = Color(0xFFAFC0CE),
-            surfaceVariant = Color(0xFF304454)
+            secondary = Color(0xFFF7C631),
+            background = Color(0xFF24221F),
+            surface = Color(0xFF332F2B),
+            onBackground = Color(0xFFF1F1F1),
+            onSurface = Color(0xFFF1F1F1),
+            onSurfaceVariant = Color(0xFF969592),
+            surfaceVariant = Color(0xFF45413B)
         ),
         content = content
     )
