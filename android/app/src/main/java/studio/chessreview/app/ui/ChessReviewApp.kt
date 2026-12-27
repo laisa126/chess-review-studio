@@ -2389,7 +2389,9 @@ private fun labelColor(label: String?, selected: Boolean): Color {
         "Blunder" -> Color(0xFFFF9999)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
-}(label: String): String = when (label) {
+}
+
+private fun shortLabel(label: String): String = when (label) {
     "Excellent" -> "Excellent"
     "Inaccuracy" -> "Inaccuracy"
     else -> label
