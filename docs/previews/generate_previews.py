@@ -271,15 +271,15 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .coachrow { display:flex; align-items:flex-start; margin-top:-8px; }
 .coachava { width:78px; height:104px; flex:none; position:relative; }
 .coachava img { position:absolute; left:18px; top:40px; width:64px; height:64px; display:block; }
-.coachava.sum { width:90px; height:99px; }
-.coachava.sum img { position:static; width:90px; height:99px; object-fit:cover; }
+.coachava.sum { width:76px; height:74px; }
+.coachava.sum img { position:static; width:76px; height:74px; object-fit:cover; }
 .bubble { flex:1; min-height:60px; background:#FFFFFF; border-radius:12px;
           padding:10px 14px; position:relative;
           display:flex; flex-direction:column; justify-content:center; }
 .bubble.sum::before { content:''; position:absolute; left:-9px; top:65%; margin-top:-9px;
           width:19px; height:19px; background:#FFFFFF; border-bottom-left-radius:7px; transform:rotate(25deg); }
 .btail { position:absolute; left:-14px; bottom:9px; width:26px; height:26px; }
-.bubble.sum { padding:12px 14px; justify-content:flex-start; min-height:62px; }
+.bubble.sum { padding:13px 14px; justify-content:flex-start; min-height:66px; }
 .bubble.sum .stext { font-size:15px; font-weight:500; color:#191919; line-height:20px; }
 .btext { font-size:15px; font-weight:500; color:#191919; line-height:20px; }
 .caption { padding:0 0 3px 8px; font-size:15px; line-height:20px; }
@@ -372,7 +372,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .preset { flex:1; height:44px; border-radius:12px; display:grid; place-items:center;
           font-size:14px; font-weight:500; background:#3E3B38; color:#F1F1F1; }
 .preset.sel { background:linear-gradient(180deg,#85B950,#5E9947); color:#FFFFFF; font-weight:700; }
-.switchrow { display:flex; align-items:center; justify-content:space-between; margin-top:14px;
+.switchrow { display:flex; align-items:center; justify-content:space-between; margin-top:22px;
              font-size:15px; color:#F1F1F1; flex:none; }
 .switch { width:52px; height:32px; border-radius:999px; background:#81B64C; position:relative; flex:none; }
 .switch .knob { position:absolute; right:4px; top:4px; width:24px; height:24px;
@@ -414,41 +414,43 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .btab .tl { font-size:11px; font-weight:600; line-height:14px; }
 
 /* summary screen */
-.sumscroll { flex:1; overflow:hidden; padding:8px 16px 0; display:flex; flex-direction:column; gap:14px; }
+.sumscroll { flex:1; overflow:hidden; padding:8px 12px 0; display:flex; flex-direction:column; gap:14px; }
 .evalcard { border-radius:14px; background:#F1F1F1; overflow:hidden; flex:none; }
 .evalcard svg { display:block; }
-.grid3p { display:grid; grid-template-columns:86px 1fr 1fr; gap:8px; align-items:center; flex:none; }
-.grid3g { display:grid; grid-template-columns:104px 1fr 1fr; gap:8px; align-items:center; flex:none; }
-.grid4 { display:grid; grid-template-columns:104px 1fr 34px 1fr; align-items:center; flex:none; }
+.sumrow { display:flex; align-items:center; flex:none; }
+.sumlab { width:148px; flex:none; }
+.databox { width:92px; flex:none; }
+.databox.second { margin-left:46px; }
 .plabel { font-size:17px; font-weight:800; color:#F1F1F1; }
 .sumcard { background:linear-gradient(180deg,#3E3D3B,#373634); border-radius:14px; padding:8px 12px; display:flex; flex-direction:column; flex:none; }
-.pcol { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
-.pname { font-size:15px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden;
-         text-overflow:ellipsis; max-width:100%; text-align:center; line-height:20px; }
+.pcol { display:flex; flex-direction:column; align-items:center; gap:4px; width:92px; flex:none; }
+.pname { font-size:13px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden;
+         text-overflow:ellipsis; max-width:100%; text-align:center; line-height:17px; }
 .pava { width:84px; height:84px; border-radius:12px; display:grid; place-items:center;
         font-size:32px; font-weight:800; }
 .pava.w { background:#F1F1F1; border:1px solid #45413B; color:#191919; }
 .pava.b { background:#3E3B38; border:1px solid #45413B; color:#FFFFFF; }
-.accbox { border-radius:12px; text-align:center; padding:12px 0; font-size:26px; font-weight:800; }
+.accbox { border-radius:12px; text-align:center; padding:9px 0; font-size:26px; font-weight:800; }
 .accbox.w { background:#F1F1F1; color:#191919; }
 .accbox.b { background:#4C4847; color:#FFFFFF; }
 .divider { height:1px; background:#45413B; flex:none; }
-.classrow { height:38px; }
-.classlabel { font-size:16px; font-weight:700; color:#F1F1F1; }
-.count { text-align:center; font-size:18px; font-weight:800; color:#F1F1F1; }
-.classicon { width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
-             color:#FFFFFF; font-size:16px; font-weight:800; }
-.chevbtn { display:grid; place-items:center; height:30px; color:#969592; font-size:22px; flex:none; }
+.classrow { height:42px; display:flex; align-items:center; flex:none; }
+.classlabel { width:148px; flex:none; font-size:14px; font-weight:700; color:#F1F1F1; }
+.count { width:92px; flex:none; text-align:center; font-size:20px; font-weight:800; }
+.discslot { width:46px; flex:none; display:grid; place-items:center; }
+.classicon { width:27px; height:27px; border-radius:50%; display:grid; place-items:center;
+             color:#FFFFFF; font-size:12px; font-weight:800; }
+.chevbtn { display:grid; place-items:center; height:36px; color:#969592; font-size:22px; flex:none; }
 .chevbtn .rot { transform:rotate(180deg); display:block; }
 .avgnum { text-align:center; font-size:15px; font-weight:700; color:#F1F1F1; }
-.advtitle { font-size:17px; font-weight:800; color:#F1F1F1; padding:2px 0 6px; flex:none; }
+.advtitle { font-size:22px; font-weight:800; color:#F1F1F1; text-align:center; padding:10px 0 8px; flex:none; }
 .advrow { height:44px; }
 .advicon { width:36px; height:36px; border-radius:50%; background:#81B64C; display:grid;
            place-items:center; color:#FFFFFF; }
 .advicon svg { width:20px; height:20px; }
 .lockicon { color:#969592; display:grid; place-items:center; }
 .lockicon svg { width:22px; height:22px; }
-.advdetail { font-size:13px; line-height:18px; color:#969592; padding:0 8px 6px 104px; flex:none; }
+.advdetail { font-size:13px; line-height:18px; color:#969592; padding:0 8px 6px 148px; flex:none; }
 .viewstats { display:flex; align-items:center; justify-content:center; gap:6px; padding-top:12px;
              color:#969592; font-size:14px; flex:none; }
 .viewstats svg { width:20px; height:20px; }
@@ -469,7 +471,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
         text-overflow:ellipsis; }
 .keys { font-size:12px; color:#969592; margin-top:2px; }
 .keychev { font-size:22px; color:#969592; flex:none; }
-.cta { flex:none; margin:0 16px 8px; height:56px; border-radius:12px;
+.cta { flex:none; margin:0 12px 40px; height:57px; border-radius:12px;
        background:linear-gradient(180deg,#85B950,#5E9947);
        box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; display:grid; place-items:center;
        font-size:20px; font-weight:800; }
@@ -521,15 +523,15 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* landing (Chess.com home language) */
 .landscroll { flex:1; overflow:hidden; display:flex; flex-direction:column; padding-bottom:10px; }
 .featrow { display:flex; gap:12px; padding:6px 12px 0; overflow:hidden; flex:none; }
-.featcard { width:140px; height:129px; flex:none; border-radius:14px;
+.featcard { width:150px; height:84px; flex:none; border-radius:14px;
             background:linear-gradient(180deg,#3E3D3B,#373634);
-            display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:10px 8px; }
-.featcard svg { width:46px; height:46px; display:block; }
-.featcard .fi { width:46px; height:46px; display:block; }
-.featcard .fi svg { width:46px; height:46px; display:block; }
+            display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:6px 8px; }
+.featcard svg { width:34px; height:34px; display:block; }
+.featcard .fi { width:34px; height:34px; display:block; }
+.featcard .fi svg { width:34px; height:34px; display:block; }
 .ft { font-size:15px; font-weight:700; color:#F1F1F1; white-space:nowrap; }
-.fs { font-size:12px; color:#969592; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:124px; }
-.sechead { font-size:17px; font-weight:800; color:#F1F1F1; padding:20px 12px 10px; flex:none; }
+.fs { font-size:12px; color:#969592; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:134px; }
+.sechead { font-size:15px; font-weight:800; color:#F1F1F1; padding:20px 12px 10px; flex:none; }
 .samplecard { margin:0 12px; height:84px; border-radius:14px;
               background:linear-gradient(180deg,#3E3D3B,#373634);
               display:flex; align-items:stretch; overflow:hidden; flex:none; }
@@ -546,7 +548,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
              display:grid; place-items:center; color:#FFFFFF; }
 .samplebtn svg { width:24px; height:24px; display:block; }
 .presetrow2 { display:flex; gap:12px; padding:0 12px; flex:none; }
-.presetcard { flex:1; height:107px; border-radius:14px;
+.presetcard { flex:1; height:112px; border-radius:14px;
               background:linear-gradient(180deg,#3E3D3B,#373634);
               display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
 .presetcard.sel { box-shadow:inset 0 0 0 2px #81B64C; }
@@ -556,7 +558,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .togglecard { margin:12px 12px 0; border-radius:14px;
               background:linear-gradient(180deg,#3E3D3B,#373634); padding:2px 14px 12px; flex:none; }
 .togglecard .switchrow:first-child { margin-top:12px; }
-.playcta { margin:18px 12px 0; height:56px; border-radius:12px; flex:none;
+.playcta { margin:40px 12px 0; height:58px; border-radius:12px; flex:none;
            background:linear-gradient(180deg,#85B950,#5E9947);
            box-shadow:0 3px 0 #4C7A26, 0 6px 10px rgba(0,0,0,.25), inset 0 0 0 1px #5D9948;
            display:grid; place-items:center; font-size:20px; font-weight:800; color:#FFFFFF; }
@@ -1233,13 +1235,13 @@ def eval_graph_svg() -> str:
            230, 210, 280, 330, 290, 360, 410, 380, 440, 460, 420, 470, 490, 500, 495, 500, 500]
     pts = []
     for i, cp in enumerate(cps):
-        x = i / (len(cps) - 1) * 380
-        y = 38 - max(-600, min(600, cp)) / 600 * 34.2
+        x = i / (len(cps) - 1) * 388
+        y = 36.5 - max(-600, min(600, cp)) / 600 * 33
         pts.append(f"{x:.1f},{y:.1f}")
     last = pts[-1].split(",")
     return (
-        '<svg width="380" height="76" viewBox="0 0 380 76">'
-        '<line x1="0" y1="38" x2="380" y2="38" stroke="#D8D3C8" stroke-width="1.5"/>'
+        '<svg width="388" height="73" viewBox="0 0 388 73">'
+        '<line x1="0" y1="36.5" x2="388" y2="36.5" stroke="#D8D3C8" stroke-width="1.5"/>'
         f'<polyline points="{" ".join(pts)}" fill="none" stroke="#312E2B" stroke-width="3" '
         'stroke-linejoin="round" stroke-linecap="round"/>'
         f'<circle cx="{last[0]}" cy="{last[1]}" r="4" fill="#FFFFFF"/>'
@@ -1260,15 +1262,19 @@ CLASS_COUNTS = [
 ]
 
 
-def class_rows_html() -> str:
+def class_rows_html(collapsed: bool = False) -> str:
+    rows = CLASS_COUNTS
+    if collapsed:
+        keep = ("Brilliant", "Great", "Book", "Mistake", "Miss", "Blunder")
+        rows = [r for r in CLASS_COUNTS if r[0] in keep]
     out = []
-    for label, w, sym, b in CLASS_COUNTS:
+    for label, w, sym, b in rows:
         color = LABEL_COLORS[label]
         out.append(
-            f'<div class="grid4 classrow"><span class="classlabel">{label}</span>'
-            f'<span class="count">{w}</span>'
-            f'<span class="classicon" style="background:{color}">{sym}</span>'
-            f'<span class="count">{b}</span></div>')
+            f'<div class="classrow"><span class="classlabel">{label}</span>'
+            f'<span class="count" style="color:{color}">{w}</span>'
+            f'<span class="discslot"><span class="classicon" style="background:{color}">{sym}</span></span>'
+            f'<span class="count" style="color:{color}">{b}</span></div>')
     return "".join(out)
 
 
@@ -1281,9 +1287,9 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
     adv_html = []
     for label, icon, detail in adv:
         adv_html.append(
-            f'<div class="grid4 advrow" style="grid-template-columns:104px 1fr 36px 44px"><span class="classlabel">{label}</span><span></span>'
-            f'<span class="advicon">{icon}</span>'
-            f'<span class="lockicon">{ICON_LOCK}</span></div>')
+            f'<div class="advrow sumrow"><span class="classlabel sumlab">{label}</span><span style="width:92px;flex:none"></span>'
+            f'<span class="discslot"><span class="advicon">{icon}</span></span>'
+            f'<span class="lockicon" style="width:92px;flex:none">{ICON_LOCK}</span></div>')
         if stats_open:
             adv_html.append(f'<div class="advdetail">{detail}</div>')
     chev_rot = ' class="rot"' if avg_expanded else ""
@@ -1291,9 +1297,9 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
     avg_html = ""
     if avg_expanded:
         avg_html = (
-            '<div class="grid4" style="height:36px">'
-            '<span class="classlabel" style="font-size:15px;font-weight:700">Avg cp loss</span>'
-            '<span class="avgnum">6</span><span></span><span class="avgnum">112</span></div>')
+            '<div class="sumrow" style="height:36px">'
+            '<span class="classlabel sumlab" style="font-size:15px;font-weight:700">Avg cp loss</span>'
+            '<span class="count" style="font-size:16px;color:#F1F1F1">6</span><span style="width:46px;flex:none"></span><span class="count" style="font-size:16px;color:#F1F1F1">112</span></div>')
     key_cards = [
         ("6… Nf6 • Mistake", "121 cp lost", "?", "#FFA459"),
         ("3… Bg4 • Inaccuracy", "58 cp lost", "?!", "#F7C631"),
@@ -1307,27 +1313,28 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
         for t, sub, s, c in key_cards)
     return (
         # coach row (summary variant: 90x99 avatar, plain bold sentence)
-        '<div class="coachrow">'
+        '<div class="coachrow" style="margin-top:29px">'
         f'<div class="coachava sum"><img src="coach.png" alt=""></div>'
         '<div class="bubble sum"><span class="stext">There are a few tough moments '
         'to review in this game. Let&#8217;s take a look!</span></div></div>'
         # eval card
-        f'<div class="evalcard">{eval_graph_svg()}</div>'
+        f'<div class="evalcard" style="margin-top:-2px">{eval_graph_svg()}</div>'
         # players
-        '<div class="grid3p"><span class="plabel">Players</span>'
+        '<div class="sumrow"><span class="plabel sumlab">Players</span>'
         '<div class="pcol"><span class="pname">Paul Morphy</span><span class="pava w">P</span></div>'
-        '<div class="pcol"><span class="pname">Duke Karl / Count Isouard</span>'
+        '<div class="pcol" style="margin-left:46px"><span class="pname">Duke Karl / Count Isouard</span>'
         '<span class="pava b">D</span></div></div>'
-        '<div class="grid3p"><span class="plabel">Accuracy</span>'
-        '<span class="accbox w">95.5</span><span class="accbox b">81.7</span></div>'
-        + '<div class="sumcard">'
-        + class_rows_html()
+        '<div class="sumrow"><span class="plabel sumlab">Accuracy</span>'
+        '<span class="accbox w databox">95.5</span><span class="accbox b databox second">81.7</span></div>'
+        + '<div class="divider" style="margin-top:2px"></div>'
+        + '<div>'
+        + class_rows_html(collapsed=not avg_expanded)
         + f'<div class="chevbtn"><span{chev_rot}>⌄</span></div>'
         + avg_html
         + '</div>'
-        + '<div class="grid3g"><span class="classlabel" style="font-size:15px;font-weight:700">Game Rating</span>'
-          '<span class="accbox w">1455</span><span class="accbox b">1217</span></div>'
-        + '<div class="sumcard"><div class="advtitle">Advanced Stats</div>'
+        + '<div class="sumrow"><span class="classlabel sumlab" style="font-size:15px;font-weight:700">Game Rating</span>'
+          '<span class="accbox w databox">1455</span><span class="accbox b databox second">1217</span></div>'
+        + '<div><div class="advtitle">Advanced Stats</div>'
         + "".join(adv_html)
         + f'<div class="viewstats">{ICON_BARS}<span>View All Stats</span>'
           f'<span{stats_chev_rot}>⌄</span></div></div>'

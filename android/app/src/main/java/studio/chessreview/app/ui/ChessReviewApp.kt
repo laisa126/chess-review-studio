@@ -750,8 +750,8 @@ private fun FeatureCard(
 ) {
     Column(
         modifier = Modifier
-            .width(140.dp)
-            .height(129.dp)
+            .width(150.dp)
+            .height(84.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(CmStrengthBrush)
             .clickable { onClick() },
@@ -759,7 +759,7 @@ private fun FeatureCard(
         verticalArrangement = Arrangement.Center
     ) {
         icon()
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(3.dp))
         Text(text = title, color = CmText, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Spacer(Modifier.height(2.dp))
         Text(
@@ -777,7 +777,7 @@ private fun SectionHeader(text: String) {
     Text(
         text = text,
         color = CmText,
-        fontSize = 17.sp,
+        fontSize = 15.sp,
         fontWeight = FontWeight.ExtraBold,
         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 10.dp)
     )
@@ -838,7 +838,7 @@ private fun PresetCardView(
 ) {
     Column(
         modifier = modifier
-            .height(107.dp)
+            .height(112.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(CmStrengthBrush)
             .then(if (selected) Modifier.border(2.dp, CmAccent, RoundedCornerShape(14.dp)) else Modifier)
@@ -882,17 +882,17 @@ private fun LandingContent(
             ) {
                 item {
                     FeatureCard(title = "Import Chess.com", subtitle = "Fetch recent games", onClick = onChessCom) {
-                        BoardPlusGlyph(modifier = Modifier.size(46.dp))
+                        BoardPlusGlyph(modifier = Modifier.size(34.dp))
                     }
                 }
                 item {
                     FeatureCard(title = "Paste PGN", subtitle = "Paste any PGN text", onClick = onPaste) {
-                        DocGlyph(modifier = Modifier.size(46.dp))
+                        DocGlyph(modifier = Modifier.size(34.dp))
                     }
                 }
                 item {
                     FeatureCard(title = "Open file", subtitle = "From your device", onClick = onOpenFile) {
-                        FolderGlyph(modifier = Modifier.size(46.dp))
+                        FolderGlyph(modifier = Modifier.size(34.dp))
                     }
                 }
                 item {
@@ -901,7 +901,7 @@ private fun LandingContent(
                             painter = painterResource(R.drawable.piece_wn),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(46.dp)
+                            modifier = Modifier.size(34.dp)
                         )
                     }
                 }
@@ -943,12 +943,12 @@ private fun LandingContent(
             }
         }
         item {
-            Box(modifier = Modifier.padding(horizontal = 12.dp).padding(top = 18.dp)) {
+            Box(modifier = Modifier.padding(horizontal = 12.dp).padding(top = 40.dp)) {
                 GreenCtaButton(
                     text = "Import a game",
                     onClick = onOpenFile,
                     fontSizeSp = 20f,
-                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                    modifier = Modifier.fillMaxWidth().height(58.dp)
                 )
             }
         }
@@ -2496,7 +2496,7 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
         Text(
             text = name,
             color = CmText,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -2526,7 +2526,7 @@ private fun AccuracyBox(text: String, isWhite: Boolean, modifier: Modifier = Mod
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (isWhite) Color(0xFFF1F1F1) else Color(0xFF4C4847))
-            .padding(vertical = 12.dp),
+            .padding(vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -2552,54 +2552,56 @@ private fun SummaryClassRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(42.dp)
             .clickable(enabled = onClick != null) { onClick?.invoke() },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = displayName,
             color = CmText,
-            modifier = Modifier.width(104.dp),
-            fontSize = 16.sp,
+            modifier = Modifier.width(148.dp),
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
         Text(
             text = "$whiteCount",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.width(92.dp),
             textAlign = TextAlign.Center,
-            color = CmText,
+            color = color,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp,
+            fontSize = 20.sp,
             maxLines = 1
         )
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(color),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = symbol,
-                color = Color.White,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 16.sp,
-                maxLines = 1
-            )
+        Box(modifier = Modifier.width(46.dp), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(27.dp)
+                    .clip(CircleShape)
+                    .background(color),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = symbol,
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
+            }
         }
         Text(
             text = "$blackCount",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.width(92.dp),
             textAlign = TextAlign.Center,
-            color = CmText,
+            color = color,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp,
+            fontSize = 20.sp,
             maxLines = 1
         )
     }
 }
 
-@Composable
 private fun EvalGraph(
     game: LoadedGame,
     analyses: Map<Int, PositionAnalysis>,
@@ -2749,17 +2751,18 @@ private fun SummaryScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
+                modifier = Modifier.padding(top = 29.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.Bottom
+                verticalAlignment = Alignment.Top
             ) {
-                CoachAvatar(modifier = Modifier.width(90.dp).height(99.dp))
+                CoachAvatar(modifier = Modifier.width(76.dp).height(74.dp))
                 Box(modifier = Modifier.weight(1f)) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color(0xFFFFFFFF))
-                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .padding(horizontal = 14.dp, vertical = 13.dp)
                     ) {
                         Text(
                             text = coachSummarySentence(state),
@@ -2792,7 +2795,7 @@ private fun SummaryScreen(
                     analyses = state.analyses,
                     currentIndex = state.displayIndex,
                     onSelect = onSelectPly,
-                    modifier = Modifier.fillMaxWidth().height(76.dp)
+                    modifier = Modifier.fillMaxWidth().height(73.dp)
                 )
             }
 
@@ -2802,24 +2805,24 @@ private fun SummaryScreen(
             ) {
                 Text(
                     text = "Players",
-                    modifier = Modifier.width(86.dp),
+                    modifier = Modifier.width(148.dp),
                     color = CmText,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1
                 )
-                PlayerColumn(name = whiteName, isWhite = true, modifier = Modifier.weight(1f))
-                PlayerColumn(name = blackName, isWhite = false, modifier = Modifier.weight(1f))
+                PlayerColumn(name = whiteName, isWhite = true, modifier = Modifier.width(92.dp))
+                PlayerColumn(name = blackName, isWhite = false, modifier = Modifier.padding(start = 46.dp).width(92.dp))
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 Text(
                     text = "Accuracy",
-                    modifier = Modifier.width(86.dp),
+                    modifier = Modifier.width(148.dp),
                     color = CmText,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -2828,7 +2831,7 @@ private fun SummaryScreen(
                 AccuracyBox(
                     text = accuracyForColor(game, state, isWhite = true),
                     isWhite = true,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.padding(start = 46.dp).width(92.dp)
                 )
                 AccuracyBox(
                     text = accuracyForColor(game, state, isWhite = false),
@@ -2837,16 +2840,15 @@ private fun SummaryScreen(
                 )
             }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = CmSurface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Spacer(modifier = Modifier.fillMaxWidth().height(1.dp).background(CmBorder))
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                classRows.forEach { (displayName, symbol, internalLabel) ->
+                val visibleClassRows = if (expanded) classRows else classRows.filter {
+                    it.first in setOf("Brilliant", "Great", "Book", "Mistake", "Miss", "Blunder")
+                }
+                visibleClassRows.forEach { (displayName, symbol, internalLabel) ->
                     val (whiteCount, blackCount) = counts[internalLabel] ?: (0 to 0)
                     val firstPly = state.moveLabels.entries
                         .filter { it.value.label == internalLabel }
@@ -2878,7 +2880,7 @@ private fun SummaryScreen(
                     ) {
                         Text(
                             text = "Avg cp loss",
-                            modifier = Modifier.width(104.dp),
+                            modifier = Modifier.width(148.dp),
                             color = CmText,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -2886,17 +2888,17 @@ private fun SummaryScreen(
                         )
                         Text(
                             text = averageCpLoss(game, state, isWhite = true)?.toString() ?: "—",
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.width(92.dp),
                             textAlign = TextAlign.Center,
                             color = CmText,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
-                        Spacer(Modifier.size(34.dp))
+                        Spacer(Modifier.width(46.dp))
                         Text(
                             text = averageCpLoss(game, state, isWhite = false)?.toString() ?: "—",
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.width(92.dp),
                             textAlign = TextAlign.Center,
                             color = CmText,
                             fontSize = 15.sp,
@@ -2906,16 +2908,15 @@ private fun SummaryScreen(
                     }
                 }
             }
-            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 Text(
                     text = "Game Rating",
-                    modifier = Modifier.width(104.dp),
+                    modifier = Modifier.width(148.dp),
                     color = CmText,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -2924,29 +2925,25 @@ private fun SummaryScreen(
                 AccuracyBox(
                     text = gameRatingForColor(game, state, isWhite = true),
                     isWhite = true,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.width(92.dp)
                 )
                 AccuracyBox(
                     text = gameRatingForColor(game, state, isWhite = false),
                     isWhite = false,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.padding(start = 46.dp).width(92.dp)
                 )
             }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = CmSurface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Advanced Stats",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 6.dp),
+                        .padding(top = 10.dp, bottom = 8.dp),
                     color = CmText,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
                 )
                 listOf(
                     "Opening" to Icons.Filled.ThumbUp,
@@ -2970,16 +2967,16 @@ private fun SummaryScreen(
                         ) {
                             Text(
                                 text = label,
-                                modifier = Modifier.width(104.dp),
+                                modifier = Modifier.width(148.dp),
                                 color = CmText,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1
                             )
-                            Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.width(92.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .width(46.dp).height(36.dp)
                                     .clip(CircleShape)
                                     .background(CmAccent),
                                 contentAlignment = Alignment.Center
@@ -2992,7 +2989,7 @@ private fun SummaryScreen(
                                 )
                             }
                             Box(
-                                modifier = Modifier.width(44.dp),
+                                modifier = Modifier.width(92.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -3012,7 +3009,7 @@ private fun SummaryScreen(
                                 text = detail,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 104.dp, end = 8.dp, bottom = 6.dp),
+                                    .padding(start = 148.dp, end = 8.dp, bottom = 6.dp),
                                 color = CmMuted,
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp
@@ -3050,7 +3047,6 @@ private fun SummaryScreen(
                         maxLines = 1
                     )
                 }
-            }
             }
 
             Row(
@@ -3150,7 +3146,7 @@ private fun SummaryScreen(
             text = "Start Review",
             onClick = onStartReview,
             fontSizeSp = 20f,
-            modifier = Modifier.fillMaxWidth().height(56.dp)
+            modifier = Modifier.fillMaxWidth().height(57.dp)
         )
     }
 }
@@ -3296,7 +3292,7 @@ private fun computePieceMotion(
 @Composable
 private fun BoardOptionRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
