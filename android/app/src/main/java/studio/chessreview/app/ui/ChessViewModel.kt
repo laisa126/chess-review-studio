@@ -130,7 +130,13 @@ data class ChessUiState(
     val gameIndex: Int = 0,
     val currentIndex: Int = 0,
     val scanPreviewIndex: Int? = null,
-    val flipped: Boolean = true,
+    val flipped: Boolean = false,
+    /**
+     * Username whose side the board should open from for the current pick
+     * (Chess.com imports). Blank means the neutral White perspective used
+     * for sample, pasted and file games.
+     */
+    val perspectiveUsername: String = "",
     val selectedSquare: Int = -1,
     val autoAnalyze: Boolean = true,
     val soundEnabled: Boolean = true,
@@ -189,7 +195,12 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     // landing screen and the board only appears once a game is imported
     // (paste, file, sample game, or Chess.com).
 
-    fun importText(text: String, source: String) {
+    fun importText(
+        text: String,
+        source: String,
+        perspectiveUsername: String = "",
+        initialFlipped: Boolean? = null
+    ) {
         try {
             parsedGames = PgnParser.parseGames(text)
             val message = if (parsedGames.size > 1) {
@@ -197,7 +208,13 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 "Loaded game from $source."
             }
-            selectParsedGame(0, autoAnalyzeCurrent = true, message = message)
+            selectParsedGame(
+                index = 0,
+                autoAnalyzeCurrent = true,
+                message = message,
+                perspectiveUsername = perspectiveUsername,
+                initialFlipped = initialFlipped
+            )
         } catch (e: Exception) {
             setMessage("Import failed: ${e.message ?: e.javaClass.simpleName}")
         }
@@ -252,9 +269,24 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importChessComGame(game: ChessComGameSummary) {
-        val user = _uiState.value.chessComUsername
+        val searchedUser = _uiState.value.chessComUsername.trim()
+        // The picked Chess.com game opens from the searched player's side:
+        // White at the bottom when they played White, Black at the bottom
+        // when they played Black. The summary usernames are the reliable
+        // source for this first pick; later game-chip selections fall back
+        // to the PGN White/Black headers via perspectiveUsername.
+        val initialFlipped = when {
+            searchedUser.isNotBlank() && searchedUser.equals(game.blackUsername, ignoreCase = true) -> true
+            searchedUser.isNotBlank() && searchedUser.equals(game.whiteUsername, ignoreCase = true) -> false
+            else -> null
+        }
         _uiState.update { it.copy(chessComGames = emptyList(), chessComError = "") }
-        importText(game.pgn, if (user.isNotBlank()) "chess.com (@$user)" else "chess.com")
+        importText(
+            text = game.pgn,
+            source = if (searchedUser.isNotBlank()) "chess.com (@$searchedUser)" else "chess.com",
+            perspectiveUsername = searchedUser,
+            initialFlipped = initialFlipped
+        )
     }
 
     fun clearChessComGames() {
@@ -299,7 +331,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         currentJob?.cancel()
         _uiState.update { st ->
             ChessUiState(
-                flipped = st.flipped,
+                flipped = false,
+                perspectiveUsername = "",
                 preset = st.preset,
                 autoAnalyze = st.autoAnalyze,
                 soundEnabled = st.soundEnabled,
@@ -649,7 +682,13 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun selectParsedGame(index: Int, autoAnalyzeCurrent: Boolean, message: String?) {
+    private fun selectParsedGame(
+        index: Int,
+        autoAnalyzeCurrent: Boolean,
+        message: String?,
+        perspectiveUsername: String? = null,
+        initialFlipped: Boolean? = null
+    ) {
         val pgn = parsedGames.getOrNull(index) ?: return
         scanJob?.cancel()
         currentJob?.cancel()
@@ -657,11 +696,17 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         positionAnalyses.clear()
         moveLabels.clear()
         val loaded = LoadedGame.fromPgn(pgn)
+        val effectivePerspective =
+            (perspectiveUsername ?: _uiState.value.perspectiveUsername).trim()
+        val effectiveFlipped =
+            initialFlipped ?: flippedForPerspective(pgn, effectivePerspective)
         _uiState.update {
             it.copy(
                 game = loaded,
                 gameLabels = parsedGames.mapIndexed { gameIndex, game -> "Game ${gameIndex + 1}: ${game.title}" },
                 gameIndex = index,
+                flipped = effectiveFlipped,
+                perspectiveUsername = effectivePerspective,
                 currentIndex = 0,
                 scanPreviewIndex = null,
                 selectedSquare = -1,
@@ -695,6 +740,24 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             analyzeGame()
         } else if (autoAnalyzeCurrent && _uiState.value.autoAnalyze) {
             analyzeCurrent()
+        }
+    }
+
+    /**
+     * Board orientation for a freshly picked game. There is no fixed Black
+     * default: sample/pasted/file games open from White's side, while a
+     * Chess.com pick opens from the searched username's side (matched
+     * against the game's White/Black player names).
+     */
+    private fun flippedForPerspective(game: PgnGame, perspectiveUsername: String): Boolean {
+        val user = perspectiveUsername.trim()
+        if (user.isEmpty()) return false
+        val white = game.headers["White"]?.trim().orEmpty()
+        val black = game.headers["Black"]?.trim().orEmpty()
+        return when {
+            user.equals(black, ignoreCase = true) -> true
+            user.equals(white, ignoreCase = true) -> false
+            else -> false
         }
     }
 

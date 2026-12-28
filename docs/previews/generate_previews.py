@@ -9,9 +9,11 @@ Renders (412x902 CSS px, deviceScaleFactor 2, Roboto variable font):
   * android-review.png            - review in the coach-play layout
                                     (move ticker, horizontal eval bar,
                                     played-move caption, coach bubble,
-                                    full-bleed flipped board, move strip,
-                                    Next button + Options/Moves/Explain/
-                                    Best tabs)
+                                    full-bleed board - White perspective
+                                    for sample/pasted/file games; Chess.com
+                                    picks open from the searched player's
+                                    side - move strip, Next button +
+                                    Options/Moves/Explain/Best tabs)
   * android-review-scanning.png   - review while the whole-game scan
                                     runs (multi-game chips + status strip
                                     overlaid on the board)
@@ -34,7 +36,7 @@ Compose layout (dp measurements, colours, radii, copy) so the
 screenshots match the app exactly. The board layer is composited
 with PIL from the app's own ejgfv piece PNGs
 (android/app/src/main/res/drawable-nodpi) on the Green board
-(#EEEED2/#769655) from Black's perspective, with last-move highlight,
+(#EEEED2/#769655) from White's perspective for the sample game, with last-move highlight,
 best-move arrow, coordinates and classification badge - the same
 rendering the app's Board composable produces. Coach and player
 avatar illustrations are original drawings made for this project.
@@ -706,7 +708,8 @@ def empty_header() -> str:
 # ---------------------------------------------------------------- board
 # Board layer composited with PIL from the app's own piece PNGs
 # (android/app/src/main/res/drawable-nodpi) on the Green board, from
-# Black's perspective (the app's flipped=true default): last-move
+# White's perspective (sample/pasted/file games open from White; a
+# Chess.com pick opens from the searched username's side): last-move
 # highlight on d2->d4, coordinates and the Book badge - mirroring
 # Board() in ChessReviewApp.kt (position after 1.d4 d5).
 _REPO = BASE.parent.parent
@@ -744,11 +747,12 @@ def _board_uri() -> str:
     def blend(base, over, a):
         return tuple(int(base[i] * (1 - a) + over[i] * a) for i in range(3))
 
-    # squares (flipped: display col c -> file 7-c, display row r -> rank r);
+    # squares (White perspective: display col c -> file c,
+    # display row r -> rank 7-r, with rank 0 = rank 1);
     # last-move squares take the solid lime highlight (#BBCB46)
     for r in range(8):
         for c in range(8):
-            file, rank = 7 - c, r
+            file, rank = c, 7 - r
             base = light if (file + rank) % 2 == 1 else dark
             if "abcdefgh"[file] + str(rank + 1) in ("d2", "d4"):
                 base = (187, 203, 70)
@@ -765,7 +769,7 @@ def _board_uri() -> str:
                 pos[(file, rank)] = ch
                 file += 1
     for (file, rank), ch in pos.items():
-        c, r = 7 - file, rank
+        c, r = file, 7 - rank
         name = ("w" if ch.isupper() else "b") + ch.upper().lower()
         p = Image.open(_PIECE_PNG / f"piece_{name}.png").convert("RGBA")
         size = int(sq * 0.91)
@@ -773,23 +777,24 @@ def _board_uri() -> str:
         img.paste(p, (c * sq + (sq - size) // 2, r * sq + (sq - size) // 2), p)
 
     def center(file, rank):
-        return ((7 - file + 0.5) * sq, (rank + 0.5) * sq)
+        return ((file + 0.5) * sq, (7 - rank + 0.5) * sq)
 
 
     # coordinates (0.18 * square, opposite colour, bold)
     font = _pil_font(int(sq * 0.18))
-    for r in range(8):  # rank labels, left column (file h when flipped)
-        col = dark if (7 + r) % 2 == 1 else light
-        d.text((6, r * sq + 4), str(r + 1), font=font, fill=col)
-    for c in range(8):  # file labels, bottom row (rank 1 when flipped)
-        file = 7 - c
+    for r in range(8):  # rank labels, left column (ranks 8 down to 1)
+        rank = 7 - r
+        col = dark if rank % 2 == 1 else light
+        d.text((6, r * sq + 4), str(rank + 1), font=font, fill=col)
+    for c in range(8):  # file labels, bottom row (rank 1)
+        file = c
         col = dark if (file + 0) % 2 == 1 else light
         txt = "abcdefgh"[file]
         tw = d.textlength(txt, font=font)
         d.text(((c + 1) * sq - 6 - tw, S - 4 - int(sq * 0.18)), txt, font=font, fill=col)
 
     # Book badge on d4: tan disc + white open-book glyph, corner offset
-    bc, br, bd = 4, 3, int(sq * 0.56)
+    bc, br, bd = 3, 4, int(sq * 0.56)
     bx, by = (bc + 1) * sq - bd + int(sq * 0.23), br * sq - int(sq * 0.23)
     d.ellipse([bx, by, bx + bd, by + bd], fill=(213, 164, 125))
     cx, cy = bx + bd / 2, by + bd / 2
