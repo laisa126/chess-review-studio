@@ -310,6 +310,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     LandingHeader(onSettings = { showSettingsSheet = true })
                     LandingContent(
+                        modifier = Modifier.weight(1f),
                         state = state,
                         onPreset = { viewModel.setPreset(it) },
                         onAutoAnalyze = { viewModel.setAutoAnalyze(it) },
@@ -922,6 +923,7 @@ private fun PresetCardView(
 
 @Composable
 private fun LandingContent(
+    modifier: Modifier = Modifier,
     state: ChessUiState,
     onPreset: (AnalysisPreset) -> Unit,
     onAutoAnalyze: (Boolean) -> Unit,
@@ -934,7 +936,7 @@ private fun LandingContent(
     onSample: () -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.weight(1f).fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = 52.dp)
     ) {
         item {
