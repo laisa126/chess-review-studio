@@ -111,7 +111,7 @@ object OpeningBook {
     private val commentaryByHistory: Map<String, String> = mapOf(
         "d4" to "This is the second-most popular starting move.",
         "e4" to "The most popular starting move — fighting for the centre.",
-        "d4 d5 c4" to "Immediately pressuring you with a wing pawn.",
+        "d4 d5 c4" to "White immediately challenges the centre with the c-pawn.",
         "e4 e5" to "Open and tactical — the oldest reply in the book.",
         "e4 c5" to "The Sicilian Defence: sharp play from move one.",
         "d4 Nf6" to "A flexible reply, keeping options open.",

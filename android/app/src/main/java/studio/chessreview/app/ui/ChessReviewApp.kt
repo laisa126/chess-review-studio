@@ -150,7 +150,6 @@ import studio.chessreview.app.chess.rankOf
 import studio.chessreview.app.chess.squareAt
 import studio.chessreview.app.chess.squareName
 import studio.chessreview.app.R
-import studio.chessreview.app.chess.OpeningBook
 import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -302,8 +301,6 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     } else {
         BoxWithConstraints(modifier = Modifier.fillMaxSize().background(ScreenBackgroundBrush).statusBarsPadding().navigationBarsPadding()) {
             val clocksVisible = game != null && hasClocks(game)
-            val chromeReserve = 421.dp + if (clocksVisible) 42.dp else 0.dp
-            val boardSize = minOf(maxWidth, (maxHeight - chromeReserve).coerceAtLeast(170.dp))
             if (game == null) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     LandingHeader(onSettings = { showSettingsSheet = true })
@@ -329,6 +326,29 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 val lastLabel = if (displayIndex > 0) state.moveLabels[displayIndex - 1] else null
                 val badgeSymbol = classificationSymbol(lastLabel?.label)
                 val badgeColor = labelColor(lastLabel?.label, false)
+                // Compute the coach copy up front so the board can reserve
+                // exactly the height the bubble stack will occupy. The bubble
+                // flows in its own slot below the classification caption —
+                // nothing is pulled up over the caption/eval bar any more.
+                val coachHeadlineText = if (reviewTab == ReviewTab.BEST) {
+                    bestHeadline(state, displayIndex)
+                } else {
+                    coachHeadline(game, state, displayIndex)
+                }
+                val coachBodyText = if (reviewTab == ReviewTab.BEST) {
+                    bestBody(state, displayIndex)
+                } else {
+                    coachBody(game, state, displayIndex)
+                }
+                val coachHeightDp = coachBubbleHeightDp(coachHeadlineText, coachBodyText, maxWidth)
+                val chromeReserveDp = 433f +
+                    maxOf(0f, coachHeightDp - 104f) +
+                    if (clocksVisible) 42f else 0f +
+                    if (state.gameLabels.size > 1) 37f else 0f
+                val boardSize = minOf(
+                    maxWidth,
+                    (maxHeight - chromeReserveDp.dp).coerceAtLeast(170.dp)
+                )
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -395,31 +415,29 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             .height(46.dp)
                     )
 
+                    // Fixed-height caption slot: the classification line
+                    // ("12. Nxc7# Brilliant", "1. d4 Book Move", ...) always
+                    // gets its own row and is never drawn under the bubble.
                     if (displayIndex > 0) {
                         MoveCaption(
                             game = game,
                             state = state,
                             ply = displayIndex,
-                            modifier = Modifier.padding(start = 17.dp, top = 2.dp).offset(y = 5.dp)
+                            modifier = Modifier.fillMaxWidth().height(26.dp).padding(start = 17.dp)
                         )
                     } else {
-                        Spacer(Modifier.height(60.dp))
+                        Spacer(Modifier.height(26.dp))
                     }
 
                     Box(
                         modifier = Modifier
-                            .padding(horizontal = 9.dp)
-                            .offset(y = (-4).dp)
+                            .fillMaxWidth()
+                            .padding(start = 9.dp, end = 9.dp, top = 8.dp)
                     ) {
-                        val coachHeadlineText = if (reviewTab == ReviewTab.BEST) bestHeadline(state, displayIndex) else coachHeadline(game, state, displayIndex)
-                        val coachBodyText = if (reviewTab == ReviewTab.BEST) bestBody(state, displayIndex) else coachBody(game, state, displayIndex)
                         CoachBubble(
                             headline = coachHeadlineText,
                             body = coachBodyText,
-                            tailAtTop = coachBodyText.isNotBlank() || displayIndex == 0,
-                            // At ply 0 the bubble drops 42dp but Chess.com's coach
-                            // figure stays put (same y203-278 block in every state).
-                            avatarTopOffset = if (displayIndex == 0) (-17).dp else 25.dp
+                            tailAtTop = coachBodyText.isNotBlank() || displayIndex == 0
                         )
                     }
 
@@ -2197,80 +2215,23 @@ private fun bestHeadline(state: ChessUiState, ply: Int): String {
 private fun bestBody(state: ChessUiState, ply: Int): String {
     val analysis = state.analyses[ply]
         ?: return "Analysing this position with Stockfish\u2026"
-    val line = analysis.pvSan?.take(5)?.joinToString(" ")
-    return if (!line.isNullOrBlank()) {
-        "Engine line: $line"
-    } else {
-        "Evaluation ${evalChipText(analysis)}."
+    val continuation = analysis.pvSan.drop(1).take(4).joinToString(" ")
+    val san = analysis.bestSan?.takeIf { it.isNotBlank() }
+    val line = analysis.pvSan.take(5).joinToString(" ")
+    return when {
+        san != null && continuation.isNotBlank() ->
+            "After $san, the engine continues $continuation."
+        line.isNotBlank() ->
+            "A main line is $line."
+        else ->
+            "Evaluation ${evalChipText(analysis)}."
     }
 }
 
-private fun coachHeadline(game: LoadedGame, state: ChessUiState, ply: Int): String {
-    if (ply <= 0) return "Starting position"
-    val san = game.sans.getOrNull(ply - 1) ?: return "Move $ply"
-    val label = state.moveLabels[ply - 1]
-    return when (label?.label) {
-        "Brilliant" -> "$san is brilliant!!"
-        "Great" -> "$san is a great move"
-        "Best" -> "$san is the best move"
-        "Excellent" -> "$san is an excellent move"
-        "Good" -> "$san is a good move"
-        "Inaccuracy" -> "$san is an inaccuracy"
-        "Book" -> if (OpeningBook.isLastBookMove(game.sans.take(ply))) {
-            "$san is the last book move"
-        } else {
-            "$san is a book move"
-        }
-        "Mistake" -> "$san is a mistake"
-        "Miss" -> "$san misses the tactic"
-        "Blunder" -> "$san is a blunder"
-        else -> "$san played"
-    }
-}
-private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String {
-    if (ply <= 0) {
-        val startAnalysis = state.analyses[0]
-        val line = startAnalysis?.pvSan?.take(4)?.joinToString(" ")
-        return when {
-            startAnalysis == null -> "Open Explain and tap Analyze game to scan this game with Stockfish."
-            !line.isNullOrBlank() -> "Engine line: $line"
-            else -> "Evaluation ${evalChipText(startAnalysis)}."
-        }
-    }
-    val label = state.moveLabels[ply - 1]
-    val before = state.analyses[ply - 1]
-    val bestSan = before?.bestSan
-    val san = game.sans.getOrNull(ply - 1).orEmpty()
-    return when (label?.label) {
-        "Book" -> OpeningBook.commentary(game.sans.take(ply)) ?: "A well-known opening move."
-        "Brilliant", "Great", "Best" -> {
-            val line = before?.pvSan?.take(4)?.joinToString(" ")
-            if (!line.isNullOrBlank()) {
-                if (label.label == "Brilliant") "Stockfish loves it. Line: $line"
-                else "Stockfish's top choice. Line: $line"
-            } else {
-                "Stockfish ranks $san as its top choice."
-            }
-        }
-        "Mistake", "Miss", "Blunder" -> {
-            val bestText = if (!bestSan.isNullOrBlank()) "Best was $bestSan. " else ""
-            if (label.label == "Miss") {
-                "${bestText}(${cpLossText(label.cpLoss)}) — the tactic is missed."
-            } else {
-                "${bestText}(${cpLossText(label.cpLoss)})"
-            }
-        }
-        "Excellent", "Good", "Inaccuracy" -> {
-            val bestText = if (!bestSan.isNullOrBlank()) "Best was $bestSan. " else ""
-            "${bestText}(${cpLossText(label.cpLoss)})"
-        }
-        else -> if (!bestSan.isNullOrBlank()) {
-            "Best was $bestSan. Open Explain to scan the full game."
-        } else {
-            "Not analysed yet. Open Explain and tap Analyze game."
-        }
-    }
-}
+private fun coachHeadline(game: LoadedGame, state: ChessUiState, ply: Int): String =
+    CoachText.headline(game, state.analyses, state.moveLabels, ply)
+private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String =
+    CoachText.body(game, state.analyses, state.moveLabels, ply)
 
 @Composable
 private fun CoachAvatar(modifier: Modifier = Modifier) {
@@ -2283,7 +2244,11 @@ private fun CoachAvatar(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CoachBubble(headline: String, body: String, tailAtTop: Boolean = true, avatarTopOffset: androidx.compose.ui.unit.Dp = 25.dp) {
+private fun CoachBubble(headline: String, body: String, tailAtTop: Boolean = true) {
+    // The stack flows at its natural height inside the slot reserved above
+    // the board (see coachBubbleHeightDp): no negative offsets, so the
+    // bubbles can never drift up over the classification caption or the
+    // eval curve, nor spill down over the board.
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
@@ -2294,43 +2259,70 @@ private fun CoachBubble(headline: String, body: String, tailAtTop: Boolean = tru
                     .width(54.dp)
                     .height(79.dp)
                     .align(Alignment.TopStart)
-                    .offset(x = 21.dp, y = avatarTopOffset)
+                    .offset(x = 21.dp, y = 20.dp)
             )
         }
-        Box(modifier = Modifier.weight(1f).height(104.dp)) {
-            if (body.isBlank()) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    CoachBubbleSurface(text = headline)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                CoachBubbleSurface(text = headline, emphasized = true)
+                if (body.isBlank()) {
                     CoachBubbleTailBox(tailAtTop)
                 }
-            } else {
-                // Two stacked bubbles like Chess.com coach play: headline
-                // bubble above, body bubble (with the tail) below, pulled
-                // up 29dp so the stack bottom and the board stay anchored.
-                Column(
-                    modifier = Modifier.offset(y = (-29).dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    CoachBubbleSurface(text = headline)
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        CoachBubbleSurface(text = body)
-                        CoachBubbleTailBox(true)
-                    }
+            }
+            if (body.isNotBlank()) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    CoachBubbleSurface(text = body, emphasized = false)
+                    CoachBubbleTailBox(true)
                 }
             }
         }
     }
 }
 
+/**
+ * Estimated dp height of the two-bubble coach stack for the given copy and
+ * available width. Mirrors [CoachBubbleSurface] metrics (headline 15sp/20sp
+ * capped at 2 lines, body 14sp/19sp capped at 4 lines, 54dp minimum surface
+ * height, 8dp gap) so the review screen can reserve the right board size.
+ */
+private fun coachBubbleHeightDp(
+    headline: String,
+    body: String,
+    availableWidth: androidx.compose.ui.unit.Dp
+): Float {
+    // Avatar column (76dp) + coach box horizontal padding (18dp) + bubble
+    // text padding (28dp) leave this much room for the words.
+    val textWidthDp = (availableWidth.value - 122f).coerceAtLeast(170f)
+    val headlineCharsPerLine = (textWidthDp / 8.0f).toInt().coerceIn(24, 48)
+    val bodyCharsPerLine = (textWidthDp / 7.0f).toInt().coerceIn(28, 54)
+
+    fun lineCount(text: String, charsPerLine: Int, maxLines: Int): Int {
+        if (text.isBlank()) return 0
+        val lines = (text.length + charsPerLine - 1) / charsPerLine
+        return minOf(maxLines, lines).coerceAtLeast(1)
+    }
+
+    val headlineHeight = maxOf(54f, lineCount(headline, headlineCharsPerLine, 2) * 20f + 18f)
+    val bodyHeight = if (body.isBlank()) {
+        0f
+    } else {
+        maxOf(54f, lineCount(body, bodyCharsPerLine, 4) * 19f + 18f)
+    }
+    return headlineHeight + if (bodyHeight > 0f) 8f + bodyHeight else 0f
+}
+
 @Composable
-private fun CoachBubbleSurface(text: String) {
+private fun CoachBubbleSurface(text: String, emphasized: Boolean) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = Color(0xFFFFFFFF),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
     ) {
         Box(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 9.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             AnimatedContent(
@@ -2341,10 +2333,10 @@ private fun CoachBubbleSurface(text: String) {
                 Text(
                     text = coachText,
                     color = Color(0xFF191919),
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 3,
+                    fontSize = if (emphasized) 15.sp else 14.sp,
+                    lineHeight = if (emphasized) 20.sp else 19.sp,
+                    fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = if (emphasized) 2 else 4,
                     overflow = TextOverflow.Ellipsis
                 )
             }
