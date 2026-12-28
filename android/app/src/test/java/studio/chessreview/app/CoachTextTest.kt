@@ -216,13 +216,13 @@ class CoachTextTest {
 
     @Test
     fun recaptureIsNamedAsSuch() {
-        val game = gameFromSans(listOf("e4", "e5", "Nf3", "Nc6", "d4", "exd4", "exd4"))
+        val game = gameFromSans(listOf("e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4"))
         val analyses = mapOf(
             6 to analysis(
                 fen = game.positions[6].toFen(),
                 evalWhiteCp = 20,
-                bestMove = "e4d4",
-                bestSan = "exd4"
+                bestMove = "f3d4",
+                bestSan = "Nxd4"
             ),
             7 to analysis(fen = game.positions[7].toFen(), evalWhiteCp = 25)
         )
@@ -259,21 +259,25 @@ class CoachTextTest {
 
     @Test
     fun edgeBishopDevelopmentInOpeningIsASetupPattern() {
-        val game = gameFromSans(listOf("e4", "e5", "d3", "Nc6", "c3", "Bc5", "h3", "Ba6"))
-        val analyses = mapOf(
-            7 to analysis(
-                fen = game.positions[7].toFen(),
-                evalWhiteCp = -51,
-                bestMove = "c5a6",
-                bestSan = "Ba6",
-                pvSan = listOf("Ba6", "a3")
-            ),
-            8 to analysis(fen = game.positions[8].toFen(), evalWhiteCp = -56)
+        // The reference sequence: ...b5 vacates b7, so the c8 bishop
+        // reaches a6 (a c5 bishop cannot — that is not a diagonal).
+        val game = gameFromSans(
+            listOf("e4", "e5", "d3", "Nc6", "c3", "Bc5", "h3", "a5", "a3", "b5", "g4", "Ba6")
         )
-        val labels = labelsOf(7 to "Excellent")
+        val analyses = mapOf(
+            11 to analysis(
+                fen = game.positions[11].toFen(),
+                evalWhiteCp = -51,
+                bestMove = "c8a6",
+                bestSan = "Ba6",
+                pvSan = listOf("Ba6", "Bd2")
+            ),
+            12 to analysis(fen = game.positions[12].toFen(), evalWhiteCp = -56)
+        )
+        val labels = labelsOf(11 to "Excellent")
 
         val body = CoachText.body(
-            game, analyses, labels, ply = 8,
+            game, analyses, labels, ply = 12,
             userColor = studio.chessreview.app.chess.Color.BLACK
         )
         assertTrue(body, body.contains("Your opening setup is taking shape nicely."))

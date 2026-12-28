@@ -1396,22 +1396,77 @@ private fun skillPieceValue(type: PieceType): Int = when (type) {
     PieceType.KING -> 10_000
 }
 
+/** Squares the piece on [square] attacks in [position] (pseudo-attacks). */
+internal fun pieceAttackSquares(position: Position, square: Int): List<Int> {
+    val piece = position.pieceAt(square) ?: return emptyList()
+    val file = fileOf(square)
+    val rank = rankOf(square)
+    fun inside(f: Int, r: Int): Boolean = f in 0..7 && r in 0..7
+    val result = mutableListOf<Int>()
+    when (piece.type) {
+        PieceType.PAWN -> {
+            val dr = if (piece.color == ChessColor.WHITE) 1 else -1
+            for (df in intArrayOf(-1, 1)) {
+                if (inside(file + df, rank + dr)) result.add(squareAt(file + df, rank + dr))
+            }
+        }
+        PieceType.KNIGHT -> {
+            for ((df, dr) in KNIGHT_JUMP_OFFSETS) {
+                if (inside(file + df, rank + dr)) result.add(squareAt(file + df, rank + dr))
+            }
+        }
+        PieceType.KING -> {
+            for (df in -1..1) {
+                for (dr in -1..1) {
+                    if (df != 0 || dr != 0) {
+                        if (inside(file + df, rank + dr)) result.add(squareAt(file + df, rank + dr))
+                    }
+                }
+            }
+        }
+        PieceType.BISHOP, PieceType.ROOK, PieceType.QUEEN -> {
+            val directions = mutableListOf<Pair<Int, Int>>()
+            if (piece.type != PieceType.ROOK) {
+                directions += listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+            }
+            if (piece.type != PieceType.BISHOP) {
+                directions += listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+            }
+            for ((df, dr) in directions) {
+                var f = file + df
+                var r = rank + dr
+                while (inside(f, r)) {
+                    val target = squareAt(f, r)
+                    result.add(target)
+                    if (position.pieceAt(target) != null) break
+                    f += df
+                    r += dr
+                }
+            }
+        }
+    }
+    return result
+}
+
+private val KNIGHT_JUMP_OFFSETS = listOf(
+    -2 to -1, -2 to 1, -1 to -2, -1 to 2,
+    1 to -2, 1 to 2, 2 to -1, 2 to 1
+)
+
 /**
- * Enemy pieces attacked by the piece that just moved at [ply] — the
- * orange "idea" arrows in the reference review (Nc6 eyeing e4). At most
- * two targets, closest to the centre first.
+ * Centre squares controlled by the piece that just moved at [ply] —
+ * the orange "idea" arrows in the reference review (Nc6 defending e5
+ * and eyeing d4, c3 covering b4/d4, Bc5 aiming into the centre). At
+ * most two targets: enemy-occupied first, then defended own pieces,
+ * then empty centre squares, closest to the centre first.
  */
 internal fun attackTargetsFor(game: LoadedGame, ply: Int): List<Int> {
     if (ply <= 0) return emptyList()
-    val before = game.positions.getOrNull(ply - 1) ?: return emptyList()
     val after = game.positions.getOrNull(ply) ?: return emptyList()
-    if (game.moves.getOrNull(ply - 1) == null) return emptyList()
-    val mover = before.turn
-    val targets = mutableListOf<Int>()
-    for (square in 0..63) {
-        val piece = after.pieceAt(square) ?: continue
-        if (piece.color == mover) continue
-        if (after.isSquareAttacked(square, mover)) targets.add(square)
+    val move = game.moves.getOrNull(ply - 1) ?: return emptyList()
+    val moverPiece = after.pieceAt(move.to) ?: return emptyList()
+    val controlled = pieceAttackSquares(after, move.to).filter { square ->
+        fileOf(square) in 1..5 && rankOf(square) in 3..4
     }
     val centreSquares = listOf(
         squareAt(3, 3), squareAt(4, 3), squareAt(3, 4), squareAt(4, 4)
@@ -1419,7 +1474,13 @@ internal fun attackTargetsFor(game: LoadedGame, ply: Int): List<Int> {
     fun centrality(square: Int): Int = centreSquares.minOf { centre ->
         abs(fileOf(square) - fileOf(centre)) + abs(rankOf(square) - rankOf(centre))
     }
-    return targets.sortedBy { square -> centrality(square) }.take(2)
+    fun occupancyRank(square: Int): Int {
+        val occupant = after.pieceAt(square) ?: return 2
+        return if (occupant.color == moverPiece.color) 1 else 0
+    }
+    return controlled
+        .sortedWith(compareBy<Int> { square -> occupancyRank(square) }.thenBy { square -> centrality(square) })
+        .take(2)
 }
 
 /**

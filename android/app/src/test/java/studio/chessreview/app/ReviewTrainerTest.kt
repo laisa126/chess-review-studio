@@ -49,12 +49,12 @@ class ReviewTrainerTest {
     )
 
     @Test
-    fun knightDevelopmentArrowsPointAtTheEnemyPawnItEyes() {
+    fun knightDevelopmentArrowsPointAtTheCentreItControls() {
         // Reference shot: after ...Nc6 the orange arrow runs from the
-        // knight to the e4 pawn it is eyeing.
+        // knight to e5, the central pawn it defends/controls.
         val game = gameFromSans(listOf("e4", "e5", "d3", "Nc6"))
         val targets = attackTargetsFor(game, ply = 4)
-        assertTrue(targets.toString(), targets.contains(squareAt(4, 3)))
+        assertTrue(targets.toString(), targets.contains(squareAt(4, 4)))
     }
 
     @Test
