@@ -6,6 +6,8 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
+- System bars now blend into the app like Chess.com: edge-to-edge with transparent status and navigation bars, so the app background paints behind them instead of a separate painted strip. System icons stay white on the dark background; cold-start window colour matched to the app background for a seamless launch.
+
 - Summary Advanced Stats rows now match Chess.com's scrolled summary state: 25dp discs centred at x206dp on a 38dp pitch (was 36dp at x275 on a 44dp pitch), larger lock icons, card surfaces darkened to Chess.com's sampled tones, and the Start Review button sits at the same pinned position (y810-867dp). Also fixes the Android summary bottom padding so the button matches the previews on device.
 
 - Coach screen layout corrections measured against Chess.com: the coach figure now occupies the same y203-278dp block in every state (it no longer covers the caption or runs behind the board, and stays put at the starting position while the bubble drops), the speech tail points at the coach's face mid-bubble instead of the bottom corner, and the played-move caption sits 5dp lower.

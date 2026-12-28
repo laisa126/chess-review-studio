@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pure native launch theme: dark window background and bars matching
-         the Compose UI, instead of the stock light Material window. -->
+    <!-- Edge-to-edge blend: system bars are transparent so the app
+         background paints behind them, exactly like Chess.com. Icons
+         stay light (white) on the dark background. -->
     <style name="Theme.ChessReviewStudio" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/chess_background</item>
-        <item name="android:statusBarColor">@color/chess_background</item>
-        <item name="android:navigationBarColor">@color/chess_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>
