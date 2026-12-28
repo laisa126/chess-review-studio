@@ -1,6 +1,6 @@
 # Third-party notices
 
-Chess Review Studio does not include Chess.com proprietary application code, brand artwork, board textures, chess-piece assets, or sound recordings.
+Chess Review Studio does not include Chess.com proprietary application code, brand artwork, board textures, or chess-piece assets.
 
 ## Stockfish.js / Stockfish
 
@@ -51,9 +51,9 @@ The board uses standard Unicode chess symbols (U+265A through U+265F), rendered 
 
 ## Board sounds
 
-- Component: PyChess wooden board recordings (`mov2`, `capture2`, `castle`, `check1`, `success`, `invalid`; converted to mono, trimmed, gated and levelled for this app)
+- Component: Move / capture / castle excerpts trimmed and levelled from a user-supplied recording of the board sounds (`Screen_Recording_20261228_144957`), plus PyChess check / promote / illegal recordings (`check1`, `success`, `invalid`; converted to mono, trimmed, gated and levelled for this app)
 - Files: `android/app/src/main/res/raw/board_move.wav`, `board_capture.wav`, `board_castle.wav`, `board_check.wav`, `board_promote.wav`, `board_illegal.wav`
-- Source: https://github.com/pychess/pychess/tree/master/sounds
-- License: GPL-3.0 (full text in `LICENSE`). Select replays the move clip quieter with slight pitch variation. No Lichess audio and no Chess.com sound recordings are bundled; the clips are mapped to the usual move / capture / castle / check / promote board-sound events.
+- Source: user-supplied recording held by the project owner; https://github.com/pychess/pychess/tree/master/sounds
+- License: PyChess recordings are GPL-3.0 (full text in `LICENSE`). Select replays the move clip quieter with slight pitch variation. No Lichess audio is bundled; the clips are mapped to the usual move / capture / castle / check / promote board-sound events.
 
 Dependencies used only for development and CI retain their respective upstream licenses in the npm package metadata and lockfile.

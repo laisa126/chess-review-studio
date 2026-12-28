@@ -9,13 +9,13 @@ import kotlin.random.Random
 /**
  * Board-sound player (move / capture / castle / check / promote / select /
  * illegal), mapped to the usual board-sound events (move-self / capture /
- * castle / move-check / promote). Every clip is a real recording from
- * PyChess (GPL-3.0; mov2/capture2/castle/check1/success/invalid, converted
- * to mono, trimmed, gated and levelled for this app — see
- * THIRD_PARTY_NOTICES.md and LICENSE). No Lichess audio and no Chess.com
- * recordings are bundled. Select is the move knock quieter. WAV clips
- * avoid MP3 decoder delay so the knock lands with the piece instead of
- * after it.
+ * castle / move-check / promote). Move, capture and castle are trimmed
+ * and levelled from a user-supplied recording of the board sounds; check,
+ * promote and illegal are PyChess recordings (GPL-3.0;
+ * check1/success/invalid, mono/trimmed/levelled — see
+ * THIRD_PARTY_NOTICES.md and LICENSE). No Lichess audio is bundled.
+ * Select is the move knock quieter. WAV clips avoid MP3 decoder delay so
+ * the knock lands with the piece instead of after it.
  */
 class BoardSoundPlayer(context: Context) {
 
