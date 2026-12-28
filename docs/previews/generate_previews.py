@@ -270,10 +270,10 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .coachwrap { padding:0 9px; flex:none; }
 .coachrow { display:flex; align-items:flex-start; margin-top:-8px; }
 .coachava { width:78px; height:104px; flex:none; position:relative; }
-.coachava img { position:absolute; left:18px; top:40px; width:64px; height:64px; display:block; }
+.coachava img { position:absolute; left:12px; top:-13px; width:76px; height:132px; object-fit:cover; display:block; }
 .coachava.sum { width:76px; height:74px; }
-.coachava.sum img { position:static; width:76px; height:74px; object-fit:cover; }
-.bubble { flex:1; min-height:60px; background:#FFFFFF; border-radius:12px;
+.coachava.sum img { position:absolute; left:2px; top:-8px; width:84px; height:92px; object-fit:cover; }
+.bubble { flex:1; min-height:62px; background:#FFFFFF; border-radius:12px;
           padding:10px 14px; position:relative;
           display:flex; flex-direction:column; justify-content:center; }
 .bubble.sum::before { content:''; position:absolute; left:-9px; top:65%; margin-top:-9px;
@@ -281,6 +281,8 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .btail { position:absolute; left:-14px; bottom:9px; width:26px; height:26px; }
 .bubble.sum { padding:13px 14px; justify-content:flex-start; min-height:66px; }
 .bubble.sum .stext { font-size:15px; font-weight:500; color:#191919; line-height:20px; }
+.coachstack { display:flex; flex-direction:column; gap:9px; margin-top:-29px; flex:1; }
+.coachstack .bubble { flex:none; }
 .btext { font-size:15px; font-weight:500; color:#191919; line-height:20px; }
 .caption { padding:0 0 3px 8px; font-size:15px; line-height:20px; }
 .caption .cnum { color:#969592; font-weight:500; }
@@ -873,9 +875,11 @@ def coach_html() -> str:
         + caption_html() +
         '<div class="coachrow">'
         f'<div class="coachava"><img src="coach.png" alt=""></div>'
+        '<div class="coachstack">'
+        '<div class="bubble"><span class="btext">d4 is a book move.</span></div>'
         '<div class="bubble"><svg class="btail" viewBox="0 0 24 24"><path d="M24 0C16 1 8 7 0 14.5 0.5 16.5 4 20 24 24Z" fill="#FFFFFF"/></svg>'
-        '<span class="btext">d4 is a book move. This is the second-most popular starting move.</span>'
-        '</div></div></div>')
+        '<span class="btext">This is the second-most popular starting move.</span>'
+        '</div></div></div></div>')
 
 
 # Illustrative d4 line for the ticker (the strip/board preview position

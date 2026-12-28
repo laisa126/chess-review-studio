@@ -401,7 +401,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             modifier = Modifier.padding(start = 17.dp, top = 2.dp)
                         )
                     } else {
-                        Spacer(Modifier.height(28.dp))
+                        Spacer(Modifier.height(60.dp))
                     }
 
                     Box(
@@ -409,7 +409,10 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             .padding(horizontal = 9.dp)
                             .offset(y = (-4).dp)
                     ) {
-                        CoachBubble(text = coachText(game, state, displayIndex, reviewTab == ReviewTab.BEST))
+                        CoachBubble(
+                            headline = if (reviewTab == ReviewTab.BEST) bestHeadline(state, displayIndex) else coachHeadline(game, state, displayIndex),
+                            body = if (reviewTab == ReviewTab.BEST) bestBody(state, displayIndex) else coachBody(game, state, displayIndex)
+                        )
                     }
 
                     Box(
@@ -2156,13 +2159,6 @@ private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String {
     }
 }
 
-private fun coachText(game: LoadedGame, state: ChessUiState, ply: Int, bestMode: Boolean): String {
-    val headline = if (bestMode) bestHeadline(state, ply) else coachHeadline(game, state, ply)
-    val body = if (bestMode) bestBody(state, ply) else coachBody(game, state, ply)
-    val h = headline.trim().trimEnd('.')
-    return if (body.isBlank()) h else "$h. $body"
-}
-
 @Composable
 private fun CoachAvatar(modifier: Modifier = Modifier) {
     Image(
@@ -2174,7 +2170,7 @@ private fun CoachAvatar(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CoachBubble(text: String) {
+private fun CoachBubble(headline: String, body: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
@@ -2182,52 +2178,84 @@ private fun CoachBubble(text: String) {
         Box(modifier = Modifier.width(78.dp).height(104.dp)) {
             CoachAvatar(
                 modifier = Modifier
-                    .width(64.dp)
-                    .height(64.dp)
+                    .width(76.dp)
+                    .height(132.dp)
                     .align(Alignment.TopStart)
-                    .offset(x = 18.dp, y = 40.dp)
+                    .offset(x = 12.dp, y = (-13).dp)
             )
         }
-        Box(modifier = Modifier.weight(1f)) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFFFFFFF),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
-            ) {
-                AnimatedContent(
-                    targetState = text,
-                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
-                    label = "coachText"
-                ) { coachText ->
-                    Text(
-                        text = coachText,
-                        color = Color(0xFF191919),
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                    )
+        Box(modifier = Modifier.weight(1f).height(104.dp)) {
+            if (body.isBlank()) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    CoachBubbleSurface(text = headline)
+                    CoachBubbleTail()
                 }
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .offset(x = (-14).dp, y = (-9).dp)
-                    .size(26.dp)
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val s = size.width / 24f
-                    val tail = Path().apply {
-                        moveTo(24f * s, 0f)
-                        cubicTo(16f * s, 1f * s, 8f * s, 7f * s, 0f, 14.5f * s)
-                        cubicTo(0.5f * s, 16.5f * s, 4f * s, 20f * s, 24f * s, 24f * s)
-                        close()
+            } else {
+                // Two stacked bubbles like Chess.com coach play: headline
+                // bubble above, body bubble (with the tail) below, pulled
+                // up 29dp so the stack bottom and the board stay anchored.
+                Column(
+                    modifier = Modifier.offset(y = (-29).dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    CoachBubbleSurface(text = headline)
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        CoachBubbleSurface(text = body)
+                        CoachBubbleTail()
                     }
-                    drawPath(tail, Color(0xFFFFFFFF))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CoachBubbleSurface(text: String) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFFFFFFFF),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp)
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            AnimatedContent(
+                targetState = text,
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                label = "coachText"
+            ) { coachText ->
+                Text(
+                    text = coachText,
+                    color = Color(0xFF191919),
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoachBubbleTail() {
+    Box(
+        modifier = Modifier
+            .align(Alignment.BottomStart)
+            .offset(x = (-14).dp, y = (-9).dp)
+            .size(26.dp)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val s = size.width / 24f
+            val tail = Path().apply {
+                moveTo(24f * s, 0f)
+                cubicTo(16f * s, 1f * s, 8f * s, 7f * s, 0f, 14.5f * s)
+                cubicTo(0.5f * s, 16.5f * s, 4f * s, 20f * s, 24f * s, 24f * s)
+                close()
+            }
+            drawPath(tail, Color(0xFFFFFFFF))
         }
     }
 }
@@ -2756,7 +2784,14 @@ private fun SummaryScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                CoachAvatar(modifier = Modifier.width(76.dp).height(74.dp))
+                Box(modifier = Modifier.width(76.dp).height(74.dp)) {
+                    CoachAvatar(
+                        modifier = Modifier
+                            .width(84.dp)
+                            .height(92.dp)
+                            .offset(x = 2.dp, y = (-8).dp)
+                    )
+                }
                 Box(modifier = Modifier.weight(1f)) {
                     Box(
                         modifier = Modifier
