@@ -154,6 +154,9 @@ import studio.chessreview.app.chess.OpeningBook
 import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.roundToInt
+import kotlin.math.abs
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.key
 import studio.chessreview.app.chess.Color as ChessColor
 
 private val BoardLight = Color(0xFFEEEED2)
@@ -3147,43 +3150,143 @@ private fun SummaryScreen(
         )
     }
 }
-private data class PieceSlide(val dxSquares: Float, val dySquares: Float, val knight: Boolean)
+private data class PieceSlide(
+    val from: Int,
+    val to: Int,
+    val duringPiece: Piece,
+    val arrivedPiece: Piece,
+    val knight: Boolean,
+    val promotion: Boolean,
+    val durationMs: Int
+)
+
+private data class PieceMotion(
+    val slides: Map<Int, PieceSlide> = emptyMap(),
+    val capturedSquare: Int = -1,
+    val capturedPiece: Piece? = null,
+    val soundDelayMs: Int = 0
+) {
+    val isEmpty: Boolean
+        get() = slides.isEmpty() && capturedPiece == null
+}
 
 /**
- * Work out where each newly arrived piece slid from by diffing the
- * previous and current occupancy (Chessground-style cosmetic diff):
- * exact piece matches first, then pawn-to-promotion matches.
+ * True when [current] is exactly [previous] after applying [move]
+ * (promotions included). Jumps, undos and restores fail this check, so
+ * they are drawn still instead of synthesizing slides for many pieces.
  */
-private fun computePieceSlides(
+private fun isForwardMove(
     previous: Map<Int, Piece>,
     current: Map<Int, Piece>,
-    flipped: Boolean
-): Map<Int, PieceSlide> {
-    if (previous.isEmpty() || previous == current) return emptyMap()
-    val result = mutableMapOf<Int, PieceSlide>()
-    val usedSources = mutableSetOf<Int>()
-    for ((dest, piece) in current) {
-        if (previous[dest] == piece) continue
-        var source = previous.keys.firstOrNull { sq ->
-            sq != dest && sq !in usedSources && previous[sq] == piece && current[sq] != piece
-        }
-        if (source == null && piece.type != PieceType.PAWN) {
-            source = previous.keys.firstOrNull { sq ->
-                val prevPiece = previous[sq]
-                sq != dest && sq !in usedSources && prevPiece?.type == PieceType.PAWN &&
-                    prevPiece.color == piece.color && current[sq] != prevPiece
-            }
-        }
-        if (source != null) {
-            usedSources += source
-            result[dest] = PieceSlide(
-                dxSquares = (colForSquare(source, flipped) - colForSquare(dest, flipped)).toFloat(),
-                dySquares = (rowForSquare(source, flipped) - rowForSquare(dest, flipped)).toFloat(),
-                knight = piece.type == PieceType.KNIGHT
-            )
+    move: Move
+): Boolean {
+    val moving = previous[move.from] ?: return false
+    val arrived = current[move.to] ?: return false
+    val expected = if (move.promotion != null) {
+        Piece(move.promotion, moving.color)
+    } else {
+        moving
+    }
+    if (arrived != expected) return false
+    if (current[move.from] == moving) return false
+    return true
+}
+
+private fun capturedByMove(
+    previous: Map<Int, Piece>,
+    move: Move
+): Pair<Int, Piece>? {
+    val moving = previous[move.from] ?: return null
+    val onDestination = previous[move.to]
+    if (onDestination != null && onDestination.color != moving.color) {
+        return move.to to onDestination
+    }
+    if (moving.type == PieceType.PAWN && onDestination == null &&
+        fileOf(move.from) != fileOf(move.to)
+    ) {
+        val victimSquare = squareAt(fileOf(move.to), rankOf(move.from))
+        val victim = previous[victimSquare]
+        if (victim?.type == PieceType.PAWN && victim.color != moving.color) {
+            return victimSquare to victim
         }
     }
-    return result
+    return null
+}
+
+private fun slideDurationMs(from: Int, to: Int, knight: Boolean): Int {
+    if (knight) return 235
+    val distance = maxOf(
+        abs(fileOf(to) - fileOf(from)),
+        abs(rankOf(to) - rankOf(from))
+    )
+    return (165 + 28 * distance).coerceIn(175, 300)
+}
+
+/**
+ * Plan one forward ply for the board-level overlay: the moved piece
+ * glides above the squares (a promoting pawn glides as a pawn and morphs
+ * on landing), the rook glides too when castling, and a captured piece
+ * fades in place until the capturer lands.
+ */
+private fun computePieceMotion(
+    previous: Map<Int, Piece>,
+    current: Map<Int, Piece>,
+    move: Move?
+): PieceMotion {
+    if (move == null || previous.isEmpty() || previous == current) return PieceMotion()
+    if (!isForwardMove(previous, current, move)) return PieceMotion()
+    val moving = previous[move.from] ?: return PieceMotion()
+    val arrived = current[move.to] ?: return PieceMotion()
+    val slides = mutableMapOf<Int, PieceSlide>()
+    slides[move.to] = PieceSlide(
+        from = move.from,
+        to = move.to,
+        duringPiece = moving,
+        arrivedPiece = arrived,
+        knight = moving.type == PieceType.KNIGHT,
+        promotion = move.promotion != null,
+        durationMs = slideDurationMs(move.from, move.to, moving.type == PieceType.KNIGHT)
+    )
+    var soundDelayMs = slides[move.to]?.durationMs ?: 0
+    val isCastle = moving.type == PieceType.KING &&
+        abs(fileOf(move.to) - fileOf(move.from)) == 2
+    if (isCastle) {
+        val rookFrom = when (move.to) {
+            squareAt(6, 0) -> squareAt(7, 0)
+            squareAt(2, 0) -> squareAt(0, 0)
+            squareAt(6, 7) -> squareAt(7, 7)
+            squareAt(2, 7) -> squareAt(0, 7)
+            else -> -1
+        }
+        val rookTo = when (move.to) {
+            squareAt(6, 0) -> squareAt(5, 0)
+            squareAt(2, 0) -> squareAt(3, 0)
+            squareAt(6, 7) -> squareAt(5, 7)
+            squareAt(2, 7) -> squareAt(3, 7)
+            else -> -1
+        }
+        val rook = if (rookFrom >= 0) previous[rookFrom] else null
+        if (rook?.type == PieceType.ROOK && rookTo >= 0 && current[rookTo] == rook) {
+            slides[rookTo] = PieceSlide(
+                from = rookFrom,
+                to = rookTo,
+                duringPiece = rook,
+                arrivedPiece = rook,
+                knight = false,
+                promotion = false,
+                durationMs = slideDurationMs(rookFrom, rookTo, knight = false)
+            )
+            // The dedicated castle recording already contains both knocks.
+            soundDelayMs = 120
+        }
+    }
+    val captured = capturedByMove(previous, move)
+    return PieceMotion(
+        slides = slides,
+        capturedSquare = captured?.first ?: -1,
+        capturedPiece = captured?.second,
+        soundDelayMs = soundDelayMs
+    )
 }
 
 @Composable
@@ -3247,43 +3350,55 @@ private fun Board(
     DisposableEffect(Unit) { onDispose { soundPlayer.release() } }
     LaunchedEffect(soundEnabled) { soundPlayer.enabled = soundEnabled }
 
-    // Play the move sound once per played move. During scan previews the
-    // caller passes soundEnabled = false, which also keeps the board quiet.
-    var lastSoundedMove by remember { mutableStateOf<Move?>(null) }
-    LaunchedEffect(lastMove, position) {
-        val move = lastMove
-        if (move != null && move != lastSoundedMove) {
-            lastSoundedMove = move
-            if (soundEnabled) {
-                val san = lastMoveSan.orEmpty()
-                val movedPiece = position.pieceAt(move.to)
-                val isCastle = movedPiece?.type == PieceType.KING &&
-                    kotlin.math.abs(fileOf(move.to) - fileOf(move.from)) == 2
-                val givesCheck = position.isInCheck(position.turn)
-                val kind = when {
-                    move.promotion != null || san.contains("=") -> BoardSoundPlayer.Kind.PROMOTE
-                    givesCheck -> BoardSoundPlayer.Kind.CHECK
-                    isCastle || san.startsWith("O-O") -> BoardSoundPlayer.Kind.CASTLE
-                    san.contains("x") -> BoardSoundPlayer.Kind.CAPTURE
-                    else -> BoardSoundPlayer.Kind.MOVE
-                }
-                soundPlayer.play(kind)
-            }
-        }
-    }
-
-    // Sliding piece animation: diff the previous occupancy against the new
-    // one so the moved piece glides from its origin square (castling and
-    // promotion included) instead of popping in place.
+    // Board motion is planned from the previous displayed occupancy. Only a
+    // single forward ply animates/sounds; jumps, undos and scan previews are
+    // drawn still (the caller also disables both while scanning).
     val currentPieces = remember(position) {
         position.board.mapIndexedNotNull { square, piece -> piece?.let { square to it } }.toMap()
     }
     var previousPieces by remember { mutableStateOf<Map<Int, Piece>>(emptyMap()) }
-    val pieceSlides = remember(position, animateMoves, flipped) {
+    val pieceMotion = remember(position, lastMove, animateMoves) {
         if (animateMoves) {
-            computePieceSlides(previousPieces, currentPieces, flipped)
+            computePieceMotion(previousPieces, currentPieces, lastMove)
         } else {
-            emptyMap()
+            PieceMotion()
+        }
+    }
+    val pieceSlides = pieceMotion.slides
+
+    // The sound kind is decided during composition (while previousPieces
+    // still holds the prior position), then played when the sliding piece
+    // lands instead of at slide-start.
+    val forwardSoundKind = remember(position, lastMove, lastMoveSan) {
+        val move = lastMove
+        if (move == null || !isForwardMove(previousPieces, currentPieces, move)) {
+            null
+        } else {
+            val san = lastMoveSan.orEmpty()
+            val moving = previousPieces[move.from]
+            val isCastle = moving?.type == PieceType.KING &&
+                abs(fileOf(move.to) - fileOf(move.from)) == 2
+            val isCapture = capturedByMove(previousPieces, move) != null || san.contains("x")
+            val givesCheck = position.isInCheck(position.turn)
+            when {
+                move.promotion != null || san.contains("=") -> BoardSoundPlayer.Kind.PROMOTE
+                givesCheck -> BoardSoundPlayer.Kind.CHECK
+                isCastle || san.startsWith("O-O") -> BoardSoundPlayer.Kind.CASTLE
+                isCapture -> BoardSoundPlayer.Kind.CAPTURE
+                else -> BoardSoundPlayer.Kind.MOVE
+            }
+        }
+    }
+    var lastSoundedMove by remember { mutableStateOf<Move?>(null) }
+    LaunchedEffect(lastMove, position, forwardSoundKind) {
+        val move = lastMove
+        val kind = forwardSoundKind
+        if (move != null && kind != null && move != lastSoundedMove && soundEnabled) {
+            lastSoundedMove = move
+            if (animateMoves && !pieceMotion.isEmpty) {
+                delay(pieceMotion.soundDelayMs.toLong())
+            }
+            soundPlayer.play(kind)
         }
     }
     LaunchedEffect(position) { previousPieces = currentPieces }
@@ -3388,29 +3503,7 @@ private fun Board(
                                     )
                                 }
                             }
-                            val pieceScale = remember(square) { Animatable(1f) }
-                            val slide = pieceSlides[square]
-                            val slideProgress = remember(square) { Animatable(1f) }
-                            LaunchedEffect(slide) {
-                                if (slide != null) {
-                                    slideProgress.snapTo(0f)
-                                    slideProgress.animateTo(
-                                        1f,
-                                        tween(if (slide.knight) 240 else 190, easing = FastOutSlowInEasing)
-                                    )
-                                } else {
-                                    slideProgress.snapTo(1f)
-                                }
-                            }
-                            LaunchedEffect(piece, slide) {
-                                if (piece != null && slide == null) {
-                                    pieceScale.snapTo(0.8f)
-                                    pieceScale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f))
-                                } else {
-                                    pieceScale.snapTo(1f)
-                                }
-                            }
-                            if (piece != null) {
+                            if (piece != null && pieceSlides[square] == null) {
                                 Image(
                                     painter = painterResource(pieceDrawableRes(piece)),
                                     contentDescription = null,
@@ -3419,20 +3512,87 @@ private fun Board(
                                         .align(Alignment.Center)
                                         .padding(squareDp * 0.045f)
                                         .fillMaxSize()
-                                        .graphicsLayer {
-                                            scaleX = pieceScale.value
-                                            scaleY = pieceScale.value
-                                            if (slide != null) {
-                                                val remaining = 1f - slideProgress.value
-                                                val squarePx = with(density) { squareDp.toPx() }
-                                                translationX = slide.dxSquares * squarePx * remaining
-                                                translationY = slide.dySquares * squarePx * remaining
-                                            }
-                                        }
                                 )
                             }
+
                         }
                     }
+                }
+            }
+        }
+
+        // Moving/captured pieces live in a board-level overlay above the
+        // squares, so a glide is never painted over by later-drawn squares
+        // and a captured piece can fade in place until the capturer lands.
+        val capturedPiece = pieceMotion.capturedPiece
+        if (pieceMotion.capturedSquare >= 0 && capturedPiece != null) {
+            key("captured-${pieceMotion.capturedSquare}-${lastMove?.uci()}") {
+                val fade = remember(pieceMotion.capturedSquare, lastMove) { Animatable(0f) }
+                LaunchedEffect(pieceMotion.capturedSquare, lastMove) {
+                    fade.snapTo(0f)
+                    fade.animateTo(
+                        1f,
+                        tween(
+                            if (pieceMotion.soundDelayMs > 0) pieceMotion.soundDelayMs else 170,
+                            easing = FastOutSlowInEasing
+                        )
+                    )
+                }
+                if (fade.value < 1f) {
+                    val row = rowForSquare(pieceMotion.capturedSquare, flipped)
+                    val col = colForSquare(pieceMotion.capturedSquare, flipped)
+                    Box(
+                        modifier = Modifier
+                            .offset(x = squareDp * col.toFloat(), y = squareDp * row.toFloat())
+                            .size(squareDp)
+                            .padding(squareDp * 0.045f)
+                            .graphicsLayer {
+                                alpha = 1f - 0.85f * fade.value
+                                scaleX = 1f - 0.18f * fade.value
+                                scaleY = 1f - 0.18f * fade.value
+                            }
+                    ) {
+                        Image(
+                            painter = painterResource(pieceDrawableRes(capturedPiece)),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            }
+        }
+        pieceSlides.forEach { (destination, slide) ->
+            key(destination, slide.from, slide.to) {
+                val progress = remember(destination, slide.from, slide.to, lastMove) { Animatable(0f) }
+                LaunchedEffect(destination, slide.from, slide.to, lastMove) {
+                    progress.snapTo(0f)
+                    progress.animateTo(1f, tween(slide.durationMs, easing = FastOutSlowInEasing))
+                }
+                val remaining = 1f - progress.value
+                val fromRow = rowForSquare(slide.from, flipped)
+                val fromCol = colForSquare(slide.from, flipped)
+                val toRow = rowForSquare(destination, flipped)
+                val toCol = colForSquare(destination, flipped)
+                val offsetX = toCol + (fromCol - toCol) * remaining
+                val offsetY = toRow + (fromRow - toRow) * remaining
+                val drawnPiece = if (slide.promotion && progress.value < 0.98f) {
+                    slide.duringPiece
+                } else {
+                    slide.arrivedPiece
+                }
+                Box(
+                    modifier = Modifier
+                        .offset(x = squareDp * offsetX, y = squareDp * offsetY)
+                        .size(squareDp)
+                        .padding(squareDp * 0.045f)
+                ) {
+                    Image(
+                        painter = painterResource(pieceDrawableRes(drawnPiece)),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
         }

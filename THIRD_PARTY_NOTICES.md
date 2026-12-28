@@ -1,6 +1,6 @@
 # Third-party notices
 
-Chess Review Studio does not include Chess.com proprietary application code, brand artwork, board textures, or chess-piece assets.
+Chess Review Studio does not include Chess.com proprietary application code, brand artwork, board textures, chess-piece assets, or sound recordings.
 
 ## Stockfish.js / Stockfish
 
@@ -51,9 +51,9 @@ The board uses standard Unicode chess symbols (U+265A through U+265F), rendered 
 
 ## Board sounds
 
-- Component: Lichess "sfx" sound theme wooden move / capture / check recordings by Enigmahack
-- Files: `android/app/src/main/res/raw/board_move.mp3`, `board_capture.mp3`, `board_check.mp3`, `board_promote.mp3`
-- Source: https://github.com/lichess-org/lila/tree/master/public/sound/sfx
-- License: GNU Affero General Public License v3 or later (full text in `AGPL-3.0.txt`, shipped with releases). Castling replays the move clip; select replays it quieter. The illegal-move thud (`board_illegal.wav`) is synthesized for this project.
+- Component: PyChess wooden move / capture / castle recordings (`mov2`, `capture2`, `castle`; converted to mono, trimmed, gated and levelled for this app), plus the Lichess "sfx" wooden check recording by Enigmahack
+- Files: `android/app/src/main/res/raw/board_move.wav`, `board_capture.wav`, `board_castle.wav`, `board_check.mp3`
+- Source: https://github.com/pychess/pychess/tree/master/sounds and https://github.com/lichess-org/lila/tree/master/public/sound/sfx
+- License: PyChess recordings are GPL-3.0 (full text in `LICENSE`); the Lichess check recording is AGPL-3.0-or-later (full text in `AGPL-3.0.txt`, shipped with releases). Promotion reuses the check clip; select replays the move clip quieter with slight pitch variation. The illegal-move thud (`board_illegal.wav`) is synthesized for this project.
 
 Dependencies used only for development and CI retain their respective upstream licenses in the npm package metadata and lockfile.
