@@ -737,15 +737,14 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     }
 }
 
-@Composable
 private enum class NavTab { HOME, REVIEW, SUMMARY }
 
 @Composable
 private fun BottomNav(tab: NavTab, onTab: (NavTab) -> Unit) {
     val tabs = listOf(
-        NavTab.HOME to "Home" to Icons.Filled.Home,
-        NavTab.REVIEW to "Review" to Icons.Filled.GridView,
-        NavTab.SUMMARY to "Summary" to Icons.Filled.List
+        Triple(NavTab.HOME, "Home", Icons.Filled.Home),
+        Triple(NavTab.REVIEW, "Review", Icons.Filled.GridView),
+        Triple(NavTab.SUMMARY, "Summary", Icons.Filled.List)
     )
     Row(
         modifier = Modifier
