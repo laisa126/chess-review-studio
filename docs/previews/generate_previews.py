@@ -523,7 +523,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
         border-top-color:#81B64C; display:inline-block; vertical-align:-3px; margin-right:8px; }
 
 /* landing (Chess.com home language) */
-.landscroll { flex:1; overflow:hidden; display:flex; flex-direction:column; padding-bottom:10px; }
+.landscroll { flex:1; overflow:hidden; display:flex; flex-direction:column; padding-bottom:52px; }
 .featrow { display:flex; gap:12px; padding:6px 12px 0; overflow:hidden; flex:none; }
 .featcard { width:150px; height:84px; flex:none; border-radius:14px;
             background:linear-gradient(180deg,#3A3733,#343231);
@@ -565,6 +565,13 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
            box-shadow:0 3px 0 #4C7A26, 0 6px 10px rgba(0,0,0,.25), inset 0 0 0 1px #5D9948;
            display:grid; place-items:center; font-size:20px; font-weight:800; color:#FFFFFF; }
 .credit { margin-top:16px; text-align:center; font-size:12px; color:#969592; flex:none; }
+.bottomnav { flex:none; height:42px; display:flex; align-items:stretch; }
+.bntab { flex:1; display:flex; flex-direction:column; align-items:center;
+        justify-content:center; gap:2px; }
+.bntab .bnicon svg { width:24px; height:24px; display:block; color:#C3C2C0; }
+.bntab .bnlabel { font-size:10px; font-weight:600; color:#A09E9C; }
+.bntab.active .bnicon svg { color:#FFFFFF; }
+.bntab.active .bnlabel { color:#FFFFFF; }
 """
 
 
@@ -697,6 +704,16 @@ def header(back_enabled: bool = True, summary: bool = False) -> str:
             + right +
             f'<span class="hchip gear">{ICON_GEAR}</span>'
             f'</div>')
+
+
+
+# --- bottom navigation icons (Chess.com-style filled glyphs) ---
+ICON_NAV_HOME = svg_wrap("0 0 24 24",
+    '<path fill="currentColor" d="M12 3l9 8h-2v9h-5v-6h-4v6H5v-9H3z"/>', 24)
+ICON_NAV_REVIEW = svg_wrap("0 0 24 24",
+    '<path fill="currentColor" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>', 24)
+ICON_NAV_SUMMARY = svg_wrap("0 0 24 24",
+    '<path fill="currentColor" d="M3 5h18v3.2H3zM3 10.4h18v3.2H3zM3 15.8h12v3.2H3z"/>', 24)
 
 
 def empty_header() -> str:
@@ -1188,8 +1205,26 @@ def empty_body_html() -> str:
         '</div>')
 
 
+
+def bottomnav_html(active: str) -> str:
+    """Chess.com-style bottom navigation: blended bar, icon + label.
+    3 top-level destinations: Home, Review, Summary."""
+    tabs = [
+        ("home", "Home", ICON_NAV_HOME),
+        ("review", "Review", ICON_NAV_REVIEW),
+        ("summary", "Summary", ICON_NAV_SUMMARY),
+    ]
+    cells = []
+    for key, label, icon in tabs:
+        cls = "bntab active" if key == active else "bntab"
+        cells.append(
+            f'<div class="{cls}"><span class="bnicon">{icon}</span>'
+            f'<span class="bnlabel">{label}</span></div>')
+    return '<div class="bottomnav">' + "".join(cells) + '</div>'
+
+
 def empty_screen(menu_open=False, dialog="") -> str:
-    parts = [statusbar(), empty_header(), empty_body_html()]
+    parts = [statusbar(), empty_header(), empty_body_html(), bottomnav_html("home")]
     if dialog:
         parts.append('<div class="scrim"></div>' + dialog)
     return '<div class="screen">' + "".join(parts) + "</div>"
@@ -1363,7 +1398,8 @@ def summary_screen(scroll_px=0, avg_expanded=False, stats_open=False, menu_open=
         + f'<div class="sumscroll"><div style="{style};display:flex;flex-direction:column;gap:14px">'
         + inner
         + '</div></div>'
-        + '<div class="cta">Start Review</div></div>')
+        + '<div class="cta">Start Review</div>'
+        + bottomnav_html("summary") + '</div>')
 
 
 

@@ -6,6 +6,8 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
+- Chess.com-style bottom navigation: a blended 42dp bar (no separate surface, matches the app background) with Home / Review / Summary tabs, icon + label, active tab white and inactive grey (#C3C2C0 / #A09E9C). Shown on the Home (landing) and Summary screens; the Review board keeps its own analysis bottom controls, matching Chess.com's game-screen pattern.
+
 - System bars now blend into the app like Chess.com: edge-to-edge with transparent status and navigation bars, so the app background paints behind them instead of a separate painted strip. System icons stay white on the dark background; cold-start window colour matched to the app background for a seamless launch.
 
 - Summary Advanced Stats rows now match Chess.com's scrolled summary state: 25dp discs centred at x206dp on a 38dp pitch (was 36dp at x275 on a 44dp pitch), larger lock icons, card surfaces darkened to Chess.com's sampled tones, and the Start Review button sits at the same pinned position (y810-867dp). Also fixes the Android summary bottom padding so the button matches the previews on device.

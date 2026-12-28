@@ -67,6 +67,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Refresh
@@ -318,6 +320,16 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         onPaste = { showPasteDialog = true },
                         onOpenFile = openFilePicker,
                         onSample = { viewModel.loadSample() }
+                    )
+                    BottomNav(
+                        tab = NavTab.HOME,
+                        onTab = { t ->
+                            when (t) {
+                                NavTab.HOME -> {}
+                                NavTab.REVIEW -> { if (game != null) showSummary = false }
+                                NavTab.SUMMARY -> { if (game != null) showSummary = true }
+                            }
+                        }
                     )
                 }
             } else {
@@ -725,6 +737,48 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
 }
 
 @Composable
+private enum class NavTab { HOME, REVIEW, SUMMARY }
+
+@Composable
+private fun BottomNav(tab: NavTab, onTab: (NavTab) -> Unit) {
+    val tabs = listOf(
+        NavTab.HOME to "Home" to Icons.Filled.Home,
+        NavTab.REVIEW to "Review" to Icons.Filled.GridView,
+        NavTab.SUMMARY to "Summary" to Icons.Filled.List
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(42.dp)
+            .navigationBarsPadding(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tabs.forEach { (t, label, icon) ->
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onTab(t) }
+                    .padding(vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = label,
+                    tint = if (t == tab) Color.White else Color(0xFFC3C2C0),
+                    modifier = Modifier.size(24.dp)
+                )
+                Text(
+                    text = label,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (t == tab) Color.White else Color(0xFFA09E9C)
+                )
+            }
+        }
+    }
+}
+
 private fun LandingHeader(onSettings: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -880,8 +934,8 @@ private fun LandingContent(
     onSample: () -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 16.dp)
+        modifier = Modifier.weight(1f).fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = 52.dp)
     ) {
         item {
             LazyRow(
@@ -2790,7 +2844,7 @@ private fun SummaryScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 8.dp),
+                .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
@@ -3196,7 +3250,17 @@ private fun SummaryScreen(
             text = "Start Review",
             onClick = onStartReview,
             fontSizeSp = 20f,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 27.dp).height(57.dp)
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).height(57.dp)
+        )
+        BottomNav(
+            tab = NavTab.SUMMARY,
+            onTab = { t ->
+                when (t) {
+                    NavTab.HOME -> onCloseReview()
+                    NavTab.REVIEW -> onStartReview()
+                    NavTab.SUMMARY -> {}
+                }
+            }
         )
     }
 }
