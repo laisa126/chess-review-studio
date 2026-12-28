@@ -2188,7 +2188,11 @@ private fun CoachBubble(headline: String, body: String) {
             if (body.isBlank()) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     CoachBubbleSurface(text = headline)
-                    CoachBubbleTail()
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = (-14).dp, y = (-9).dp)
+                    ) { CoachBubbleTail() }
                 }
             } else {
                 // Two stacked bubbles like Chess.com coach play: headline
@@ -2201,7 +2205,11 @@ private fun CoachBubble(headline: String, body: String) {
                     CoachBubbleSurface(text = headline)
                     Box(modifier = Modifier.fillMaxWidth()) {
                         CoachBubbleSurface(text = body)
-                        CoachBubbleTail()
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .offset(x = (-14).dp, y = (-9).dp)
+                        ) { CoachBubbleTail() }
                     }
                 }
             }
@@ -2241,22 +2249,15 @@ private fun CoachBubbleSurface(text: String) {
 
 @Composable
 private fun CoachBubbleTail() {
-    Box(
-        modifier = Modifier
-            .align(Alignment.BottomStart)
-            .offset(x = (-14).dp, y = (-9).dp)
-            .size(26.dp)
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val s = size.width / 24f
-            val tail = Path().apply {
-                moveTo(24f * s, 0f)
-                cubicTo(16f * s, 1f * s, 8f * s, 7f * s, 0f, 14.5f * s)
-                cubicTo(0.5f * s, 16.5f * s, 4f * s, 20f * s, 24f * s, 24f * s)
-                close()
-            }
-            drawPath(tail, Color(0xFFFFFFFF))
+    Canvas(modifier = Modifier.size(26.dp)) {
+        val s = size.width / 24f
+        val tail = Path().apply {
+            moveTo(24f * s, 0f)
+            cubicTo(16f * s, 1f * s, 8f * s, 7f * s, 0f, 14.5f * s)
+            cubicTo(0.5f * s, 16.5f * s, 4f * s, 20f * s, 24f * s, 24f * s)
+            close()
         }
+        drawPath(tail, Color(0xFFFFFFFF))
     }
 }
 
