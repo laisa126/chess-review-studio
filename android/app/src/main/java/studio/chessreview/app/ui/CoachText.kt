@@ -358,7 +358,7 @@ object CoachText {
     private fun moveSentence(position: Position, move: Move, san: String): String =
         "$san ${moveVerbPhrase(position, move, san)}."
 
-    private fun bestMove(position: Position, analysis: PositionAnalysis?): Pair<Move?, String?> {
+    private fun resolveBestMove(position: Position, analysis: PositionAnalysis?): Pair<Move?, String?> {
         val san = analysis?.bestSan?.takeIf { it.isNotBlank() }
         val uci = analysis?.bestMove?.takeIf { it.isNotBlank() } ?: return null to san
         val move = position.findLegalByUci(uci) ?: return null to san
