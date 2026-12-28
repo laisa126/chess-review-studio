@@ -398,18 +398,22 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             game = game,
                             state = state,
                             ply = displayIndex,
-                            modifier = Modifier.padding(start = 17.dp, top = 8.dp)
+                            modifier = Modifier.padding(start = 17.dp, top = 2.dp)
                         )
                     } else {
                         Spacer(Modifier.height(28.dp))
                     }
 
-                    Box(modifier = Modifier.padding(horizontal = 9.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 9.dp)
+                            .offset(y = (-4).dp)
+                    ) {
                         CoachBubble(text = coachText(game, state, displayIndex, reviewTab == ReviewTab.BEST))
                     }
 
                     Box(
-                        modifier = Modifier.padding(top = 9.dp).fillMaxWidth(),
+                        modifier = Modifier.padding(top = 6.dp).fillMaxWidth(),
                         contentAlignment = Alignment.TopCenter
                     ) {
                         Box(modifier = Modifier.size(boardSize)) {
@@ -1338,7 +1342,7 @@ private fun PawnGlyph(color: Color, modifier: Modifier = Modifier) {
 @Composable
 private fun Wordmark() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PawnGlyph(color = CmAccent, modifier = Modifier.size(width = 17.dp, height = 21.dp))
+        PawnGlyph(color = CmAccent, modifier = Modifier.size(width = 24.dp, height = 29.dp))
         Spacer(Modifier.width(6.dp))
         Text(
             text = "Chess Review Studio",
@@ -2173,22 +2177,22 @@ private fun CoachAvatar(modifier: Modifier = Modifier) {
 private fun CoachBubble(text: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Bottom
+        verticalAlignment = Alignment.Top
     ) {
-        Box(modifier = Modifier.width(78.dp).height(90.dp)) {
+        Box(modifier = Modifier.width(78.dp).height(104.dp)) {
             CoachAvatar(
                 modifier = Modifier
-                    .width(92.dp)
-                    .height(86.dp)
+                    .width(64.dp)
+                    .height(64.dp)
                     .align(Alignment.TopStart)
-                    .offset(x = (-4).dp, y = 4.dp)
+                    .offset(x = 18.dp, y = 40.dp)
             )
         }
         Box(modifier = Modifier.weight(1f)) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = Color(0xFFFFFFFF),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
             ) {
                 AnimatedContent(
                     targetState = text,
@@ -2203,7 +2207,7 @@ private fun CoachBubble(text: String) {
                         fontWeight = FontWeight.Medium,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     )
                 }
             }
