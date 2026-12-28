@@ -43,40 +43,22 @@ object CoachText {
         val mover = before.turn
         val opponent = mover.opposite()
 
+        // Headline shape follows the reference Game Review screens
+        // ("e4 is a book move", "Nc6 is best", "b4 is a mistake"); the
+        // body underneath carries the specific explanation.
         return when (labelObj?.label) {
-            "Book" -> {
-                val history = game.sans.take(ply)
-                val identification = OpeningBook.identify(history)
-                val last = OpeningBook.isLastBookMove(history)
-                when {
-                    last && identification != null -> "Book ends with $san — ${identification.name}"
-                    last -> "$san is the last book move"
-                    identification != null -> "${identification.name}: $san"
-                    else -> "$san is book theory"
-                }
-            }
-            "Brilliant" -> if (san.contains('#')) "$san is checkmate!!" else "$san!! Bold, and engine-approved"
-            "Great" -> {
-                val gap = greatGapPoints(beforeAnalysis, mover)
-                if (gap != null && gap >= 8) "Only $san preserves the result" else "$san stands out"
-            }
-            "Best" -> if (after.status() == GameStatus.CHECKMATE) {
-                "$san ends the game"
-            } else {
-                "$san is the engine's choice"
-            }
-            "Excellent" -> "$san keeps ${sideName(mover)} on track"
-            "Good" -> "Solid enough: $san"
-            "Inaccuracy" -> "A small detour: $san"
-            "Mistake" -> "That lets ${sideName(opponent)} in: $san"
-            "Miss" -> {
-                val bestSan = beforeAnalysis?.bestSan?.takeIf { it.isNotBlank() }
-                if (bestSan != null) "There was $bestSan" else "$san misses the chance"
-            }
+            "Book" -> "$san is a book move"
+            "Brilliant" -> if (san.contains('#')) "$san is checkmate!!" else "$san is brilliant!!"
+            "Great" -> "$san is a great move"
+            "Best" -> if (after.status() == GameStatus.CHECKMATE) "$san is checkmate" else "$san is best"
+            "Excellent" -> "$san is excellent"
+            "Good" -> "$san is good"
+            "Inaccuracy" -> "$san is an inaccuracy"
+            "Mistake" -> "$san is a mistake"
+            "Miss" -> "$san is a miss"
             "Blunder" -> when {
                 hasMateFor(afterAnalysis, opponent) -> "$san walks into mate"
-                (labelObj?.cpLoss ?: 0) >= 10_000 -> "That throws it away: $san"
-                else -> "A costly slip: $san"
+                else -> "$san is a blunder"
             }
             else -> "$san played"
         }
@@ -86,7 +68,8 @@ object CoachText {
         game: LoadedGame,
         analyses: Map<Int, PositionAnalysis>,
         moveLabels: Map<Int, MoveLabel>,
-        ply: Int
+        ply: Int,
+        userColor: Color? = null
     ): String {
         if (ply <= 0) {
             val start = analyses[0]
@@ -118,7 +101,7 @@ object CoachText {
         val mover = before.turn
         val opponent = mover.opposite()
         val (bestMove, bestSan) = resolveBestMove(before, beforeAnalysis)
-        val playedSentence = moveSentence(before, move, san)
+        val (playedSentence, playedKind) = playedPovSentence(game, ply, before, move, san, userColor)
 
         return when (label) {
             "Book" -> {
@@ -168,14 +151,29 @@ object CoachText {
 
             "Best" -> {
                 val parts = mutableListOf(playedSentence)
-                if (after.status() == GameStatus.CHECKMATE) {
-                    parts += "That is checkmate."
-                } else {
-                    val continuation = continuationText(beforeAnalysis)
-                    if (!continuation.isNullOrBlank()) {
-                        parts += "Play continues $continuation."
-                    } else {
-                        parts += "Stockfish's main line starts exactly here."
+                when {
+                    after.status() == GameStatus.CHECKMATE -> parts += "That is checkmate."
+                    // Equal trades and recaptures read completely on their
+                    // own, exactly as in the reference coach ("You exchange
+                    // pieces of equal value.", "You recaptured the pawn.").
+                    playedKind == PlayedKind.EQUAL || playedKind == PlayedKind.RECAPTURE -> Unit
+                    // A purely spatial best move (the a5 push in the
+                    // reference game) gets plain praise instead of a
+                    // forced continuation line.
+                    playedKind == PlayedKind.FLANK && userColor != null -> {
+                        parts += if (mover == userColor) {
+                            "Good job! That's what I would have played too."
+                        } else {
+                            "Your opponent finds the best move."
+                        }
+                    }
+                    else -> {
+                        val continuation = continuationText(beforeAnalysis)
+                        if (!continuation.isNullOrBlank()) {
+                            parts += "Play continues $continuation."
+                        } else {
+                            parts += "Stockfish's main line starts exactly here."
+                        }
                     }
                 }
                 parts.joinToString(" ")
@@ -185,6 +183,16 @@ object CoachText {
                 val parts = mutableListOf(playedSentence)
                 val cpLoss = labelObj?.cpLoss ?: 0
                 when {
+                    label == "Good" && bestSan != null && bestSan != san && cpLoss > 0 &&
+                        cpLoss < 10_000 && userColor != null ->
+                        // Reference shape ("That's not a mistake, but they
+                        // did not find the best move here.") with the
+                        // concrete alternative and price attached.
+                        parts += if (mover == userColor) {
+                            "That's not a mistake, but $bestSan was stronger — it only gains about ${pawnsText(cpLoss)} pawns."
+                        } else {
+                            "That's not a mistake, but they did not find the best move ($bestSan was worth about ${pawnsText(cpLoss)} more)."
+                        }
                     bestSan != null && bestSan != san && cpLoss > 0 && cpLoss < 10_000 ->
                         parts += "Stockfish preferred $bestSan, but that costs only about ${pawnsText(cpLoss)} pawns."
                     bestSan != null && bestSan != san ->
@@ -203,6 +211,11 @@ object CoachText {
                 val missedMate = hasMateFor(beforeAnalysis, mover) &&
                     !hasMateFor(afterAnalysis, mover) &&
                     !hasMateFor(afterAnalysis, opponent)
+                val bestPrefix = if (userColor != null && mover != userColor) {
+                    "Their best option was"
+                } else {
+                    "Better was"
+                }
                 val bestText = when {
                     label == "Miss" && missedMate ->
                         "Stockfish had mate with ${bestSan ?: "the engine move"}, and $san lets it slip."
@@ -213,9 +226,9 @@ object CoachText {
                     label == "Miss" ->
                         "A forcing tactic was available, but $san does not use it."
                     bestMove != null && bestSan != null && bestSan != san ->
-                        "Better was $bestSan: it ${moveVerbPhrase(before, bestMove, bestSan)}."
+                        "$bestPrefix $bestSan: it ${moveVerbPhrase(before, bestMove, bestSan)}."
                     bestSan != null && bestSan != san ->
-                        "Better was $bestSan."
+                        "$bestPrefix $bestSan."
                     else -> null
                 }
                 if (bestText != null) parts += bestText else parts += playedSentence
@@ -230,8 +243,22 @@ object CoachText {
                 } else {
                     null
                 }
-                if (punishment != null) parts += punishment
-                parts += costText(labelObj, beforeAnalysis, afterAnalysis, mover)
+                // Reference shape for a material-losing mistake ("You are
+                // losing material this way."): when no single hanging
+                // capture explains the loss and the engine price is real,
+                // say so plainly instead of narrating a reply.
+                val losingMaterial = (label == "Mistake" || label == "Blunder") &&
+                    hanging == null && (labelObj?.cpLoss ?: 0) >= 90 && userColor != null
+                if (losingMaterial) {
+                    parts += if (mover == userColor) {
+                        "You are losing material this way."
+                    } else {
+                        "Your opponent is losing material this way."
+                    }
+                } else {
+                    if (punishment != null) parts += punishment
+                    parts += costText(labelObj, beforeAnalysis, afterAnalysis, mover)
+                }
                 parts.joinToString(" ")
             }
 
@@ -314,7 +341,18 @@ object CoachText {
                 (moving.type == PieceType.KNIGHT || moving.type == PieceType.BISHOP) &&
                 rankOf(move.from) == homeRank
             ) {
-                parts += "develops the ${pieceName(moving.type)}"
+                // Reference phrasing for development that steers at the
+                // centre: "develops a knight and attacks the center".
+                val attacksCentre = when (moving.type) {
+                    PieceType.KNIGHT -> squareAt(fileOf(move.to), rankOf(move.to)) in knightCentreAttackers
+                    PieceType.BISHOP -> fileOf(move.to) in 2..5 && rankOf(move.to) in 2..4
+                    else -> false
+                }
+                parts += if (attacksCentre) {
+                    "develops a ${pieceName(moving.type)} and attacks the center"
+                } else {
+                    "develops the ${pieceName(moving.type)}"
+                }
             }
             val centreSquares = setOf(
                 squareAt(3, 3), squareAt(4, 3), squareAt(3, 4), squareAt(4, 4)
@@ -357,6 +395,162 @@ object CoachText {
 
     private fun moveSentence(position: Position, move: Move, san: String): String =
         "$san ${moveVerbPhrase(position, move, san)}."
+
+    private enum class PlayedKind {
+        RESTRICT, SETUP, DEVELOP, EQUAL, RECAPTURE, CENTRE, FLANK, GENERIC
+    }
+
+    /** Squares from which a knight attacks at least one central square. */
+    private val knightCentreAttackers: Set<Int> = setOf(
+        squareAt(1, 1), squareAt(2, 1), squareAt(4, 1), squareAt(5, 1),
+        squareAt(1, 2), squareAt(2, 2), squareAt(4, 2), squareAt(5, 2), squareAt(6, 2),
+        squareAt(1, 5), squareAt(2, 5), squareAt(4, 5), squareAt(5, 5), squareAt(6, 5),
+        squareAt(1, 6), squareAt(2, 6), squareAt(4, 6), squareAt(5, 6)
+    )
+
+    /**
+     * POV-aware version of [moveSentence] built from the reference coach
+     * patterns: bringing a piece into play, restricting a knight with a
+     * pawn, an opening setup taking shape, equal exchanges, recaptures,
+     * claiming the centre and gaining wing space. Falls back to the
+     * plain verb phrase when none of those patterns fit.
+     */
+    private fun playedPovSentence(
+        game: LoadedGame,
+        ply: Int,
+        before: Position,
+        move: Move,
+        san: String,
+        userColor: Color?
+    ): Pair<String, PlayedKind> {
+        val moving = before.pieceAt(move.from) ?: return moveSentence(before, move, san) to PlayedKind.GENERIC
+        val captured = capturedPiece(before, move)
+        val mover = before.turn
+        val userIsMover = userColor != null && mover == userColor
+        val userKnown = userColor != null
+
+        fun subject(you: String, opponent: String, neutral: String): String = when {
+            !userKnown -> neutral
+            userIsMover -> you
+            else -> opponent
+        }
+
+        // Restrict: a quiet pawn step in the opening that cramps an
+        // enemy minor piece on the same/adjacent file (the c3 pattern).
+        if (moving.type == PieceType.PAWN && captured == null && ply <= 14) {
+            val forward = if (mover == Color.WHITE) {
+                rankOf(move.to) == rankOf(move.from) + 1
+            } else {
+                rankOf(move.to) == rankOf(move.from) - 1
+            }
+            if (forward && fileOf(move.from) == fileOf(move.to)) {
+                val target = before.board.withIndex().firstNotNullOfOrNull { (square, piece) ->
+                    if (
+                        piece != null && piece.color != mover &&
+                        (piece.type == PieceType.KNIGHT || piece.type == PieceType.BISHOP) &&
+                        abs(fileOf(square) - fileOf(move.to)) <= 1 &&
+                        abs(rankOf(square) - rankOf(move.to)) in 2..3
+                    ) {
+                        piece
+                    } else {
+                        null
+                    }
+                }
+                if (target != null) {
+                    val targetName = if (userKnown && !userIsMover) {
+                        "your ${pieceName(target.type)}"
+                    } else {
+                        "the enemy ${pieceName(target.type)}"
+                    }
+                    return subject(
+                        you = "You use a pawn to restrict $targetName.",
+                        opponent = "Your opponent uses a pawn to restrict $targetName.",
+                        neutral = "${sideName(mover)} uses a pawn to restrict the ${pieceName(target.type)}."
+                    ) to PlayedKind.RESTRICT
+                }
+            }
+        }
+
+        // Setup: a minor piece settling on the edge in the opening
+        // (the Ba6 pattern) rather than a thrust into the centre.
+        val destFile = fileOf(move.to)
+        if (
+            captured == null && ply <= 14 &&
+            (moving.type == PieceType.BISHOP || moving.type == PieceType.KNIGHT) &&
+            (destFile <= 1 || destFile >= 6)
+        ) {
+            return subject(
+                you = "Your opening setup is taking shape nicely.",
+                opponent = "Your opponent's opening setup is taking shape nicely.",
+                neutral = "${sideName(mover)}'s opening setup is taking shape nicely."
+            ) to PlayedKind.SETUP
+        }
+
+        // Develop: a minor piece leaving its home rank quietly
+        // (the reference "bringing your knight into play" pattern).
+        val homeRank = if (mover == Color.WHITE) 0 else 7
+        if (
+            captured == null &&
+            (moving.type == PieceType.KNIGHT || moving.type == PieceType.BISHOP) &&
+            rankOf(move.from) == homeRank
+        ) {
+            val piece = pieceName(moving.type)
+            return subject(
+                you = "You are bringing your $piece into play, eyeing the central squares.",
+                opponent = "Your opponent brings a $piece into play, eyeing the central squares.",
+                neutral = "${sideName(mover)} brings the $piece into play, eyeing the central squares."
+            ) to PlayedKind.DEVELOP
+        }
+
+        // Recapture: taking back on the very square the opponent has
+        // just captured on (captures the piece that just moved there).
+        if (captured != null && ply >= 3) {
+            val prevIndex = ply - 2
+            val prevMove = game.moves.getOrNull(prevIndex)
+            val prevBefore = game.positions.getOrNull(prevIndex)
+            if (prevMove != null && prevBefore != null && prevMove.to == move.to) {
+                val prevCaptured = capturedPiece(prevBefore, prevMove)
+                if (prevCaptured != null) {
+                    val piece = pieceName(captured.type)
+                    return subject(
+                        you = "You recaptured the $piece.",
+                        opponent = "Your opponent recaptured the $piece.",
+                        neutral = "${sideName(mover)} recaptured the $piece."
+                    ) to PlayedKind.RECAPTURE
+                }
+            }
+        }
+
+        // Equal exchange: a capture trading pieces of the same value.
+        if (captured != null && pieceValue(captured.type) == pieceValue(moving.type)) {
+            return subject(
+                you = "You exchange pieces of equal value.",
+                opponent = "Your opponent exchanges pieces of equal value.",
+                neutral = "${sideName(mover)} exchanges pieces of equal value."
+            ) to PlayedKind.EQUAL
+        }
+
+        // Pawn claims the centre, or gains space on the wing.
+        if (moving.type == PieceType.PAWN && captured == null) {
+            val destRank = rankOf(move.to)
+            if (destFile in 2..5 && destRank in 3..4) {
+                return subject(
+                    you = "You claim the center with your pawn.",
+                    opponent = "Your opponent claims the center with a pawn.",
+                    neutral = "${sideName(mover)} claims the center with a pawn."
+                ) to PlayedKind.CENTRE
+            }
+            if (destFile <= 1 || destFile >= 6) {
+                return subject(
+                    you = "You gain a little space on the wing.",
+                    opponent = "Your opponent gains a little space on the wing.",
+                    neutral = "${sideName(mover)} gains a little space on the wing."
+                ) to PlayedKind.FLANK
+            }
+        }
+
+        return moveSentence(before, move, san) to PlayedKind.GENERIC
+    }
 
     private fun resolveBestMove(position: Position, analysis: PositionAnalysis?): Pair<Move?, String?> {
         val san = analysis?.bestSan?.takeIf { it.isNotBlank() }

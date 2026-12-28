@@ -67,11 +67,11 @@ class CoachTextTest {
         )
 
         assertEquals(
-            "Sicilian Defense: c5",
+            "c5 is a book move",
             CoachText.headline(game, analyses, labels, ply = 2)
         )
         val body = CoachText.body(game, analyses, labels, ply = 2)
-        assertTrue(body, body.contains("moves the pawn from c7 to c5"))
+        assertTrue(body, body.contains("claims the center with a pawn"))
         assertTrue(body, body.contains("Sicilian Defence"))
     }
 
@@ -94,7 +94,7 @@ class CoachTextTest {
         )
 
         assertEquals(
-            "A costly slip: e5",
+            "e5 is a blunder",
             CoachText.headline(game, analyses, labels, ply = 2)
         )
         val body = CoachText.body(game, analyses, labels, ply = 2)
@@ -113,7 +113,7 @@ class CoachTextTest {
         val labels = mapOf(2 to MoveLabel("Miss", 300, "d2d4", 0.3))
 
         assertEquals(
-            "There was d4",
+            "Nf3 is a miss",
             CoachText.headline(game, analyses, labels, ply = 3)
         )
         val body = CoachText.body(game, analyses, labels, ply = 3)
@@ -136,7 +136,7 @@ class CoachTextTest {
         val labels = mapOf(0 to MoveLabel("Great", 0, "e2e4", 0.0))
 
         assertEquals(
-            "Only e4 preserves the result",
+            "e4 is a great move",
             CoachText.headline(game, analyses, labels, ply = 1)
         )
         val body = CoachText.body(game, analyses, labels, ply = 1)
@@ -158,5 +158,147 @@ class CoachTextTest {
         val body = CoachText.body(game, analyses, emptyMap(), ply = 0)
         assertTrue(body, body.contains("evaluates the start at +0.20"))
         assertTrue(body, body.contains("begins with e4"))
+    }
+
+    // The reference-game patterns from the screenshots: POV-aware coach
+    // sentences for development, restriction, setup play, equal trades,
+    // recaptures and material-losing mistakes.
+
+    private fun labelsOf(vararg entries: Pair<Int, String>): Map<Int, MoveLabel> =
+        entries.associate { (index, label) -> index to MoveLabel(label, 0, "", 0.0) }
+
+    @Test
+    fun developingTheKnightUsesReferenceWording() {
+        val game = gameFromSans(listOf("e4", "e5", "d3", "Nc6"))
+        val analyses = mapOf(
+            3 to analysis(
+                fen = game.positions[3].toFen(),
+                evalWhiteCp = 15,
+                bestMove = "b8c6",
+                bestSan = "Nc6",
+                pvSan = listOf("Nc6", "c3")
+            ),
+            4 to analysis(fen = game.positions[4].toFen(), evalWhiteCp = -5)
+        )
+        val labels = labelsOf(3 to "Best")
+
+        assertEquals(
+            "Nc6 is best",
+            CoachText.headline(game, analyses, labels, ply = 4)
+        )
+        val body = CoachText.body(
+            game, analyses, labels, ply = 4,
+            userColor = studio.chessreview.app.chess.Color.BLACK
+        )
+        assertTrue(body, body.contains("You are bringing your knight into play, eyeing the central squares."))
+    }
+
+    @Test
+    fun equalExchangeIsNamedAsSuch() {
+        val game = gameFromSans(listOf("e4", "e5", "d4", "exd4"))
+        val analyses = mapOf(
+            3 to analysis(
+                fen = game.positions[3].toFen(),
+                evalWhiteCp = 40,
+                bestMove = "e5d4",
+                bestSan = "exd4"
+            ),
+            4 to analysis(fen = game.positions[4].toFen(), evalWhiteCp = 35)
+        )
+        val labels = labelsOf(3 to "Best")
+
+        val body = CoachText.body(
+            game, analyses, labels, ply = 4,
+            userColor = studio.chessreview.app.chess.Color.BLACK
+        )
+        assertTrue(body, body.contains("You exchange pieces of equal value."))
+    }
+
+    @Test
+    fun recaptureIsNamedAsSuch() {
+        val game = gameFromSans(listOf("e4", "e5", "Nf3", "Nc6", "d4", "exd4", "exd4"))
+        val analyses = mapOf(
+            6 to analysis(
+                fen = game.positions[6].toFen(),
+                evalWhiteCp = 20,
+                bestMove = "e4d4",
+                bestSan = "exd4"
+            ),
+            7 to analysis(fen = game.positions[7].toFen(), evalWhiteCp = 25)
+        )
+        val labels = labelsOf(6 to "Best")
+
+        val body = CoachText.body(
+            game, analyses, labels, ply = 7,
+            userColor = studio.chessreview.app.chess.Color.WHITE
+        )
+        assertTrue(body, body.contains("You recaptured the pawn."))
+    }
+
+    @Test
+    fun pawnRestrictingAKnightUsesReferenceWording() {
+        val game = gameFromSans(listOf("e4", "e5", "d3", "Nc6", "c3"))
+        val analyses = mapOf(
+            4 to analysis(
+                fen = game.positions[4].toFen(),
+                evalWhiteCp = -10,
+                bestMove = "c2c3",
+                bestSan = "c3",
+                pvSan = listOf("c3", "Bc5")
+            ),
+            5 to analysis(fen = game.positions[5].toFen(), evalWhiteCp = -16)
+        )
+        val labels = labelsOf(4 to "Excellent")
+
+        val body = CoachText.body(
+            game, analyses, labels, ply = 5,
+            userColor = studio.chessreview.app.chess.Color.BLACK
+        )
+        assertTrue(body, body.contains("Your opponent uses a pawn to restrict your knight."))
+    }
+
+    @Test
+    fun edgeBishopDevelopmentInOpeningIsASetupPattern() {
+        val game = gameFromSans(listOf("e4", "e5", "d3", "Nc6", "c3", "Bc5", "h3", "Ba6"))
+        val analyses = mapOf(
+            7 to analysis(
+                fen = game.positions[7].toFen(),
+                evalWhiteCp = -51,
+                bestMove = "c5a6",
+                bestSan = "Ba6",
+                pvSan = listOf("Ba6", "a3")
+            ),
+            8 to analysis(fen = game.positions[8].toFen(), evalWhiteCp = -56)
+        )
+        val labels = labelsOf(7 to "Excellent")
+
+        val body = CoachText.body(
+            game, analyses, labels, ply = 8,
+            userColor = studio.chessreview.app.chess.Color.BLACK
+        )
+        assertTrue(body, body.contains("Your opening setup is taking shape nicely."))
+    }
+
+    @Test
+    fun materialLosingMistakeNamesTheMaterialLoss() {
+        val game = gameFromSans(
+            listOf("e4", "e5", "d3", "Nc6", "c3", "Bc5", "h3", "a5", "a3", "b5", "g4", "Ba6", "Bd2", "b4")
+        )
+        val analyses = mapOf(
+            13 to analysis(
+                fen = game.positions[13].toFen(),
+                evalWhiteCp = 60,
+                bestMove = "d7d5",
+                bestSan = "d5"
+            ),
+            14 to analysis(fen = game.positions[14].toFen(), evalWhiteCp = 97)
+        )
+        val labels = mapOf(13 to MoveLabel("Mistake", 180, "b5b4", 0.18))
+
+        val body = CoachText.body(
+            game, analyses, labels, ply = 14,
+            userColor = studio.chessreview.app.chess.Color.BLACK
+        )
+        assertTrue(body, body.contains("You are losing material this way."))
     }
 }

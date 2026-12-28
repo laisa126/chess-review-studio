@@ -170,6 +170,7 @@ private val BoardDark = Color(0xFF769655)
 private val SelectedGold = Color(0xFFFFD54F)
 private val LastMoveTint = Color(0xFFFFF59D)
 private val BestMoveGreen = Color(0xFF43A047)
+private val AttackArrowOrange = Color(0xFFEF8F1F)
 
 // Exact design tokens from n5za/chess-mate (popup.css :root variables and
 // the content.js move-review card styles), wired into Compose.
@@ -219,6 +220,12 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     var showMoveListSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var reviewTab by remember { mutableStateOf(ReviewTab.EXPLAIN) }
+    var quizKind by remember { mutableStateOf(QuizKind.NONE) }
+    var quizSelected by remember { mutableIntStateOf(-1) }
+    var quizFeedback by remember { mutableStateOf<String?>(null) }
+    var retrySolvedPly by remember { mutableIntStateOf(-1) }
+    var skillIndex by remember { mutableIntStateOf(0) }
+    var skillSolved by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var wasScanning by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -337,17 +344,112 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 // exactly the height the bubble stack will occupy. The bubble
                 // flows in its own slot below the classification caption —
                 // nothing is pulled up over the caption/eval bar any more.
-                val coachHeadlineText = if (reviewTab == ReviewTab.BEST) {
-                    bestHeadline(state, displayIndex)
-                } else {
-                    coachHeadline(game, state, displayIndex)
+                // Trainer derivations: Show/Retry/Skills take over the
+                // board for the current ply (Retry) or a drill sequence
+                // built from this game (Skills), as in the reference app.
+                val userColor = if (state.flipped) ChessColor.BLACK else ChessColor.WHITE
+                val badMoveLabels = setOf("Inaccuracy", "Mistake", "Miss", "Blunder")
+                val isBadMove = displayIndex > 0 && (lastLabel?.label in badMoveLabels)
+                val beforeAnalysis = if (displayIndex > 0) state.analyses[displayIndex - 1] else null
+                val beforeBestMove = beforeAnalysis?.bestMove?.let { Move.parseUci(it) }
+                val hintMove = when {
+                    quizKind != QuizKind.NONE -> null
+                    reviewTab == ReviewTab.SHOW ||
+                        (reviewTab == ReviewTab.EXPLAIN && isBadMove) -> beforeBestMove
+                    else -> null
                 }
-                val coachBodyText = if (reviewTab == ReviewTab.BEST) {
-                    bestBody(state, displayIndex)
-                } else {
-                    coachBody(game, state, displayIndex)
+                val skillDrills = buildSkillDrills(game, state.analyses, state.moveLabels)
+                val activeDrill = if (quizKind == QuizKind.SKILL) skillDrills.getOrNull(skillIndex) else null
+                val quizPly = when (quizKind) {
+                    QuizKind.RETRY -> displayIndex
+                    QuizKind.SKILL -> activeDrill?.ply ?: -1
+                    QuizKind.NONE -> -1
                 }
-                val coachEvalText = evalChipText(analysis)
+                val quizActive = quizKind != QuizKind.NONE && quizPly > 0 && quizPly <= game.moves.size
+                val quizSolvedNow = quizActive && quizFeedback == "correct"
+                val quizAnswerUci = when (quizKind) {
+                    QuizKind.RETRY -> beforeAnalysis?.bestMove.orEmpty()
+                    QuizKind.SKILL -> activeDrill?.answerUci.orEmpty()
+                    QuizKind.NONE -> ""
+                }
+                fun quizTap(square: Int) {
+                    if (!quizActive || quizPly <= 0) return
+                    val before = game.positions[quizPly - 1]
+                    if (quizSelected >= 0) {
+                        val candidates = before.legalMoves().filter {
+                            it.from == quizSelected && it.to == square
+                        }
+                        if (candidates.isNotEmpty()) {
+                            val move = candidates.firstOrNull { it.promotion == PieceType.QUEEN }
+                                ?: candidates.first()
+                            if (move.uci() == quizAnswerUci) {
+                                quizFeedback = "correct"
+                                quizSelected = -1
+                                if (quizKind == QuizKind.SKILL) {
+                                    skillSolved = skillSolved + skillIndex
+                                }
+                                if (quizKind == QuizKind.RETRY) {
+                                    retrySolvedPly = quizPly
+                                    quizKind = QuizKind.NONE
+                                    reviewTab = ReviewTab.EXPLAIN
+                                }
+                            } else {
+                                quizFeedback = "wrong"
+                                quizSelected = -1
+                            }
+                            return
+                        }
+                    }
+                    val piece = before.pieceAt(square)
+                    quizSelected = if (piece?.color == before.turn) square else -1
+                }
+                val boardPosition = when {
+                    quizActive && !quizSolvedNow -> game.positions[quizPly - 1]
+                    quizActive -> game.positions[quizPly]
+                    else -> position
+                }
+                val boardLastMove = when {
+                    quizActive && !quizSolvedNow ->
+                        if (quizPly >= 2) game.moves[quizPly - 2] else null
+                    quizActive -> game.moves.getOrNull(quizPly - 1)
+                    else -> lastMove
+                }
+                val boardAttackTargets = if (
+                    !quizActive && reviewTab == ReviewTab.EXPLAIN && !isBadMove && displayIndex > 0
+                ) {
+                    attackTargetsFor(game, displayIndex)
+                } else {
+                    emptyList()
+                }
+                val retrySolvedHere = retrySolvedPly == displayIndex && displayIndex > 0
+                val coachHeadlineText = when {
+                    reviewTab == ReviewTab.BEST -> bestHeadline(state, displayIndex)
+                    reviewTab == ReviewTab.SHOW && displayIndex > 0 ->
+                        bestHeadline(state, displayIndex - 1)
+                    retrySolvedHere && quizKind == QuizKind.NONE -> "That's the move!"
+                    quizKind == QuizKind.RETRY -> "Find the best move"
+                    quizKind == QuizKind.SKILL && activeDrill != null -> activeDrill.category
+                    else -> coachHeadline(game, state, displayIndex)
+                }
+                val coachBodyText = when {
+                    reviewTab == ReviewTab.BEST -> bestBody(state, displayIndex)
+                    reviewTab == ReviewTab.SHOW && displayIndex > 0 ->
+                        bestBody(state, displayIndex - 1)
+                    retrySolvedHere && quizKind == QuizKind.NONE ->
+                        "You found ${beforeAnalysis?.bestSan?.takeIf { it.isNotBlank() } ?: "it"} — " +
+                            "exactly what Stockfish wanted instead of ${game.sans.getOrNull(displayIndex - 1).orEmpty()}."
+                    quizKind == QuizKind.RETRY ->
+                        if (quizFeedback == "wrong") {
+                            "Not quite — try another move, or tap Show for a hint."
+                        } else {
+                            "This was ${lastLabel?.label?.lowercase() ?: "a tricky moment"} — " +
+                                "can you find the move Stockfish preferred? Tap a piece, then its square."
+                        }
+                    quizKind == QuizKind.SKILL && activeDrill != null ->
+                        skillPromptText(activeDrill.category, quizFeedback, activeDrill.bestSan)
+                    else -> coachBody(game, state, displayIndex, userColor)
+                }
+                val coachEvalText = if (quizKind != QuizKind.NONE) "" else evalChipText(analysis)
                 val headlineChromeDp =
                     (if (badgeSymbol != null || reviewTab == ReviewTab.BEST) 34f else 0f) +
                         if (coachEvalText.isNotBlank()) 62f else 0f
@@ -356,7 +458,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     maxOf(0f, coachHeightDp - 104f) +
                     52f +
                     if (clocksVisible) 42f else 0f +
-                    if (state.gameLabels.size > 1) 37f else 0f
+                    if (state.gameLabels.size > 1) 37f else 0f +
+                    if (quizKind == QuizKind.SKILL) 62f else 0f
                 val boardSize = minOf(
                     maxWidth,
                     (maxHeight - chromeReserveDp.dp).coerceAtLeast(170.dp)
@@ -450,9 +553,27 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             headline = coachHeadlineText,
                             body = coachBodyText,
                             tailAtTop = coachBodyText.isNotBlank() || displayIndex == 0,
-                            headlineSymbol = if (reviewTab == ReviewTab.BEST) "★" else badgeSymbol,
-                            headlineColor = if (reviewTab == ReviewTab.BEST) labelColor("Best", false) else badgeColor,
-                            headlineIsBook = reviewTab != ReviewTab.BEST && lastLabel?.label == "Book",
+                            headlineSymbol = when {
+                                reviewTab == ReviewTab.BEST -> "★"
+                                retrySolvedHere && quizKind == QuizKind.NONE -> "★"
+                                quizKind == QuizKind.RETRY -> "?"
+                                quizKind == QuizKind.SKILL ->
+                                    if (activeDrill?.category == "Opening Moves") "📖" else "★"
+                                else -> badgeSymbol
+                            },
+                            headlineColor = when {
+                                reviewTab == ReviewTab.BEST -> labelColor("Best", false)
+                                retrySolvedHere && quizKind == QuizKind.NONE -> labelColor("Best", false)
+                                quizKind == QuizKind.RETRY -> labelColor("Mistake", false)
+                                quizKind == QuizKind.SKILL && activeDrill?.category == "Opening Moves" ->
+                                    labelColor("Book", false)
+                                quizKind == QuizKind.SKILL -> labelColor("Best", false)
+                                else -> badgeColor
+                            },
+                            headlineIsBook = (quizKind == QuizKind.SKILL &&
+                                activeDrill?.category == "Opening Moves") ||
+                                (quizKind == QuizKind.NONE && reviewTab != ReviewTab.BEST &&
+                                    lastLabel?.label == "Book"),
                             evalText = coachEvalText,
                             evalWhiteFavourable = evalPillWhiteFavourable(analysis)
                         )
@@ -474,19 +595,28 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     ) {
                         Box(modifier = Modifier.size(boardSize)) {
                             Board(
-                                position = position,
+                                position = boardPosition,
                                 flipped = state.flipped,
-                                selectedSquare = state.selectedSquare,
-                                lastMove = lastMove,
-                                bestMove = if (reviewTab == ReviewTab.BEST) bestMove else null,
-                                badgeSymbol = badgeSymbol,
+                                selectedSquare = if (quizActive && !quizSolvedNow) quizSelected else state.selectedSquare,
+                                lastMove = boardLastMove,
+                                bestMove = if (reviewTab == ReviewTab.BEST && !quizActive) bestMove else null,
+                                hintMove = hintMove,
+                                attackFrom = if (quizActive) -1 else (lastMove?.to ?: -1),
+                                attackTargets = boardAttackTargets,
+                                badgeSymbol = if (quizActive) null else badgeSymbol,
                                 badgeColor = badgeColor,
                                 badgeIsBook = lastLabel?.label == "Book",
-                                lastMoveSan = if (displayIndex > 0) game.sans[displayIndex - 1] else null,
-                                soundEnabled = state.soundEnabled && !state.isScanning && state.scanPreviewIndex == null,
+                                lastMoveSan = if (quizActive) null else if (displayIndex > 0) game.sans[displayIndex - 1] else null,
+                                soundEnabled = state.soundEnabled && !state.isScanning && state.scanPreviewIndex == null && !quizActive,
                                 showArrows = state.showArrows,
-                                animateMoves = state.animateMoves && !state.isScanning && state.scanPreviewIndex == null,
-                                onSquare = { viewModel.selectSquare(it) },
+                                animateMoves = state.animateMoves && !state.isScanning && state.scanPreviewIndex == null && !quizActive,
+                                onSquare = { square ->
+                                    if (quizActive && !quizSolvedNow) {
+                                        quizTap(square)
+                                    } else {
+                                        viewModel.selectSquare(square)
+                                    }
+                                },
                                 modifier = Modifier.fillMaxSize()
                             )
                             if (state.isScanning || state.isSearching) {
@@ -506,7 +636,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                     )
                                 }
                             }
-                            if (state.selectedSquare >= 0) {
+                            if (state.selectedSquare >= 0 && !quizActive) {
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
@@ -545,6 +675,17 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         }
                     }
 
+                    if (quizKind == QuizKind.SKILL && activeDrill != null) {
+                        val solvedCount = skillSolved.size +
+                            if (quizFeedback == "correct" && skillIndex !in skillSolved) 1 else 0
+                        SkillCard(
+                            category = activeDrill.category,
+                            solved = solvedCount.coerceAtMost(skillDrills.size),
+                            total = skillDrills.size,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 4.dp)
+                        )
+                    }
+
                     if (clocksVisible) {
                         ClocksRow(game = game, state = state, displayIndex = displayIndex)
                     }
@@ -555,15 +696,40 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         MoveStrip(
                             game = game,
                             state = state,
-                            onSelect = { viewModel.goTo(it) }
+                            onSelect = { ply ->
+                                quizKind = QuizKind.NONE
+                                quizSelected = -1
+                                quizFeedback = null
+                                retrySolvedPly = -1
+                                viewModel.goTo(ply)
+                            }
                         )
                     }
 
                     Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 6.dp)) {
                         GreenCtaButton(
                             text = "Next",
-                            onClick = { viewModel.goForward() },
-                            enabled = displayIndex < game.moves.size,
+                            onClick = {
+                                if (quizKind == QuizKind.SKILL) {
+                                    if (skillIndex < skillDrills.lastIndex) {
+                                        skillIndex++
+                                        quizSelected = -1
+                                        quizFeedback = null
+                                    } else {
+                                        quizKind = QuizKind.NONE
+                                        quizSelected = -1
+                                        quizFeedback = null
+                                        reviewTab = ReviewTab.EXPLAIN
+                                    }
+                                } else {
+                                    quizKind = QuizKind.NONE
+                                    quizSelected = -1
+                                    quizFeedback = null
+                                    retrySolvedPly = -1
+                                    viewModel.goForward()
+                                }
+                            },
+                            enabled = quizKind == QuizKind.SKILL || displayIndex < game.moves.size,
                             fontSizeSp = 20f,
                             letterSpacingSp = 1.2f,
                             modifier = Modifier.fillMaxWidth().height(52.dp)
@@ -572,13 +738,48 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
 
                     ReviewTabBar(
                         tab = reviewTab,
+                        isBadMove = isBadMove,
                         onOptions = { showSettingsSheet = true },
                         onMoves = { showMoveListSheet = true },
-                        onExplain = { reviewTab = ReviewTab.EXPLAIN },
+                        onExplain = {
+                            quizKind = QuizKind.NONE
+                            quizSelected = -1
+                            quizFeedback = null
+                            reviewTab = ReviewTab.EXPLAIN
+                        },
                         onBest = {
+                            quizKind = QuizKind.NONE
+                            quizSelected = -1
+                            quizFeedback = null
                             reviewTab = ReviewTab.BEST
                             if (state.analyses[displayIndex]?.bestMove == null && !state.isSearching) {
                                 viewModel.analyzeCurrent()
+                            }
+                        },
+                        onShow = {
+                            quizKind = QuizKind.NONE
+                            quizSelected = -1
+                            quizFeedback = null
+                            reviewTab = ReviewTab.SHOW
+                        },
+                        onRetry = {
+                            if (displayIndex > 0 && !beforeAnalysis?.bestMove.isNullOrBlank()) {
+                                quizKind = QuizKind.RETRY
+                                quizSelected = -1
+                                quizFeedback = null
+                                retrySolvedPly = -1
+                                reviewTab = ReviewTab.RETRY
+                            }
+                        },
+                        onSkills = {
+                            if (skillDrills.isNotEmpty()) {
+                                quizKind = QuizKind.SKILL
+                                skillIndex = 0
+                                skillSolved = emptySet()
+                                quizSelected = -1
+                                quizFeedback = null
+                                retrySolvedPly = -1
+                                reviewTab = ReviewTab.SKILLS
                             }
                         },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 4.dp, bottom = 6.dp)
@@ -1167,7 +1368,124 @@ private fun StatusCard(engineStatus: String, message: String, scanProgress: Stri
 private enum class ReviewTab {
     EXPLAIN,
     BEST,
+    SHOW,
+    RETRY,
     SKILLS
+}
+
+/** Interactive trainer modes that take over board taps. */
+private enum class QuizKind {
+    NONE,
+    RETRY,
+    SKILL
+}
+
+internal data class SkillDrill(
+    val category: String,
+    val ply: Int,
+    val answerUci: String,
+    val bestSan: String
+)
+
+private fun skillPieceValue(type: PieceType): Int = when (type) {
+    PieceType.PAWN -> 100
+    PieceType.KNIGHT -> 300
+    PieceType.BISHOP -> 300
+    PieceType.ROOK -> 500
+    PieceType.QUEEN -> 900
+    PieceType.KING -> 10_000
+}
+
+/**
+ * Enemy pieces attacked by the piece that just moved at [ply] — the
+ * orange "idea" arrows in the reference review (Nc6 eyeing e4). At most
+ * two targets, closest to the centre first.
+ */
+internal fun attackTargetsFor(game: LoadedGame, ply: Int): List<Int> {
+    if (ply <= 0) return emptyList()
+    val before = game.positions.getOrNull(ply - 1) ?: return emptyList()
+    val after = game.positions.getOrNull(ply) ?: return emptyList()
+    if (game.moves.getOrNull(ply - 1) == null) return emptyList()
+    val mover = before.turn
+    val targets = mutableListOf<Int>()
+    for (square in 0..63) {
+        val piece = after.pieceAt(square) ?: continue
+        if (piece.color == mover) continue
+        if (after.isSquareAttacked(square, mover)) targets.add(square)
+    }
+    val centreSquares = listOf(
+        squareAt(3, 3), squareAt(4, 3), squareAt(3, 4), squareAt(4, 4)
+    )
+    fun centrality(square: Int): Int = centreSquares.minOf { centre ->
+        abs(fileOf(square) - fileOf(centre)) + abs(rankOf(square) - rankOf(centre))
+    }
+    return targets.sortedBy(centrality).take(2)
+}
+
+/**
+ * Skills drills built from this game's own analysis, in the reference
+ * app's order of preference: Equal Trades (the engine's best move is a
+ * capture trading equal-valued pieces), then Find the Best Move (the
+ * missed-best moments), then Opening Moves (the book moves that were
+ * played). Capped at ten drills.
+ */
+internal fun buildSkillDrills(
+    game: LoadedGame,
+    analyses: Map<Int, PositionAnalysis>,
+    moveLabels: Map<Int, MoveLabel>
+): List<SkillDrill> {
+    val equalTrades = mutableListOf<SkillDrill>()
+    for (ply in 1..game.moves.size) {
+        val before = game.positions.getOrNull(ply - 1) ?: continue
+        val analysis = analyses[ply - 1] ?: continue
+        val uci = analysis.bestMove?.takeIf { it.isNotBlank() } ?: continue
+        val move = before.findLegalByUci(uci) ?: continue
+        val captured = before.pieceAt(move.to) ?: continue
+        val moverPiece = before.pieceAt(move.from) ?: continue
+        if (skillPieceValue(captured.type) == skillPieceValue(moverPiece.type)) {
+            equalTrades += SkillDrill(
+                category = "Equal Trades",
+                ply = ply,
+                answerUci = uci,
+                bestSan = analysis.bestSan?.takeIf { it.isNotBlank() }
+                    ?: runCatching { before.toSan(move) }.getOrNull().orEmpty()
+            )
+        }
+    }
+    if (equalTrades.isNotEmpty()) return equalTrades.take(10)
+
+    val bestMoves = moveLabels.entries
+        .filter { it.value.label in setOf("Mistake", "Blunder", "Miss") }
+        .sortedBy { it.key }
+        .mapNotNull { (index, _) ->
+            val analysis = analyses[index] ?: return@mapNotNull null
+            val uci = analysis.bestMove?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            SkillDrill(
+                category = "Find the Best Move",
+                ply = index + 1,
+                answerUci = uci,
+                bestSan = analysis.bestSan?.takeIf { it.isNotBlank() }
+                    ?: runCatching {
+                        game.positions[index].findLegalByUci(uci)
+                            ?.let { game.positions[index].toSan(it) }
+                    }.getOrNull().orEmpty()
+            )
+        }
+    if (bestMoves.isNotEmpty()) return bestMoves.take(10)
+
+    val opening = moveLabels.entries
+        .filter { it.value.label == "Book" }
+        .sortedBy { it.key }
+        .mapNotNull { (index, _) ->
+            val move = game.moves.getOrNull(index) ?: return@mapNotNull null
+            SkillDrill(
+                category = "Opening Moves",
+                ply = index + 1,
+                answerUci = move.uci(),
+                bestSan = game.sans.getOrNull(index).orEmpty()
+            )
+        }
+    return opening.take(10)
 }
 
 private enum class AnalysisTab(val label: String) {
@@ -2079,25 +2397,131 @@ private fun ClocksRow(game: LoadedGame, state: ChessUiState, displayIndex: Int) 
 @Composable
 private fun ReviewTabBar(
     tab: ReviewTab,
+    isBadMove: Boolean,
     onOptions: () -> Unit,
     onMoves: () -> Unit,
     onExplain: () -> Unit,
     onBest: () -> Unit,
+    onShow: () -> Unit,
+    onRetry: () -> Unit,
+    onSkills: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Contextual tabs like the reference review: good moves offer
+    // Explain/Best/Skills; suboptimal moves swap in Show/Retry training.
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        ReviewActionTab(label = "Options", selected = false, onClick = onOptions, modifier = Modifier.weight(1f)) { color ->
-            OptionsGlyph(color = color, modifier = Modifier.size(24.dp))
+        if (isBadMove) {
+            ReviewActionTab(label = "Show", selected = tab == ReviewTab.SHOW, onClick = onShow, modifier = Modifier.weight(1f)) { color ->
+                Icon(Icons.Filled.PlayArrow, contentDescription = "Show best move", tint = color, modifier = Modifier.size(24.dp))
+            }
+        } else {
+            ReviewActionTab(label = "Options", selected = false, onClick = onOptions, modifier = Modifier.weight(1f)) { color ->
+                OptionsGlyph(color = color, modifier = Modifier.size(24.dp))
+            }
         }
         ReviewActionTab(label = "Moves", selected = false, onClick = onMoves, modifier = Modifier.weight(1f)) { color ->
             Icon(Icons.Filled.List, contentDescription = "Moves", tint = color, modifier = Modifier.size(24.dp))
         }
-        ReviewActionTab(label = "Explain", selected = tab == ReviewTab.EXPLAIN, onClick = onExplain, modifier = Modifier.weight(1f)) { color ->
-            BulbGlyph(color = color, modifier = Modifier.size(24.dp))
+        if (isBadMove) {
+            ReviewActionTab(label = "Best", selected = tab == ReviewTab.BEST, onClick = onBest, modifier = Modifier.weight(1f)) { color ->
+                SearchStarGlyph(color = color, modifier = Modifier.size(24.dp))
+            }
+            ReviewActionTab(label = "Retry", selected = tab == ReviewTab.RETRY, onClick = onRetry, modifier = Modifier.weight(1f)) { color ->
+                Icon(Icons.Filled.Refresh, contentDescription = "Retry the move", tint = color, modifier = Modifier.size(24.dp))
+            }
+        } else {
+            ReviewActionTab(label = "Explain", selected = tab == ReviewTab.EXPLAIN, onClick = onExplain, modifier = Modifier.weight(1f)) { color ->
+                BulbGlyph(color = color, modifier = Modifier.size(24.dp))
+            }
+            ReviewActionTab(label = "Best", selected = tab == ReviewTab.BEST, onClick = onBest, modifier = Modifier.weight(1f)) { color ->
+                SearchStarGlyph(color = color, modifier = Modifier.size(24.dp))
+            }
+            ReviewActionTab(label = "Skills", selected = tab == ReviewTab.SKILLS, onClick = onSkills, modifier = Modifier.weight(1f)) { color ->
+                Icon(Icons.Filled.Star, contentDescription = "Skills drills", tint = color, modifier = Modifier.size(24.dp))
+            }
         }
-        ReviewActionTab(label = "Best", selected = tab == ReviewTab.BEST, onClick = onBest, modifier = Modifier.weight(1f)) { color ->
-            SearchStarGlyph(color = color, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** Prompt/feedback copy for the active skills drill. */
+private fun skillPromptText(category: String, feedback: String?, bestSan: String): String = when {
+    feedback == "correct" -> "That's right — $bestSan is the move."
+    feedback == "wrong" -> when (category) {
+        "Equal Trades" -> "Not quite — look for a capture that swaps pieces of equal value."
+        "Find the Best Move" -> "Not quite — look for the move Stockfish ranked first."
+        else -> "Not quite — play the main-line book move."
+    }
+    else -> when (category) {
+        "Equal Trades" -> "Find a capture that trades pieces of equal value."
+        "Find the Best Move" -> "Find the best move in this position."
+        else -> "Play the book move for this opening."
+    }
+}
+
+/** Skills progress card (the "Equal Trades 5/10" panel in the reference). */
+@Composable
+private fun SkillCard(
+    category: String,
+    solved: Int,
+    total: Int,
+    modifier: Modifier = Modifier
+) {
+    val fraction = if (total > 0) solved.toFloat() / total.toFloat() else 0f
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(CmSurface)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(CmAccent.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "⇄",
+                color = CmAccent,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = category,
+                color = CmText,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(CmTrack)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(CmAccent)
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = "$solved/$total",
+            color = CmText,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
     }
 }
 
@@ -2367,8 +2791,8 @@ private fun bestBody(state: ChessUiState, ply: Int): String {
 
 private fun coachHeadline(game: LoadedGame, state: ChessUiState, ply: Int): String =
     CoachText.headline(game, state.analyses, state.moveLabels, ply)
-private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String =
-    CoachText.body(game, state.analyses, state.moveLabels, ply)
+private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int, userColor: ChessColor?): String =
+    CoachText.body(game, state.analyses, state.moveLabels, ply, userColor)
 
 @Composable
 private fun CoachAvatar(modifier: Modifier = Modifier) {
@@ -3771,6 +4195,9 @@ private fun Board(
     selectedSquare: Int,
     lastMove: Move?,
     bestMove: Move?,
+    hintMove: Move? = null,
+    attackFrom: Int = -1,
+    attackTargets: List<Int> = emptyList(),
     badgeSymbol: String? = null,
     badgeColor: Color = Color(0xFF43A047),
     badgeIsBook: Boolean = false,
@@ -4049,9 +4476,26 @@ private fun Board(
             }
         }
 
-        if (bestMove != null && showArrows) {
-            val arrowProgress = remember(bestMove, flipped) { Animatable(0f) }
-            LaunchedEffect(bestMove, flipped) {
+        // Arrow layers, matching the reference review screens: the green
+        // best-move arrow (Best tab), the green hint arrow showing the
+        // missed engine move on suboptimal plays, and orange attack
+        // arrows from the moved piece to the enemy pieces it now hits.
+        val arrowSpecs = buildList {
+            if (bestMove != null && showArrows) {
+                add(Triple(bestMove.from, bestMove.to, BestMoveGreen.copy(alpha = 0.88f)))
+            }
+            if (hintMove != null && showArrows) {
+                add(Triple(hintMove.from, hintMove.to, BestMoveGreen.copy(alpha = 0.88f)))
+            }
+            if (showArrows && attackFrom >= 0) {
+                attackTargets.forEach { target ->
+                    add(Triple(attackFrom, target, AttackArrowOrange.copy(alpha = 0.9f)))
+                }
+            }
+        }
+        if (arrowSpecs.isNotEmpty()) {
+            val arrowProgress = remember(arrowSpecs, flipped) { Animatable(0f) }
+            LaunchedEffect(arrowSpecs, flipped) {
                 arrowProgress.snapTo(0f)
                 arrowProgress.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
             }
@@ -4062,12 +4506,13 @@ private fun Board(
                     val col = colForSquare(square, flipped)
                     return Offset((col + 0.5f) * squareSize, (row + 0.5f) * squareSize)
                 }
-                val from = center(bestMove.from)
-                val to = center(bestMove.to)
+                fun drawRoute(fromSquare: Int, toSquare: Int, arrowColor: Color) {
+                val from = center(fromSquare)
+                val to = center(toSquare)
                 // Knight arrows route as an elbow (horizontal, then
                 // vertical) like the reference app instead of cutting
                 // diagonally across the board; all other pieces go straight.
-                val movingPiece = position.pieceAt(bestMove.from)
+                val movingPiece = position.pieceAt(fromSquare)
                 val route = if (movingPiece?.type == PieceType.KNIGHT && from.x != to.x && from.y != to.y) {
                     listOf(from, Offset(to.x, from.y), to)
                 } else {
@@ -4077,7 +4522,6 @@ private fun Board(
                 val totalLength = segmentLengths.sum()
                 if (totalLength > 0f) {
                     val progress = arrowProgress.value.coerceIn(0f, 1f)
-                    val arrowColor = BestMoveGreen.copy(alpha = 0.88f)
                     // Walk the route drawing up to progress * totalLength,
                     // tracking the tip and the direction of its segment so
                     // the animation and arrowhead follow the elbow.
@@ -4144,6 +4588,8 @@ private fun Board(
                         drawPath(head, arrowColor)
                     }
                 }
+                }
+                arrowSpecs.forEach { (fromSquare, toSquare, color) -> drawRoute(fromSquare, toSquare, color) }
             }
         }
         // Classification badge as a board-level overlay: inside a square
