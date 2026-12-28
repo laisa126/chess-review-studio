@@ -209,6 +209,25 @@ private val CmStrengthBrush = Brush.verticalGradient(listOf(CmCardStart, CmCardE
 private val CmGreenBrush = Brush.verticalGradient(listOf(CmGreenStart, CmGreenEnd))
 private val ScreenBackgroundBrush = Brush.verticalGradient(listOf(Color(0xFF22211F), Color(0xFF22211F)))
 
+/** Coach bubble copy while a game scan runs, exactly as in the reference screenshots. */
+internal const val SCAN_PASCAL_QUOTE = "Chess is the gymnasium of the mind. - Blaise Pascal"
+
+/** Whole-percent scan progress for the scan panel (0% at start, 100% at the last position). */
+internal fun scanPercentOf(current: Int, total: Int): Int {
+    if (total <= 0) return 0
+    return (current.coerceAtLeast(0) * 100 / total).coerceIn(0, 100)
+}
+
+/** Moves by one colour labelled Brilliant/Great — the Summary "Skills" row counts. */
+internal fun skillMoveCount(
+    game: LoadedGame,
+    labels: Map<Int, MoveLabel>,
+    isWhite: Boolean
+): Int = labels.count { (index, label) ->
+    label.label in setOf("Brilliant", "Great") &&
+        game.positions.getOrNull(index)?.turn == if (isWhite) ChessColor.WHITE else ChessColor.BLACK
+}
+
 @Composable
 fun ChessReviewApp(viewModel: ChessViewModel) {
     val state by viewModel.uiState.collectAsState()
@@ -428,6 +447,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 }
                 val retrySolvedHere = retrySolvedPly == displayIndex && displayIndex > 0
                 val coachHeadlineText = when {
+                    state.isScanning -> SCAN_PASCAL_QUOTE
                     reviewTab == ReviewTab.BEST -> bestHeadline(state, displayIndex)
                     reviewTab == ReviewTab.SHOW && displayIndex > 0 ->
                         bestHeadline(state, displayIndex - 1)
@@ -437,6 +457,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     else -> coachHeadline(game, state, displayIndex)
                 }
                 val coachBodyText = when {
+                    state.isScanning -> ""
                     reviewTab == ReviewTab.BEST -> bestBody(state, displayIndex)
                     reviewTab == ReviewTab.SHOW && displayIndex > 0 ->
                         bestBody(state, displayIndex - 1)
@@ -454,7 +475,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         skillPromptText(activeDrill.category, quizFeedback, activeDrill.bestSan)
                     else -> coachBody(game, state, displayIndex, userColor)
                 }
-                val coachEvalText = if (quizKind != QuizKind.NONE) "" else evalChipText(analysis)
+                val coachEvalText = if (quizKind != QuizKind.NONE || state.isScanning) "" else evalChipText(analysis)
                 val headlineChromeDp =
                     (if (badgeSymbol != null || reviewTab == ReviewTab.BEST) 34f else 0f) +
                         if (coachEvalText.isNotBlank()) 62f else 0f
@@ -464,7 +485,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     52f +
                     if (clocksVisible) 42f else 0f +
                     if (state.gameLabels.size > 1) 37f else 0f +
-                    if (quizKind == QuizKind.SKILL) 62f else 0f
+                    if (quizKind == QuizKind.SKILL) 62f else 0f +
+                    if (state.isScanning) 92f else 0f
                 val boardSize = minOf(
                     maxWidth,
                     (maxHeight - chromeReserveDp.dp).coerceAtLeast(170.dp)
@@ -559,6 +581,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             body = coachBodyText,
                             tailAtTop = coachBodyText.isNotBlank() || displayIndex == 0,
                             headlineSymbol = when {
+                                state.isScanning -> null
                                 reviewTab == ReviewTab.BEST -> "star"
                                 retrySolvedHere && quizKind == QuizKind.NONE -> "star"
                                 quizKind == QuizKind.RETRY -> "?"
@@ -678,6 +701,14 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 modifier = Modifier.size(19.dp)
                             )
                         }
+                    }
+
+                    if (state.isScanning) {
+                        ScanProgressPanel(
+                            state = state,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                                .padding(top = 8.dp, bottom = 2.dp)
+                        )
                     }
 
                     if (quizKind == QuizKind.SKILL && activeDrill != null) {
@@ -1865,6 +1896,50 @@ private fun engineMetaText(state: ChessUiState): String = buildString {
     }
 }
 
+/**
+ * Scan progress panel shown under the board while a game scan runs:
+ * centred whole-percent readout over a progress bar, as in the
+ * reference Game Review screens (0% → 100%, then the summary opens).
+ */
+@Composable
+private fun ScanProgressPanel(
+    state: ChessUiState,
+    modifier: Modifier = Modifier
+) {
+    val percent = scanPercentOf(state.scanCurrent, state.scanTotal)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(CmSurface)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "$percent%",
+            color = CmText,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1
+        )
+        Spacer(Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(CmTrack)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(percent / 100f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xFFF1F1F1))
+            )
+        }
+    }
+}
+
 @Composable
 private fun AnalysisStatusStrip(
     state: ChessUiState,
@@ -2567,6 +2642,39 @@ private fun MoveTicker(game: LoadedGame, state: ChessUiState, onSelect: (Int) ->
                         )
                         Spacer(Modifier.width(3.dp))
                     }
+                    // Classification badge before the move, as in the
+                    // reference strip (red "??" for blunders, etc.).
+                    val moveLabel = state.moveLabels[index]?.label
+                    if (moveLabel != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(labelColor(moveLabel, false)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            when (moveLabel) {
+                                "Best" -> Icon(
+                                    Icons.Filled.Star,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(10.dp)
+                                )
+                                "Book" -> BookGlyph(
+                                    color = Color.White,
+                                    modifier = Modifier.size(10.dp)
+                                )
+                                else -> Text(
+                                    text = classificationSymbol(moveLabel).orEmpty(),
+                                    color = Color.White,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(3.dp))
+                    }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         FigurineSan(
                             san = game.sans[index],
@@ -2575,6 +2683,7 @@ private fun MoveTicker(game: LoadedGame, state: ChessUiState, onSelect: (Int) ->
                             fontSize = 15.sp,
                             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
                         )
+
                         if (selected) {
                             Box(
                                 Modifier
@@ -4113,12 +4222,69 @@ private fun SummaryScreen(
             }
 
             Spacer(modifier = Modifier.fillMaxWidth().height(1.dp).background(CmBorder))
+
+            // Skills row, as in the reference summary: blue star badge in
+            // the centre column, each player's skill-move count (Brilliant
+            // + Great) as "+N" in their column.
+            Row(
+                modifier = Modifier.fillMaxWidth().height(42.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                Text(
+                    text = "Skills",
+                    modifier = Modifier.width(148.dp),
+                    color = CmText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                val whiteSkills = skillMoveCount(game, state.moveLabels, isWhite = true)
+                val blackSkills = skillMoveCount(game, state.moveLabels, isWhite = false)
+                Text(
+                    text = if (whiteSkills > 0) "+$whiteSkills" else "",
+                    modifier = Modifier.width(92.dp),
+                    textAlign = TextAlign.Center,
+                    color = Color(0xFF2D9CDB),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 20.sp,
+                    maxLines = 1
+                )
+                Box(modifier = Modifier.width(46.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(27.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF2D9CDB)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = if (blackSkills > 0) "+$blackSkills" else "",
+                    modifier = Modifier.weight(1f),
+                    color = Color(0xFF2D9CDB),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 20.sp,
+                    maxLines = 1
+                )
+            }
+
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
+                // Collapsed rows match the reference summary (Great / Best /
+                // Excellent / Mistake / Miss / Blunder); expanding the
+                // chevron reveals every classification.
                 val visibleClassRows = if (expanded) classRows else classRows.filter {
-                    it.first in setOf("Brilliant", "Great", "Book", "Mistake", "Miss", "Blunder")
+                    it.first in setOf("Great", "Best", "Excellent", "Mistake", "Miss", "Blunder")
                 }
                 visibleClassRows.forEach { (displayName, symbol, internalLabel) ->
                     val (whiteCount, blackCount) = counts[internalLabel] ?: (0 to 0)

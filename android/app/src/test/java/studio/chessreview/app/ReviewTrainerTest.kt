@@ -9,8 +9,11 @@ import studio.chessreview.app.chess.squareAt
 import studio.chessreview.app.ui.LoadedGame
 import studio.chessreview.app.ui.MoveLabel
 import studio.chessreview.app.ui.PositionAnalysis
+import studio.chessreview.app.ui.SCAN_PASCAL_QUOTE
 import studio.chessreview.app.ui.attackTargetsFor
 import studio.chessreview.app.ui.buildSkillDrills
+import studio.chessreview.app.ui.scanPercentOf
+import studio.chessreview.app.ui.skillMoveCount
 
 class ReviewTrainerTest {
 
@@ -71,6 +74,31 @@ class ReviewTrainerTest {
         assertEquals(4, drills[0].ply)
         assertEquals("e5d4", drills[0].answerUci)
         assertEquals("exd4", drills[0].bestSan)
+    }
+
+    @Test
+    fun scanPercentGoesFromZeroToOneHundred() {
+        // Reference scan panel: 0% at the start, 83% mid-scan, 100% done.
+        assertEquals(0, scanPercentOf(0, 60))
+        assertEquals(83, scanPercentOf(50, 60))
+        assertEquals(100, scanPercentOf(60, 60))
+        assertEquals(100, scanPercentOf(75, 60))
+        assertEquals(0, scanPercentOf(0, 0))
+        assertEquals("Chess is the gymnasium of the mind. - Blaise Pascal", SCAN_PASCAL_QUOTE)
+    }
+
+    @Test
+    fun skillMoveCountCountsBrilliantAndGreatPerColour() {
+        val game = gameFromSans(listOf("e4", "e5", "Nf3", "Nc6"))
+        val labels = mapOf(
+            0 to MoveLabel("Great", 0, "", 0.0),
+            1 to MoveLabel("Best", 0, "", 0.0),
+            2 to MoveLabel("Brilliant", 0, "", 0.0),
+            3 to MoveLabel("Great", 0, "", 0.0)
+        )
+        assertEquals(2, skillMoveCount(game, labels, isWhite = true))
+        assertEquals(1, skillMoveCount(game, labels, isWhite = false))
+        assertEquals(0, skillMoveCount(game, emptyMap(), isWhite = true))
     }
 
     @Test
