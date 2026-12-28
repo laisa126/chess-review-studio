@@ -2850,7 +2850,6 @@ private fun moveNumberLabel(game: LoadedGame, moveIndex: Int): String {
     return if (isWhite) "$number." else "$number…"
 }
 
-@Composable
 private val avatarBitmapCache = mutableMapOf<String, ImageBitmap?>()
 
 /**
@@ -2892,6 +2891,7 @@ private fun RemoteAvatarImage(url: String, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
 private fun PlayerColumn(
     name: String,
     isWhite: Boolean,
