@@ -8,15 +8,14 @@ import kotlin.random.Random
 
 /**
  * Board-sound player (move / capture / castle / check / promote / select /
- * illegal), mapped to the usual board-sound events. The move, capture and
- * castling clips are real wooden-piece recordings from PyChess
- * (GPL-3.0; mov2/capture2/castle, trimmed and levelled for this app) and
- * the check clip is from the Lichess "sfx" sound theme by Enigmahack
- * (AGPL-3.0-or-later; see THIRD_PARTY_NOTICES.md, LICENSE and AGPL-3.0.txt).
- * Promote reuses the check clip, select is the move knock quieter, and the
- * illegal-move thud is synthesized for this project (res/raw/board_illegal.wav).
- * WAV clips for move/capture/castle avoid MP3 decoder delay so the knock
- * lands with the piece instead of after it.
+ * illegal), mapped to the usual board-sound events (move-self / capture /
+ * castle / move-check / promote). Every clip is a real recording from
+ * PyChess (GPL-3.0; mov2/capture2/castle/check1/success/invalid, converted
+ * to mono, trimmed, gated and levelled for this app — see
+ * THIRD_PARTY_NOTICES.md and LICENSE). No Lichess audio and no Chess.com
+ * recordings are bundled. Select is the move knock quieter. WAV clips
+ * avoid MP3 decoder delay so the knock lands with the piece instead of
+ * after it.
  */
 class BoardSoundPlayer(context: Context) {
 
@@ -44,13 +43,12 @@ class BoardSoundPlayer(context: Context) {
         pool.setOnLoadCompleteListener { _, soundId, _ -> loadedIds += soundId }
         val appContext = context.applicationContext
         val moveId = pool.load(appContext, R.raw.board_move, 1)
-        val checkId = pool.load(appContext, R.raw.board_check, 1)
         soundIds[Kind.MOVE] = moveId
         soundIds[Kind.SELECT] = moveId
         soundIds[Kind.CAPTURE] = pool.load(appContext, R.raw.board_capture, 1)
         soundIds[Kind.CASTLE] = pool.load(appContext, R.raw.board_castle, 1)
-        soundIds[Kind.CHECK] = checkId
-        soundIds[Kind.PROMOTE] = checkId
+        soundIds[Kind.CHECK] = pool.load(appContext, R.raw.board_check, 1)
+        soundIds[Kind.PROMOTE] = pool.load(appContext, R.raw.board_promote, 1)
         soundIds[Kind.ILLEGAL] = pool.load(appContext, R.raw.board_illegal, 1)
     }
 
