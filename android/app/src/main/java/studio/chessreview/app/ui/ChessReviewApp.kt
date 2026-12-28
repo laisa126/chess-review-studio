@@ -2602,6 +2602,7 @@ private fun SummaryClassRow(
     }
 }
 
+@Composable
 private fun EvalGraph(
     game: LoadedGame,
     analyses: Map<Int, PositionAnalysis>,
