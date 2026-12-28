@@ -2,19 +2,24 @@
 """Generate GitHub screenshot previews of every Chess Review Studio screen.
 
 Renders (412x902 CSS px, deviceScaleFactor 2, Roboto variable font):
-  * android-empty.png             - no-game onboarding state
-  * android-import-menu.png       - empty state with Import menu open
-  * android-review.png            - review, Moves tab (flipped board at
-                                    ply 12 of the Opera Game sample,
-                                    coach bubble, move strip/list, tabs)
+  * android-empty.png             - landing/home (import feature cards,
+                                    sample-game card, review-option cards)
+  * android-import-menu.png       - Game Review summary with the New Game
+                                    import menu open
+  * android-review.png            - review in the coach-play layout
+                                    (move ticker, horizontal eval bar,
+                                    played-move caption, coach bubble,
+                                    full-bleed flipped board, move strip,
+                                    Next button + Options/Moves/Explain/
+                                    Best tabs)
   * android-review-scanning.png   - review while the whole-game scan
-                                    runs (multi-game chips + strip)
-  * android-engine.png            - Engine tab, analysis panel view
-                                    (Analyze game / This position / Stop,
-                                    Stockfish eval card)
-  * android-engine-setup.png      - Engine tab, top view (status card,
-                                    scan presets, auto-analyze toggle)
-  * android-game.png              - Game tab (summary + game cards)
+                                    runs (multi-game chips + status strip
+                                    overlaid on the board)
+  * android-engine.png            - Settings sheet (top: flip, engine
+                                    status, scan presets)
+  * android-engine-setup.png      - Settings sheet (lower part: board
+                                    toggles, Stockfish card, actions)
+  * android-game.png              - Moves sheet (paired move list)
   * android-summary.png           - Game Review summary (top)
   * android-summary-details.png   - summary scrolled: avg cp loss
                                     expanded, Game Rating, Advanced Stats
@@ -224,7 +229,7 @@ CSS = """
 * { margin:0; padding:0; box-sizing:border-box; }
 html,body { width:412px; height:902px; overflow:hidden; }
 body { font-family:'Roboto',sans-serif; color:#F1F1F1;
-       background:linear-gradient(180deg,#262320 0%,#2E2A27 55%,#312D29 100%); }
+       background:#22211F; }
 .screen { height:902px; display:flex; flex-direction:column; position:relative; }
 .homeind { position:absolute; left:50%; transform:translateX(-50%); bottom:6px; width:136px; height:4px;
            border-radius:2px; background:rgba(241,241,241,.6); flex:none; }
@@ -245,6 +250,9 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .hchip.flip svg { width:26px; height:26px; }
 .hdr.sum .hchip.gear svg { width:26px; height:26px; }
 .htitle { position:absolute; left:50%; top:50%; transform:translate(-50%,-56%); font-size:17.5px; font-weight:800; letter-spacing:-0.4px; color:#F1F1F1; white-space:nowrap; }
+.wordmark { position:absolute; left:50%; top:50%; transform:translate(-50%,-54%); display:flex; align-items:center; gap:6px; font-size:16px; font-weight:800; letter-spacing:-.3px; color:#F1F1F1; white-space:nowrap; }
+.wordmark svg { width:17px; height:21px; display:block; flex:none; }
+.hmed { width:40px; height:40px; margin-left:12px; border-radius:10px; background:#37332F; border:1px solid #45413B; display:grid; place-items:center; flex:none; font-size:25px; color:#81B64C; line-height:1; }
 .apptitle { flex:1; font-size:17px; font-weight:800; color:#F1F1F1; white-space:nowrap; }
 .importbtn { border:1px solid #4C4847; border-radius:12px; padding:8px 16px; font-size:14px; background:#3E3B38;
              font-weight:600; color:#F1F1F1; flex:none; }
@@ -254,37 +262,34 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .btn.primary { background:linear-gradient(180deg,#85B950,#5E9947); box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; font-weight:700; }
 .btn.outline { border:1px solid #4C4847; color:#F1F1F1; background:#3E3B38; }
 .btn.dis { opacity:.38; }
-.card { background:#332F2B; border-radius:12px; padding:12px; flex:none; }
+.card { background:linear-gradient(180deg,#3E3D3B,#373634); border-radius:14px; padding:12px; flex:none; }
 
 /* coach bubble */
 .coachwrap { padding:0 9px; flex:none; }
 .coachrow { display:flex; align-items:flex-end; }
-.coachava { width:80px; height:92px; flex:none; position:relative; }
-.coachava img { position:absolute; left:-4px; top:4px; width:95px; height:89px; display:block; }
+.coachava { width:78px; height:90px; flex:none; position:relative; }
+.coachava img { position:absolute; left:-4px; top:4px; width:92px; height:86px; display:block; }
 .coachava.sum { width:90px; height:99px; }
 .coachava.sum img { position:static; width:90px; height:99px; object-fit:cover; }
-.bubble { flex:1; min-height:93px; background:#FFFFFF; border-radius:19px;
-          padding:11.5px 16px; position:relative;
+.bubble { flex:1; min-height:62px; background:#FFFFFF; border-radius:12px;
+          padding:12px 14px; position:relative;
           display:flex; flex-direction:column; justify-content:center; }
 .bubble.sum::before { content:''; position:absolute; left:-9px; top:65%; margin-top:-9px;
           width:19px; height:19px; background:#FFFFFF; border-bottom-left-radius:7px; transform:rotate(25deg); }
-.btail { position:absolute; left:-15px; top:44.8px; width:24px; height:24px; }
-.bubble.sum { padding:14px 16px; justify-content:flex-start; min-height:92px; }
-.bubble.sum .stext { font-size:16px; font-weight:700; color:#2B2723; line-height:22px; }
-.bubble-head { display:flex; align-items:center; gap:10px; }
-.bbadge { width:25px; height:25px; border-radius:50%; display:grid; place-items:center; color:#FFFFFF;
-.bbadge svg { width:26px; height:26px; display:block; }
-          font-size:12px; font-weight:800; flex:none; }
-.bubble-title { flex:1; font-size:14px; font-weight:700; color:#191919; line-height:1.25; letter-spacing:-0.2px; transform:translateY(1.3px); }
-.evalpill { background:#F0F0F0; border-radius:6px; padding:4px 10px; font-size:13px; transform:translateY(-1px);
-            font-weight:700; color:#191919; flex:none; }
-.bubble-body { margin-top:8px; font-size:13.5px; color:#33302B; font-weight:700; line-height:18.5px; letter-spacing:-0.27px; }
+.btail { position:absolute; left:-14px; bottom:9px; width:26px; height:26px; }
+.bubble.sum { padding:12px 14px; justify-content:flex-start; min-height:62px; }
+.bubble.sum .stext { font-size:15px; font-weight:500; color:#191919; line-height:20px; }
+.btext { font-size:15px; font-weight:500; color:#191919; line-height:20px; }
+.caption { padding:0 0 3px 8px; font-size:15px; line-height:20px; }
+.caption .cnum { color:#969592; font-weight:500; }
+.caption .csan { color:#F1F1F1; font-weight:700; }
+.caption .clab { font-weight:600; }
 
-/* status slot above the board (fixed 48px) */
-.slot { height:48px; flex:none; padding:0 12px; display:flex; align-items:center; }
+/* scanning status strip overlaid on the board's bottom edge */
+.slot { position:absolute; left:8px; right:8px; bottom:8px; z-index:5; }
+.strip { background:#37332F; border-radius:12px; padding:8px 12px; box-shadow:0 6px 16px rgba(0,0,0,.35); }
 .slotline { font-size:14px; font-weight:600; color:#969592; white-space:nowrap;
             overflow:hidden; text-overflow:ellipsis; }
-.strip { flex:1; background:#332F2B; border-radius:12px; padding:6px 12px; }
 .strip-row { display:flex; align-items:center; gap:10px; }
 .strip-label { flex:1; min-width:0; font-size:14px; font-weight:600; color:#F1F1F1; white-space:nowrap;
                overflow:hidden; text-overflow:ellipsis; }
@@ -300,23 +305,41 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
          background:#3E3B38; color:#F1F1F1; white-space:nowrap; }
 .gchip.sel { background:linear-gradient(180deg,#85B950,#5E9947); border:1px solid transparent; color:#FFFFFF; }
 
-/* board */
-.boardwrap { flex:none; display:flex; justify-content:center; position:relative; }
-.evalbar-v { width:16px; height:396px; flex:none; display:flex; flex-direction:column; }
-.evalbar-v .ep-top { background:#F1F1F1; flex:none; }
-.evalbar-v .ep-bot { background:#4C4847; flex:1; }
-.boardwrap.grow { flex:1; align-items:center; }
-.boardimg { width:396px; height:396px; display:block; }
-.hint { height:18px; flex:none; padding:0 12px; font-size:12px; color:#F7C631;
-        display:flex; align-items:center; white-space:nowrap; overflow:hidden; }
+/* board: full-bleed, horizontal eval bar above it */
+.boardwrap { flex:none; position:relative; margin-top:9px; }
+.boardimg { width:412px; height:412px; display:block; }
+.selhint { position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:5;
+           background:rgba(34,33,31,.88); color:#81B64C; border-radius:999px;
+           padding:5px 12px; font-size:12px; font-weight:600; white-space:nowrap; }
+.evalbar-h { flex:none; height:21px; margin:7px 17px 0; border-radius:4px; background:#4C4847;
+             position:relative; overflow:hidden; display:flex; align-items:center; }
+.evalbar-h .ew { position:absolute; left:0; top:0; bottom:0; background:#F1F1F1; }
+.evalbar-h .et { position:relative; padding-left:9px; font-size:13px; font-weight:800; color:#191919; }
+.ticker { height:28px; flex:none; position:relative; overflow:hidden; display:flex; align-items:center; margin-top:2px; }
+.ticker-in { display:flex; align-items:baseline; white-space:nowrap; padding-left:12px; }
+.tk-item { display:flex; align-items:baseline; gap:3px; margin-right:15px; }
+.tk-num { font-size:15px; font-weight:600; color:#C9C9C9; }
+.tk-san { font-size:15px; font-weight:600; color:#F1F1F1; }
+.tk-san.cur { font-weight:800; border-bottom:2px solid #F1F1F1; padding-bottom:1px; }
+.ticker::before { content:''; position:absolute; left:0; top:0; bottom:0; width:30px; z-index:2;
+                  background:linear-gradient(90deg,#22211F,transparent); }
+.ticker::after { content:''; position:absolute; right:0; top:0; bottom:0; width:44px; z-index:2;
+                 background:linear-gradient(270deg,#22211F,transparent); }
+.clocks { flex:none; display:flex; justify-content:space-between; padding:9px 8px 0; }
+.clock { width:82px; height:33px; border-radius:6px; display:flex; align-items:center; padding:0 11px 0 10px; }
+.clock .ct { margin-left:auto; font-size:17px; font-weight:700; }
+.clock.w { background:#FFFFFF; color:#191919; }
+.clock.b { background:#161513; color:#969592; }
+.clock svg { width:18px; height:18px; flex:none; display:block; }
 
 /* move strip */
 .movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:44px; }
 .ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:44px; flex:none; }
 .ms-list { flex:1; display:flex; align-items:center; justify-content:flex-start; padding-left:125px; gap:27.5px; overflow:hidden; }
 .ms-item { display:flex; align-items:center; gap:3px; flex:none; }
-.ms-num { font-size:15px; font-weight:600; color:#E8E6E1; }
+.ms-num { font-size:15px; font-weight:600; color:#969592; }
 .ms-chip { display:flex; align-items:center; gap:3px; border-radius:4px; padding:3px 4.5px 3px 2px; position:relative; }
+.ms-chip { border-radius:6px; }
 .ms-chip.sel { background:#3A3633; }
 .ms-chip.sel::after { content:''; position:absolute; left:2px; right:2px; bottom:1px; height:2.5px; border-radius:2px; background:#C9C4BC; }
 .ms-sym { font-size:14px; font-weight:800; }
@@ -338,22 +361,24 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .mdot { width:8px; height:8px; border-radius:50%; flex:none; }
 .mtext { font-size:14px; font-weight:600; color:#F1F1F1; white-space:nowrap;
          overflow:hidden; text-overflow:ellipsis; }
-.mcell.sel { background:#45413B; }
+.mcell.sel { background:#3A3633; }
 .mcell.sel .mtext { color:#FFFFFF; font-weight:700; }
 
 /* engine tab */
 .eng-title { font-size:14px; font-weight:700; letter-spacing:.4px; color:#F1F1F1; margin:14px 0 8px; flex:none; }
 .presetrow { display:flex; gap:8px; flex:none; }
-.preset { flex:1; height:40px; border-radius:999px; display:grid; place-items:center;
+.preset { flex:1; height:44px; border-radius:12px; display:grid; place-items:center;
           font-size:14px; font-weight:500; background:#3E3B38; color:#F1F1F1; }
 .preset.sel { background:linear-gradient(180deg,#85B950,#5E9947); color:#FFFFFF; font-weight:700; }
 .switchrow { display:flex; align-items:center; justify-content:space-between; margin-top:14px;
-             font-size:14px; color:#F1F1F1; flex:none; }
+             font-size:15px; color:#F1F1F1; flex:none; }
 .switch { width:52px; height:32px; border-radius:999px; background:#81B64C; position:relative; flex:none; }
 .switch .knob { position:absolute; right:4px; top:4px; width:24px; height:24px;
                 border-radius:50%; background:#FFFFFF; }
+.switch.off { background:#45413B; }
+.switch.off .knob { right:auto; left:4px; background:#B8B2A7; }
 .engbtnrow { display:flex; gap:8px; margin-top:14px; flex:none; }
-.engbtnrow .btn { height:40px; padding:0 12px; }
+.engbtnrow .btn { height:40px; padding:0 12px; white-space:nowrap; font-size:14px; }
 .panel-eval { font-size:24px; font-weight:800; color:#F1F1F1; line-height:32px; }
 .panel-line { font-size:14px; line-height:20px; color:#F1F1F1; margin-top:6px; }
 .panel-meta { font-size:12px; color:#969592; margin-top:6px; }
@@ -372,33 +397,29 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .copybtn { height:40px; border-radius:12px; border:1px solid #4C4847; color:#F1F1F1; background:#3E3B38;
            display:grid; place-items:center; font-size:14px; font-weight:500; flex:none; }
 
-/* bottom chrome: action row + tab bar */
-.bottomchrome { flex:none; padding:0 12px 8px; display:flex; flex-direction:column; gap:8px; }
-.actrow { display:flex; gap:8px; align-items:center; }
-.bestbtn { flex:1; height:48px; border-radius:12px; background:#3E3B38; border:1px solid #4C4847;
-           color:#F1F1F1; display:flex; align-items:center; justify-content:center; gap:7px;
-           font-size:14px; font-weight:600; }
-.bestbtn svg { width:19px; height:19px; }
-.nextbtn { flex:1.45; height:48px; border-radius:9px; background:linear-gradient(180deg,#85B950,#5E9947);
-           box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; display:grid; place-items:center;
+/* bottom chrome: full-width Next button + four-tab action bar */
+.nextrow { flex:none; padding:8px 12px 0; }
+.nextbtn { height:52px; border-radius:12px; background:linear-gradient(180deg,#85B950,#5E9947);
+           box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25),inset 0 0 0 1px #5D9948;
+           color:#FFFFFF; display:grid; place-items:center;
            font-size:20px; font-weight:800; letter-spacing:1.2px; }
 .nextbtn.dis { opacity:.45; }
-.bbrow { display:flex; gap:6px; align-items:center; }
-.bbtab { flex:.72; height:57px; display:flex; flex-direction:column; align-items:center;
-         justify-content:center; gap:3px; color:#8F8C88; }
-.bbtab.sel { color:#969592; }
-.bbtab svg { width:27px; height:27px; display:block; }
-.bbtab .tl { font-size:11px; font-weight:700; line-height:15px; }
-.bbnext { flex:1.66; height:57px; }
+.tabrow { flex:none; display:flex; padding:5px 4px 12px; }
+.btab { flex:1; height:56px; display:flex; flex-direction:column; align-items:center;
+        justify-content:center; gap:3px; color:#8F8C88; }
+.btab.sel { color:#F1F1F1; }
+.btab svg { width:24px; height:24px; display:block; }
+.btab .tl { font-size:11px; font-weight:600; line-height:14px; }
 
 /* summary screen */
 .sumscroll { flex:1; overflow:hidden; padding:8px 16px 0; display:flex; flex-direction:column; gap:14px; }
-.evalcard { border-radius:12px; background:#F1F1F1; overflow:hidden; flex:none; }
+.evalcard { border-radius:14px; background:#F1F1F1; overflow:hidden; flex:none; }
 .evalcard svg { display:block; }
 .grid3p { display:grid; grid-template-columns:86px 1fr 1fr; gap:8px; align-items:center; flex:none; }
 .grid3g { display:grid; grid-template-columns:104px 1fr 1fr; gap:8px; align-items:center; flex:none; }
 .grid4 { display:grid; grid-template-columns:104px 1fr 34px 1fr; align-items:center; flex:none; }
-.plabel { font-size:16px; font-weight:600; color:#F1F1F1; }
+.plabel { font-size:17px; font-weight:800; color:#F1F1F1; }
+.sumcard { background:linear-gradient(180deg,#3E3D3B,#373634); border-radius:14px; padding:8px 12px; display:flex; flex-direction:column; flex:none; }
 .pcol { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
 .pname { font-size:15px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden;
          text-overflow:ellipsis; max-width:100%; text-align:center; line-height:20px; }
@@ -410,16 +431,15 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .accbox.w { background:#F1F1F1; color:#191919; }
 .accbox.b { background:#4C4847; color:#FFFFFF; }
 .divider { height:1px; background:#45413B; flex:none; }
-.classrow { height:30px; }
+.classrow { height:38px; }
 .classlabel { font-size:16px; font-weight:700; color:#F1F1F1; }
 .count { text-align:center; font-size:18px; font-weight:800; color:#F1F1F1; }
-.classicon { width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
+.classicon { width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
              color:#FFFFFF; font-size:16px; font-weight:800; }
 .chevbtn { display:grid; place-items:center; height:30px; color:#969592; font-size:22px; flex:none; }
 .chevbtn .rot { transform:rotate(180deg); display:block; }
 .avgnum { text-align:center; font-size:15px; font-weight:700; color:#F1F1F1; }
-.advtitle { text-align:center; font-size:20px; font-weight:700; letter-spacing:.6px;
-            color:#F1F1F1; padding-top:18px; flex:none; }
+.advtitle { font-size:17px; font-weight:800; color:#F1F1F1; padding:2px 0 6px; flex:none; }
 .advrow { height:44px; }
 .advicon { width:36px; height:36px; border-radius:50%; background:#81B64C; display:grid;
            place-items:center; color:#FFFFFF; }
@@ -432,12 +452,12 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .viewstats svg { width:20px; height:20px; }
 .viewstats .rot { transform:rotate(180deg); display:block; }
 .sumactions { display:flex; gap:12px; flex:none; }
-.sumact { flex:1; height:58px; border-radius:12px; background:#3E3B38; border:1px solid #4C4847;
+.sumact { flex:1; height:52px; border-radius:12px; background:#3E3B38; border:1px solid #4C4847;
           color:#EDF4F8; display:flex; align-items:center; justify-content:center; gap:8px;
           font-size:16px; font-weight:700; }
 .sumact svg { width:20px; height:20px; }
 .keyhead { font-size:16px; font-weight:700; color:#F1F1F1; flex:none; }
-.keycard { background:#332F2B; border-radius:12px; padding:12px; display:flex; align-items:center;
+.keycard { background:linear-gradient(180deg,#3E3D3B,#373634); border-radius:14px; padding:12px; display:flex; align-items:center;
            gap:10px; flex:none; }
 .keybadge { width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
             color:#FFFFFF; font-size:13px; font-weight:800; flex:none;
@@ -447,10 +467,10 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
         text-overflow:ellipsis; }
 .keys { font-size:12px; color:#969592; margin-top:2px; }
 .keychev { font-size:22px; color:#969592; flex:none; }
-.cta { flex:none; margin:0 16px 8px; height:64px; border-radius:12px;
+.cta { flex:none; margin:0 16px 8px; height:56px; border-radius:12px;
        background:linear-gradient(180deg,#85B950,#5E9947);
        box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; display:grid; place-items:center;
-       font-size:22px; font-weight:800; }
+       font-size:20px; font-weight:800; }
 
 /* empty state */
 .empty { flex:1; display:flex; align-items:center; justify-content:center; padding:0 28px; }
@@ -466,13 +486,13 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .empty .btn { width:100%; height:52px; border-radius:12px; font-size:14px; font-weight:600; }
 
 /* import dropdown menu */
-.menu { position:absolute; top:92px; right:12px; width:232px; background:#332F2B; border-radius:12px;
+.menu { position:absolute; top:92px; right:12px; width:232px; background:#37332F; border-radius:12px;
         box-shadow:0 10px 24px rgba(0,0,0,.50); padding:6px 0; z-index:30; }
 .menu-item { padding:12px 16px; font-size:14px; color:#F1F1F1; }
 
 /* dialogs */
 .scrim { position:absolute; inset:0; background:rgba(0,0,0,.55); z-index:40; }
-.dialog { position:absolute; left:24px; right:24px; background:#332F2B; border-radius:16px;
+.dialog { position:absolute; left:24px; right:24px; background:#37332F; border-radius:16px;
           padding:20px; z-index:41; box-shadow:0 12px 32px rgba(0,0,0,.50);
           display:flex; flex-direction:column; gap:14px; }
 .dlg-title { font-size:20px; font-weight:800; color:#F1F1F1; }
@@ -495,6 +515,50 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .gdivider { height:1px; background:#4C4847; }
 .spin { width:18px; height:18px; border-radius:50%; border:2px solid #45413B;
         border-top-color:#81B64C; display:inline-block; vertical-align:-3px; margin-right:8px; }
+
+/* landing (Chess.com home language) */
+.landscroll { flex:1; overflow:hidden; display:flex; flex-direction:column; padding-bottom:10px; }
+.featrow { display:flex; gap:12px; padding:6px 12px 0; overflow:hidden; flex:none; }
+.featcard { width:140px; height:129px; flex:none; border-radius:14px;
+            background:linear-gradient(180deg,#3E3D3B,#373634);
+            display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:10px 8px; }
+.featcard svg { width:46px; height:46px; display:block; }
+.featcard .fi { width:46px; height:46px; display:block; }
+.featcard .fi svg { width:46px; height:46px; display:block; }
+.ft { font-size:15px; font-weight:700; color:#F1F1F1; white-space:nowrap; }
+.fs { font-size:12px; color:#969592; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:124px; }
+.sechead { font-size:17px; font-weight:800; color:#F1F1F1; padding:20px 12px 10px; flex:none; }
+.samplecard { margin:0 12px; height:84px; border-radius:14px;
+              background:linear-gradient(180deg,#3E3D3B,#373634);
+              display:flex; align-items:stretch; overflow:hidden; flex:none; }
+.samplethumb { width:84px; flex:none; position:relative;
+               background:repeating-conic-gradient(#EEEED2 0% 25%, #769655 0% 50%) 50% / 28px 28px; }
+.samplethumb .fi { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:44px; height:44px; }
+.samplethumb .fi svg { width:44px; height:44px; display:block; }
+.samplemid { flex:1; display:flex; flex-direction:column; justify-content:center; padding-left:14px; min-width:0; gap:3px; }
+.st1 { font-size:16px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.st2 { font-size:13px; color:#969592; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.samplebtn { width:52px; height:52px; margin:auto 12px auto 8px; border-radius:12px; flex:none;
+             background:linear-gradient(180deg,#85B950,#5E9947);
+             box-shadow:0 2px 0 rgba(70,110,45,.8), inset 0 0 0 1px #5D9948;
+             display:grid; place-items:center; color:#FFFFFF; }
+.samplebtn svg { width:24px; height:24px; display:block; }
+.presetrow2 { display:flex; gap:12px; padding:0 12px; flex:none; }
+.presetcard { flex:1; height:107px; border-radius:14px;
+              background:linear-gradient(180deg,#3E3D3B,#373634);
+              display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+.presetcard.sel { box-shadow:inset 0 0 0 2px #81B64C; }
+.presetcard svg { width:40px; height:40px; display:block; }
+.pt { font-size:17px; font-weight:800; color:#F1F1F1; }
+.ps { font-size:12px; color:#969592; }
+.togglecard { margin:12px 12px 0; border-radius:14px;
+              background:linear-gradient(180deg,#3E3D3B,#373634); padding:2px 14px 12px; flex:none; }
+.togglecard .switchrow:first-child { margin-top:12px; }
+.playcta { margin:18px 12px 0; height:56px; border-radius:12px; flex:none;
+           background:linear-gradient(180deg,#85B950,#5E9947);
+           box-shadow:0 3px 0 #4C7A26, 0 6px 10px rgba(0,0,0,.25), inset 0 0 0 1px #5D9948;
+           display:grid; place-items:center; font-size:20px; font-weight:800; color:#FFFFFF; }
+.credit { margin-top:16px; text-align:center; font-size:12px; color:#969592; flex:none; }
 """
 
 
@@ -592,15 +656,37 @@ ICON_INFO = svg_wrap(
     '<path d="M12 11.2v4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>', 24)
 
 
+ICON_PAWN = ('<svg viewBox="0 0 18 22"><circle cx="9" cy="4.6" r="3.9" fill="#81B64C"/>'
+             '<rect x="4.4" y="9.2" width="9.2" height="2.2" rx="1.1" fill="#81B64C"/>'
+             '<path d="M5.6 12.6h6.8c.5 2.8 1.4 5 2.8 6.7H2.8c1.4-1.7 2.3-3.9 2.8-6.7Z" fill="#81B64C"/>'
+             '<rect x="2.4" y="19.9" width="13.2" height="2" rx="1" fill="#81B64C"/></svg>')
+ICON_OPTIONS_GLYPH = svg_wrap(
+    "0 0 24 24",
+    '<path d="M3 6.5h13M20.5 6.5H21M3 12h4M11.5 12H21M3 17.5h11M18.5 17.5H21" stroke="currentColor" '
+    'stroke-width="2.1" stroke-linecap="round" fill="none"/>'
+    '<circle cx="18" cy="6.5" r="2.6" fill="#22211F" stroke="currentColor" stroke-width="2"/>'
+    '<circle cx="9" cy="12" r="2.6" fill="#22211F" stroke="currentColor" stroke-width="2"/>'
+    '<circle cx="16" cy="17.5" r="2.6" fill="#22211F" stroke="currentColor" stroke-width="2"/>', 24)
+ICON_PLAY = svg_wrap("0 0 24 24", '<path d="M7.5 4.8v14.4L19 12Z" fill="#FFFFFF"/>', 24)
+ICON_MINUS_CIRCLE = svg_wrap(
+    "0 0 24 24",
+    '<circle cx="12" cy="12" r="8.6" stroke="currentColor" stroke-width="2.1" fill="none"/>'
+    '<path d="M7.8 12h8.4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>', 18)
+
+
+def wordmark_html() -> str:
+    return (f'<span class="wordmark">{ICON_PAWN}'
+            f'<span>Chess Review Studio</span></span>')
+
+
 def header(back_enabled: bool = True, summary: bool = False) -> str:
-    """App header: back arrow, centred title, search + settings icons."""
+    """App header: back arrow, centred wordmark, gear (summary adds flip)."""
     cls = "hdr sum" if summary else "hdr"
     dis = "" if back_enabled else " dis"
-    right = (f'<span class="hchip flip">{ICON_FLIP}</span>' if summary
-             else f'<span class="hchip srch">{ICON_SEARCHSTAR}</span>')
+    right = (f'<span class="hchip flip">{ICON_FLIP}</span>' if summary else "")
     return (f'<div class="{cls}">'
             f'<span class="hchip back{dis}">{ICON_BACK}</span>'
-            f'<span class="htitle">Game Review</span>'
+            + wordmark_html() +
             '<span style="flex:1"></span>'
             + right +
             f'<span class="hchip gear">{ICON_GEAR}</span>'
@@ -608,18 +694,20 @@ def header(back_enabled: bool = True, summary: bool = False) -> str:
 
 
 def empty_header() -> str:
-    """No-game header: app title + Import button."""
+    """Landing header: knight medallion, centred wordmark, gear."""
     return ('<div class="hdr">'
-            '<span class="apptitle">\u265e Chess Review Studio</span>'
-            '<span class="importbtn">Import \u25be</span>'
+            '<span class="hmed">\u265e</span>'
+            + wordmark_html() +
+            '<span style="flex:1"></span>'
+            f'<span class="hchip gear">{ICON_GEAR}</span>'
             '</div>')
 
 
 # ---------------------------------------------------------------- board
-# Board layer composited with PIL from the app's own ejgfv piece PNGs
+# Board layer composited with PIL from the app's own piece PNGs
 # (android/app/src/main/res/drawable-nodpi) on the Green board, from
 # Black's perspective (the app's flipped=true default): last-move
-# highlight on e2->d4, coordinates and the Book badge - mirroring
+# highlight on d2->d4, coordinates and the Book badge - mirroring
 # Board() in ChessReviewApp.kt (position after 1.d4 d5).
 _REPO = BASE.parent.parent
 _PIECE_PNG = _REPO / "android" / "app" / "src" / "main" / "res" / "drawable-nodpi"
@@ -656,13 +744,14 @@ def _board_uri() -> str:
     def blend(base, over, a):
         return tuple(int(base[i] * (1 - a) + over[i] * a) for i in range(3))
 
-    # squares (flipped: display col c -> file 7-c, display row r -> rank r)
+    # squares (flipped: display col c -> file 7-c, display row r -> rank r);
+    # last-move squares take the solid lime highlight (#BBCB46)
     for r in range(8):
         for c in range(8):
             file, rank = 7 - c, r
             base = light if (file + rank) % 2 == 1 else dark
             if "abcdefgh"[file] + str(rank + 1) in ("d2", "d4"):
-                base = blend(base, (201, 168, 106), 140 / 255)
+                base = (187, 203, 70)
             d.rectangle([c * sq, r * sq, (c + 1) * sq - 1, (r + 1) * sq - 1], fill=base)
 
     # pieces
@@ -751,22 +840,68 @@ SUMMARY_TEXT = ("Brilliant 3 • Great 6 • Best 6 • Excellent 5 • Good 2 �
                 "White avg loss 6 cp • Black avg loss 112 cp")
 
 
+FIGURINE_W = {"K": "\u2654", "Q": "\u2655", "R": "\u2656", "B": "\u2657", "N": "\u2658", "P": "\u2659"}
+FIGURINE_B = {"K": "\u265a", "Q": "\u265b", "R": "\u265c", "B": "\u265d", "N": "\u265e", "P": "\u265f"}
+
+
+def figurine(san: str, is_white: bool) -> str:
+    if san.startswith("O-O") or not san:
+        return san
+    table = FIGURINE_W if is_white else FIGURINE_B
+    first = san[0]
+    if first in "NBRQK":
+        return table[first] + san[1:]
+    return san
+
+
+def caption_html() -> str:
+    return ('<div class="caption"><span class="cnum">1.</span> '
+            '<span class="csan">d4</span> '
+            '<span class="clab" style="color:#D5A47D">Book Move</span></div>')
+
+
 def coach_html() -> str:
-    badge = f'<span class="bbadge" style="background:#D5A47D">{ICON_BOOK}</span>'
     return (
-        '<div class="coachwrap" style="margin-top:97px"><div class="coachrow">'
+        '<div class="coachwrap" style="margin-top:3px">'
+        + caption_html() +
+        '<div class="coachrow">'
         f'<div class="coachava"><img src="coach.png" alt=""></div>'
-        '<div class="bubble"><svg class="btail" viewBox="0 0 24 24"><path d="M24 0C16 1 8 7 0 14.5 0.5 16.5 4 20 24 24Z" fill="#FFFFFF"/></svg><div class="bubble-head">'
-        f'{badge}<span class="bubble-title">d4 is a book move</span>'
-        '<span class="evalpill">+0.21</span></div>'
-        '<div class="bubble-body">This is the second-most popular starting move.</div>'
+        '<div class="bubble"><svg class="btail" viewBox="0 0 24 24"><path d="M24 0C16 1 8 7 0 14.5 0.5 16.5 4 20 24 24Z" fill="#FFFFFF"/></svg>'
+        '<span class="btext">d4 is a book move. This is the second-most popular starting move.</span>'
         '</div></div></div>')
+
+
+# Illustrative d4 line for the ticker (the strip/board preview position
+# is after 1.d4 d5); numbers on White plies, figurines for pieces.
+TICKER_MOVES = [("d4", True), ("d5", False), ("c4", True), ("e6", False),
+                ("Nf3", True), ("Nf6", False), ("e3", True), ("Be7", False),
+                ("Bd3", True), ("O-O", False), ("O-O", True), ("dxc4", False),
+                ("Bxc4", True), ("b6", False), ("Nc3", True)]
+
+
+def ticker_html() -> str:
+    items = []
+    number = 1
+    for i, (san, is_white) in enumerate(TICKER_MOVES):
+        ply = i + 1
+        num = f'<span class="tk-num">{number}.</span>' if is_white else ""
+        cur = ' cur' if ply == 1 else ""
+        items.append(f'<span class="tk-item">{num}<span class="tk-san{cur}">{figurine(san, is_white)}</span></span>')
+        if not is_white:
+            number += 1
+    return f'<div class="ticker"><div class="ticker-in">{"".join(items)}</div></div>'
+
+
+def evalbar_html() -> str:
+    # +0.21 -> sigmoid share mapped 0.04..0.96 (evalWhiteShare in the app)
+    return ('<div class="evalbar-h"><span class="ew" style="width:52.8%"></span>'
+            '<span class="et">+0.21</span></div>')
 
 
 def slot_html(scanning: bool) -> str:
     if scanning:
         return (
-            '<div class="slot" style="margin-top:8px"><div class="strip">'
+            '<div class="slot"><div class="strip">'
             '<div class="strip-row">'
             '<span class="strip-label">Move 1/33 • White to move • Scanning 1/34</span>'
             '<span class="stopbtn">Stop</span></div>'
@@ -776,17 +911,16 @@ def slot_html(scanning: bool) -> str:
 
 
 def chips_html() -> str:
-    return ('<div class="gamechips" style="margin-top:8px">'
+    return ('<div class="gamechips" style="margin-top:6px;padding-bottom:0">'
             '<span class="gchip sel">Game 1: Paul Morphy vs Duke Karl / Count Isouard • Opera Game</span>'
             '<span class="gchip">Game 2: Paul Morphy vs Adolf Anderssen • London 1858</span>'
             '</div>')
 
 
-def board_html(grow: bool = False) -> str:
-    cls = "boardwrap grow" if grow else "boardwrap"
-    return (f'<div class="{cls}" style="margin-top:8px">'
-            '<span class="evalbar-v"><span class="ep-top" style="height:52%"></span><span class="ep-bot"></span></span>'
-            f'<img class="boardimg" src="{BOARD_URI}" alt=""></div>')
+def board_html(scanning: bool = False) -> str:
+    return (f'<div class="boardwrap">'
+            f'<img class="boardimg" src="{BOARD_URI}" alt="">'
+            + slot_html(scanning) + '</div>')
 
 
 def movestrip_html() -> str:
@@ -805,7 +939,7 @@ def movestrip_html() -> str:
         out.append(
             f'<span class="ms-item">{num_html}{book_html}<span class="{cls}">'
             f'<span class="{san_cls}"{astyle}>{san}</span></span></span>')
-    return ('<div class="movestrip" style="margin-top:45px">'
+    return ('<div class="movestrip" style="margin-top:6px">'
             '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="25" height="25" style="transform:translateX(-8px)" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5L6.5 12l8 8.5"/></svg></span>'
             f'<div class="ms-list">{"".join(out)}</div>'
             '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="25" height="25" style="transform:translateX(8px)" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5L17.5 12l-8 8.5"/></svg></span></div>')
@@ -818,7 +952,7 @@ def move_cell(san: str, label: str) -> str:
 
 
 def movelist_html() -> str:
-    # List auto-scrolled to the current move (ply 12, row 7-9 visible).
+    # List auto-scrolled to the current move (rows 7-10 visible).
     rows = []
     for number in (7, 8, 9, 10):
         w_san, w_lab = MOVE_LABELS[2 * number - 1]
@@ -827,6 +961,49 @@ def movelist_html() -> str:
             f'<div class="mrow"><span class="mnum2">{number}.</span>'
             f'{move_cell(w_san, w_lab)}{move_cell(b_san, b_lab)}</div>')
     return f'<div class="mlist">{"".join(rows)}</div>'
+
+
+def settings_dialog_html(lower: bool = False) -> str:
+    shift = 'transform:translateY(-300px)' if lower else ''
+    return (
+        f'<div class="dialog" style="top:16px;{shift}">'
+        '<div class="dlg-title">Settings</div>'
+        '<div class="switchrow" style="margin-top:0"><span>Flip board</span>'
+        '<span class="btn outline" style="height:40px;padding:0 18px">Flip</span></div>'
+        '<div class="card"><div class="st-status">Stockfish sf_18 ready</div>'
+        '<div class="st-line">34/34 positions scanned \u00b7 Balanced</div></div>'
+        '<div class="eng-title" style="margin-top:2px">Scan preset</div>'
+        '<div class="presetrow"><span class="preset">Quick</span>'
+        '<span class="preset sel">Balanced</span><span class="preset">Deep</span></div>'
+        '<div class="switchrow"><span>Auto-analyze position</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="eng-title">Board</div>'
+        '<div class="switchrow" style="margin-top:2px"><span>Move sounds</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="switchrow"><span>Best-move arrow</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="switchrow"><span>Piece animation</span>'
+        '<span class="switch"><span class="knob"></span></span></div>'
+        '<div class="engbtnrow">'
+        '<span class="btn primary" style="flex:1.25;height:48px">Analyze game</span>'
+        '<span class="btn outline" style="flex:1;height:48px">This position</span>'
+        '<span class="btn outline dis" style="flex:.85;height:48px">Stop</span></div>'
+        '<div class="card"><div class="card-title">Stockfish</div>'
+        '<div class="panel-eval">+0.31</div>'
+        '<div class="panel-line">Best: Qb3</div>'
+        '<div class="panel-line">Qb3 Qe7 Nc3 c6</div>'
+        '<div class="panel-meta">depth 16 \u00b7 nodes 412207 \u00b7 388120 nps</div></div>'
+        '<div class="tip" style="margin-top:0">Tip: while a scan runs, the board, evaluation, best '
+        'move, move counter, navigation and Stop stay pinned above.</div>'
+        '<div class="credit" style="margin-top:0">Built by Laiser with love \u00a9 2026</div>'
+        '<div class="dlg-row"><span class="dlg-btn">Close</span></div></div>')
+
+
+def moves_dialog_html() -> str:
+    return ('<div class="dialog" style="top:280px">'
+            '<div class="dlg-title">Moves</div>'
+            f'<div style="height:196px;overflow:hidden">{movelist_html()}</div>'
+            '<div class="dlg-row"><span class="dlg-btn">Close</span></div></div>')
 
 
 def engine_tab_html() -> str:
@@ -879,82 +1056,132 @@ def game_tab_html() -> str:
         'Move labels appear in the Moves tab after a scan.</div>')
 
 
-def bottom_chrome_html(tab: str) -> str:
-    sel = {"moves": "explain", "engine": "best", "game": "skills"}.get(tab, "explain")
-
-    def item(key, icon, label):
-        cls = "bbtab sel" if sel == key else "bbtab"
+def bottom_chrome_html() -> str:
+    def item(icon, label, sel=False):
+        cls = "btab sel" if sel else "btab"
         return f'<span class="{cls}">{icon}<span class="tl">{label}</span></span>'
 
     return (
-        '<div class="bottomchrome" style="margin-top:44px">'
-        '<div class="bbrow">'
-        f'{item("explain", ICON_BULB, "Explain")}'
-        f'{item("best", ICON_SEARCHSTAR, "Best")}'
-        f'{item("skills", ICON_STAR, "Skills")}'
-        '<span class="nextbtn bbnext">Next</span></div>'
+        '<div class="nextrow"><div class="nextbtn">Next</div></div>'
+        '<div class="tabrow">'
+        f'{item(ICON_OPTIONS_GLYPH, "Options")}'
+        f'{item(ICON_LISTTAB, "Moves")}'
+        f'{item(ICON_BULB, "Explain", sel=True)}'
+        f'{item(ICON_SEARCHSTAR, "Best")}'
         '</div>')
 
-def review_screen(tab="moves", scanning=False, chips=False, dialog="", engine_top=False) -> str:
+def review_screen(tab="moves", scanning=False, chips=False, dialog="", lower=False) -> str:
     parts = [statusbar(), header(back_enabled=not scanning)]
     if chips:
         parts.append(chips_html())
+    parts.append(ticker_html())
+    parts.append(evalbar_html())
     parts.append(coach_html())
-    parts.append(slot_html(scanning))
-    parts.append(board_html(grow=False))
+    parts.append(board_html(scanning=scanning))
+    parts.append('<div style="flex:1;min-height:14px"></div>')
     parts.append(movestrip_html())
-    if tab == "moves":
-        pass  # reference layout: coach + board + strip + bottom bar, no panel
-    elif tab == "engine":
-        content = (engine_tab_top_html() + engine_tab_html()) if engine_top else engine_tab_html()
-        parts.append(f'<div class="tabarea" style="margin-top:8px">{content}</div>')
-    else:
-        content = game_tab_html()
-        parts.append(f'<div class="tabarea" style="margin-top:8px">{content}</div>')
-    parts.append(bottom_chrome_html(tab))
+    parts.append(bottom_chrome_html())
     if tab == "moves" and not scanning and not dialog:
         parts.append('<div class="homeind"></div>')
+    if tab == "engine":
+        parts.append('<div class="scrim"></div>' + settings_dialog_html(lower=lower))
+    elif tab == "game":
+        parts.append('<div class="scrim"></div>' + moves_dialog_html())
     if dialog:
         parts.append('<div class="scrim"></div>' + dialog)
-    return '<div class="screen" style="padding:8px 0">' + "".join(parts) + "</div>"
+    return '<div class="screen">' + "".join(parts) + "</div>"
+
+
+def _board_plus_icon() -> str:
+    return ('<svg viewBox="0 0 48 48"><rect x="4" y="8" width="16" height="16" fill="#769655"/>'
+            '<rect x="20" y="8" width="16" height="16" fill="#EEEED2"/>'
+            '<rect x="4" y="24" width="16" height="16" fill="#EEEED2"/>'
+            '<rect x="20" y="24" width="16" height="16" fill="#769655"/>'
+            '<circle cx="37" cy="37" r="9.5" fill="#81B64C"/>'
+            '<path d="M37 32v10M32 37h10" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/></svg>')
+
+
+def _doc_icon() -> str:
+    return ('<svg viewBox="0 0 48 48"><path d="M14 4h15l10 10v30H14Z" fill="#D5A47D"/>'
+            '<path d="M29 4v10h10" fill="#B98A5F"/>'
+            '<path d="M19.5 22h14M19.5 28h14M19.5 34h9" stroke="#5B4632" stroke-width="2.6" stroke-linecap="round"/></svg>')
+
+
+def _folder_icon() -> str:
+    return ('<svg viewBox="0 0 48 48"><path d="M6 15a3 3 0 0 1 3-3h10l5 6h15a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3Z" fill="#749BBF"/></svg>')
+
+
+def _bolt_icon() -> str:
+    return ('<svg viewBox="0 0 48 48"><path d="M27 3L10 28h11l-3 17L37 20H26Z" fill="#F7C631"/></svg>')
+
+
+def _stopwatch_icon() -> str:
+    return ('<svg viewBox="0 0 48 48"><rect x="19.5" y="3" width="9" height="5.5" rx="2.2" fill="#B9B9B9"/>'
+            '<path d="M24 8.5V13" stroke="#B9B9B9" stroke-width="3.4" stroke-linecap="round"/>'
+            '<circle cx="24" cy="28" r="15" fill="none" stroke="#81B64C" stroke-width="4.2"/>'
+            '<path d="M24 19v9l7 4" stroke="#F1F1F1" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def _rocket_icon() -> str:
+    return ('<svg viewBox="0 0 48 48"><path d="M24 3c6.5 5.5 10 13 10 21l-10 7-10-7c0-8 3.5-15.5 10-21Z" fill="#B9B9B9"/>'
+            '<circle cx="24" cy="16" r="4.4" fill="#22211F"/>'
+            '<path d="M14.5 25L8 37l8.5-3.5ZM33.5 25L40 37l-8.5-3.5Z" fill="#8E959B"/>'
+            '<path d="M20.5 30.5h7L24 42Z" fill="#E8B93B"/></svg>')
 
 
 def empty_body_html() -> str:
+    def feat(icon, title, sub):
+        return (f'<div class="featcard">{icon}'
+                f'<span class="ft">{title}</span><span class="fs">{sub}</span></div>')
+
+    knight = f'<span class="fi">{PIECE_MAP["wN"]}</span>'
+    feats = "".join([
+        feat(_board_plus_icon(), "Import Chess.com", "Fetch recent games"),
+        feat(_doc_icon(), "Paste PGN", "Paste any PGN text"),
+        feat(_folder_icon(), "Open file", "From your device"),
+        feat(knight, "Sample game", "Opera Game, 1858"),
+    ])
+    def preset(icon, title, sub, sel=False):
+        cls = "presetcard sel" if sel else "presetcard"
+        return (f'<div class="{cls}">{icon}'
+                f'<span class="pt">{title}</span><span class="ps">{sub}</span></div>')
+
+    def toggle(label):
+        return (f'<div class="switchrow"><span>{label}</span>'
+                f'<span class="switch"><span class="knob"></span></span></div>')
+
     return (
-        '<div class="empty"><div class="empty-col">'
-        '<div class="medallion">♞</div>'
-        '<div class="empty-title">Import a game to start reviewing</div>'
-        '<div class="empty-sub">Paste a PGN, open a file, load the sample game '
-        '— or pull your latest games straight from Chess.com.</div>'
-        '<div style="height:4px;width:100%"></div>'
-        '<span class="btn primary">Import from Chess.com</span>'
-        '<span class="btn outline">Load sample game</span>'
-        '<div class="btnrow2"><span class="btn outline">Paste PGN</span>'
-        '<span class="btn outline">Open file</span></div>'
-        '<div class="card optcard"><div class="eng-title" style="margin-top:0">Review options</div>'
-        '<div class="presetrow"><span class="preset">Quick</span>'
-        '<span class="preset sel">Balanced</span><span class="preset">Deep</span></div>'
-        '<div class="switchrow"><span>Auto-analyze on import</span>'
-        '<span class="switch"><span class="knob"></span></span></div>'
-        '<div class="switchrow"><span>Move sounds</span>'
-        '<span class="switch"><span class="knob"></span></span></div>'
-        '<div class="switchrow"><span>Best-move arrow</span>'
-        '<span class="switch"><span class="knob"></span></span></div>'
-        '<div class="switchrow"><span>Piece animation</span>'
-        '<span class="switch"><span class="knob"></span></span></div></div>'
-        '</div></div>')
+        '<div class="landscroll">'
+        f'<div class="featrow">{feats}</div>'
+        '<div class="sechead">Sample game</div>'
+        '<div class="samplecard">'
+        f'<div class="samplethumb"><span class="fi">{PIECE_MAP["wN"]}</span></div>'
+        '<div class="samplemid"><span class="st1">Opera Game</span>'
+        '<span class="st2">Morphy vs Duke Karl \u00b7 Paris 1858</span></div>'
+        f'<div class="samplebtn">{ICON_PLAY}</div>'
+        '</div>'
+        '<div class="sechead">Review options</div>'
+        '<div class="presetrow2">'
+        + preset(_bolt_icon(), "Quick", "depth 12")
+        + preset(_stopwatch_icon(), "Balanced", "depth 16", sel=True)
+        + preset(_rocket_icon(), "Deep", "depth 20")
+        + '</div>'
+        '<div class="togglecard">'
+        + toggle("Auto-analyze on import")
+        + toggle("Move sounds")
+        + toggle("Best-move arrow")
+        + toggle("Piece animation")
+        + '</div>'
+        '<div class="playcta">Import a game</div>'
+        '<div class="credit">Built by Laiser with love \u00a9 2026</div>'
+        '</div>')
 
 
 def empty_screen(menu_open=False, dialog="") -> str:
     parts = [statusbar(), empty_header(), empty_body_html()]
-    if menu_open:
-        items = "".join(
-            f'<div class="menu-item">{label}</div>'
-            for label in ("Paste PGN", "Import from Chess.com", "Open file", "Load sample game"))
-        parts.append(f'<div class="menu">{items}</div>')
     if dialog:
         parts.append('<div class="scrim"></div>' + dialog)
-    return '<div class="screen" style="padding:8px 0">' + "".join(parts) + "</div>"
+    return '<div class="screen">' + "".join(parts) + "</div>"
 
 
 def paste_dialog_html() -> str:
@@ -1002,12 +1229,12 @@ def eval_graph_svg() -> str:
     pts = []
     for i, cp in enumerate(cps):
         x = i / (len(cps) - 1) * 380
-        y = 34 - max(-600, min(600, cp)) / 600 * 30.6
+        y = 38 - max(-600, min(600, cp)) / 600 * 34.2
         pts.append(f"{x:.1f},{y:.1f}")
     last = pts[-1].split(",")
     return (
-        '<svg width="380" height="68" viewBox="0 0 380 68">'
-        '<line x1="0" y1="34" x2="380" y2="34" stroke="#D8D3C8" stroke-width="1.5"/>'
+        '<svg width="380" height="76" viewBox="0 0 380 76">'
+        '<line x1="0" y1="38" x2="380" y2="38" stroke="#D8D3C8" stroke-width="1.5"/>'
         f'<polyline points="{" ".join(pts)}" fill="none" stroke="#312E2B" stroke-width="3" '
         'stroke-linejoin="round" stroke-linecap="round"/>'
         f'<circle cx="{last[0]}" cy="{last[1]}" r="4" fill="#FFFFFF"/>'
@@ -1088,29 +1315,35 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
         '<span class="pava b">D</span></div></div>'
         '<div class="grid3p"><span class="plabel">Accuracy</span>'
         '<span class="accbox w">95.5</span><span class="accbox b">81.7</span></div>'
-        '<div class="divider"></div>'
+        + '<div class="sumcard">'
         + class_rows_html()
         + f'<div class="chevbtn"><span{chev_rot}>⌄</span></div>'
         + avg_html
-        + '<div class="divider"></div>'
+        + '</div>'
         + '<div class="grid3g"><span class="classlabel" style="font-size:15px;font-weight:700">Game Rating</span>'
           '<span class="accbox w">1455</span><span class="accbox b">1217</span></div>'
-        + '<div class="advtitle">Advanced Stats</div>'
+        + '<div class="sumcard"><div class="advtitle">Advanced Stats</div>'
         + "".join(adv_html)
         + f'<div class="viewstats">{ICON_BARS}<span>View All Stats</span>'
-          f'<span{stats_chev_rot}>⌄</span></div>'
+          f'<span{stats_chev_rot}>⌄</span></div></div>'
         + f'<div class="sumactions"><span class="sumact">{ICON_SHARE}Share</span>'
           f'<span class="sumact">{ICON_PLUS}New Game</span></div>'
         + '<div class="keyhead">Key moments</div>'
         + keys_html)
 
 
-def summary_screen(scroll_px=0, avg_expanded=False, stats_open=False) -> str:
+def summary_screen(scroll_px=0, avg_expanded=False, stats_open=False, menu_open=False) -> str:
     inner = summary_inner_html(avg_expanded, stats_open)
     style = f"transform:translateY(-{scroll_px}px)" if scroll_px else ""
+    menu = ""
+    if menu_open:
+        items = "".join(
+            f'<div class="menu-item">{label}</div>'
+            for label in ("Paste PGN", "Import from Chess.com", "Open file", "Load sample game"))
+        menu = f'<div class="menu" style="top:auto;bottom:172px;right:16px">{items}</div>'
     return (
-        '<div class="screen" style="padding:8px 0">'
-        + statusbar() + header(summary=True)
+        '<div class="screen">'
+        + statusbar() + header(summary=True) + menu
         + f'<div class="sumscroll"><div style="{style};display:flex;flex-direction:column;gap:14px">'
         + inner
         + '</div></div>'
@@ -1129,11 +1362,11 @@ def page(body: str, height: int = 902) -> str:
 
 PAGES = [
     ("android-empty", empty_screen()),
-    ("android-import-menu", empty_screen(menu_open=True)),
+    ("android-import-menu", summary_screen(scroll_px=760, avg_expanded=True, menu_open=True)),
     ("android-review", review_screen(tab="moves")),
     ("android-review-scanning", review_screen(tab="moves", scanning=True, chips=True)),
     ("android-engine", review_screen(tab="engine")),
-    ("android-engine-setup", review_screen(tab="engine", engine_top=True)),
+    ("android-engine-setup", review_screen(tab="engine", lower=True)),
     ("android-game", review_screen(tab="game")),
     ("android-summary", summary_screen()),
     ("android-summary-details", summary_screen(scroll_px=640, avg_expanded=True)),
@@ -1144,14 +1377,8 @@ PAGES = [
 ]
 
 
-# Screens whose content (chips/panels) needs the taller canvas; the cloned
-# review screen itself matches the reference aspect at 902.
-PAGE_HEIGHTS = {
-    "android-review-scanning": 1024,
-    "android-engine": 1200,
-    "android-engine-setup": 1200,
-    "android-game": 1200,
-}
+# All screens render on the 412x902 canvas.
+PAGE_HEIGHTS = {}
 
 
 def main() -> None:

@@ -53,7 +53,9 @@ data class LoadedGame(
     val startPosition: Position,
     val moves: List<Move>,
     val sans: List<String>,
-    val result: String
+    val result: String,
+    /** Per-ply `[%clk]` clock readings from the PGN (see PgnGame.clocks). */
+    val clocks: List<String?> = emptyList()
 ) {
     val positions: List<Position> = run {
         val resultPositions = mutableListOf(startPosition)
@@ -72,7 +74,8 @@ data class LoadedGame(
             startPosition = game.startPosition,
             moves = game.moves,
             sans = game.sans,
-            result = game.result
+            result = game.result,
+            clocks = game.clocks
         )
     }
 }

@@ -5,7 +5,10 @@ data class PgnGame(
     val startPosition: Position,
     val moves: List<Move>,
     val sans: List<String>,
-    val result: String
+    val result: String,
+    /** Raw `[%clk …]` values, one per ply, when the PGN carries a clock
+     *  comment after every move (Chess.com/Lichess exports); else empty. */
+    val clocks: List<String?> = emptyList()
 ) {
     val title: String
         get() {
@@ -59,6 +62,8 @@ object PgnParser {
         }
         val lastHeaderEnd = headerRegex.findAll(text).lastOrNull()?.range?.last?.plus(1) ?: 0
         var moveText = text.substring(lastHeaderEnd.coerceAtMost(text.length))
+        // Capture per-move clock readings before comments are stripped.
+        val clkTokens = clkRegex.findAll(moveText).map { it.groupValues[1] }.toList()
         moveText = stripCommentsAndVariations(moveText)
 
         var position = headers["FEN"]?.let { Position.fromFen(it) } ?: Position.startPosition()
@@ -115,6 +120,10 @@ object PgnParser {
                 moveParts += "$moveNumber..."
             }
             moveParts += game.sans[index]
+            val clk = game.clocks.getOrNull(index)
+            if (!clk.isNullOrBlank() && game.clocks.size == game.moves.size) {
+                moveParts += "{ [%clk $clk] }"
+            }
             if (expectedTurn == Color.BLACK) moveNumber++
             expectedTurn = expectedTurn.opposite()
         }
