@@ -153,10 +153,13 @@ object CoachText {
                 val parts = mutableListOf(playedSentence)
                 when {
                     after.status() == GameStatus.CHECKMATE -> parts += "That is checkmate."
-                    // Equal trades and recaptures read completely on their
-                    // own, exactly as in the reference coach ("You exchange
-                    // pieces of equal value.", "You recaptured the pawn.").
-                    playedKind == PlayedKind.EQUAL || playedKind == PlayedKind.RECAPTURE -> Unit
+                    // Equal trades, recaptures, check escapes and forks
+                    // read completely on their own, exactly as in the
+                    // reference coach ("You exchange pieces of equal
+                    // value.", "You recaptured the pawn.", "You step your
+                    // king away from the checking queen.").
+                    playedKind == PlayedKind.EQUAL || playedKind == PlayedKind.RECAPTURE ||
+                        playedKind == PlayedKind.CHECK_ESCAPE || playedKind == PlayedKind.FORK -> Unit
                     // A purely spatial best move (the a5 push in the
                     // reference game) gets plain praise instead of a
                     // forced continuation line.
@@ -208,6 +211,50 @@ object CoachText {
 
             "Inaccuracy", "Mistake", "Miss", "Blunder" -> {
                 val parts = mutableListOf<String>()
+                // Tactical fork sentences, as in the reference review
+                // ("You permitted the opponent to win material through an
+                // eventual fork. You had an opportunity to win a pawn
+                // through an eventual fork."): the opponent's best reply
+                // forks, and/or the engine move that was missed forks.
+                val forkSentences = if (label == "Mistake" || label == "Miss" || label == "Blunder") {
+                    val missedFork = bestMove?.let { move -> forkInfo(before, move) }
+                    val opponentBest = resolveBestMove(after, afterAnalysis).first
+                    val permittedFork = opponentBest?.let { move -> forkInfo(after, move) }
+                    val sentences = mutableListOf<String>()
+                    if (permittedFork != null) {
+                        sentences += when {
+                            userColor == null ->
+                                "${sideName(mover)} permitted ${sideName(opponent).lowercase()} " +
+                                    "to win ${permittedFork.wonText} through an eventual fork."
+                            mover == userColor ->
+                                "You permitted the opponent to win ${permittedFork.wonText} " +
+                                    "through an eventual fork."
+                            else ->
+                                "Your opponent permitted you to win ${permittedFork.wonText} " +
+                                    "through an eventual fork."
+                        }
+                    }
+                    if (missedFork != null) {
+                        sentences += when {
+                            userColor == null ->
+                                "${sideName(mover)} had an opportunity to win ${missedFork.wonText} " +
+                                    "through an eventual fork."
+                            mover == userColor ->
+                                "You had an opportunity to win ${missedFork.wonText} " +
+                                    "through an eventual fork."
+                            else ->
+                                "Your opponent had an opportunity to win ${missedFork.wonText} " +
+                                    "through an eventual fork."
+                        }
+                    }
+                    sentences
+                } else {
+                    emptyList()
+                }
+                if (forkSentences.isNotEmpty()) {
+                    parts += forkSentences
+                    parts.joinToString(" ")
+                } else {
                 val missedMate = hasMateFor(beforeAnalysis, mover) &&
                     !hasMateFor(afterAnalysis, mover) &&
                     !hasMateFor(afterAnalysis, opponent)
@@ -260,6 +307,7 @@ object CoachText {
                     parts += costText(labelObj, beforeAnalysis, afterAnalysis, mover)
                 }
                 parts.joinToString(" ")
+                }
             }
 
             else -> {
@@ -360,7 +408,11 @@ object CoachText {
             if (captured == null && move.to in centreSquares) {
                 parts += "claims a central square"
             }
-            if (
+            if (moving.type == PieceType.KING && position.isInCheck(moving.color)) {
+                // Reference wording for the king stepping out of check:
+                // "You step your king away from the checking queen."
+                parts += "steps the king away from the checking ${checkingPieceName(position, moving.color)}"
+            } else if (
                 moving.type == PieceType.KING &&
                 (fileOf(move.to) == 2 || fileOf(move.to) == 6)
             ) {
@@ -397,7 +449,7 @@ object CoachText {
         "$san ${moveVerbPhrase(position, move, san)}."
 
     private enum class PlayedKind {
-        RESTRICT, SETUP, DEVELOP, EQUAL, RECAPTURE, CENTRE, FLANK, GENERIC
+        RESTRICT, SETUP, DEVELOP, EQUAL, RECAPTURE, CENTRE, FLANK, CHECK_ESCAPE, FORK, GENERIC
     }
 
     /** Squares from which a knight attacks at least one central square. */
@@ -530,6 +582,29 @@ object CoachText {
             ) to PlayedKind.EQUAL
         }
 
+        // Check escape: the king was in check and steps away from the
+        // checking piece (the reference "Kg7 is best" pattern).
+        if (moving.type == PieceType.KING && before.isInCheck(mover)) {
+            val checking = checkingPieceName(before, mover)
+            return subject(
+                you = "You step your king away from the checking $checking.",
+                opponent = "Your opponent steps the king away from the checking $checking.",
+                neutral = "${sideName(mover)} steps the king away from the checking $checking."
+            ) to PlayedKind.CHECK_ESCAPE
+        }
+
+        // Fork: the moved piece now attacks two valuable enemy pieces
+        // (or the king plus a piece), e.g. Nc7+ forking Ke8 and Ra8.
+        val fork = forkInfo(before, move)
+        if (fork != null) {
+            val targetsText = fork.targetNames.joinForkNames()
+            return subject(
+                you = "You fork $targetsText with your ${pieceName(moving.type)}.",
+                opponent = "Your opponent forks $targetsText with a ${pieceName(moving.type)}.",
+                neutral = "${sideName(mover)} forks $targetsText with the ${pieceName(moving.type)}."
+            ) to PlayedKind.FORK
+        }
+
         // Pawn claims the centre, or gains space on the wing.
         if (moving.type == PieceType.PAWN && captured == null) {
             val destRank = rankOf(move.to)
@@ -598,6 +673,74 @@ object CoachText {
         if (analysis.mateWhite != null || analysis.secondMateWhite != null) return null
         val gap = (moverExpected(analysis.evalWhiteCp, mover) - moverExpected(secondCp, mover)) * 100.0
         return if (gap >= 0) gap.roundToInt() else 0
+    }
+
+    /** "the king" / "the rook and the king" / "the queen, the rook and the pawn". */
+    private fun List<String>.joinForkNames(): String = when (size) {
+        0 -> ""
+        1 -> first()
+        2 -> "$first and ${this[1]}"
+        else -> dropLast(1).joinToString(", ") + " and ${last()}"
+    }
+
+    private data class ForkInfo(val targetNames: List<String>, val wonText: String)
+
+    /**
+     * If [move] in [position] leaves the moved piece forking enemy
+     * pieces — attacking two of them at once (a royal fork counts the
+     * king as one target; a pawn forks both of its two attacked
+     * squares) — returns the forked target names (most valuable first)
+     * and what the fork wins ("material" when even the cheapest forked
+     * piece is a minor piece or better, otherwise "a pawn").
+     */
+    private fun forkInfo(position: Position, move: Move): ForkInfo? {
+        val moving = position.pieceAt(move.from) ?: return null
+        if (moving.type == PieceType.KING) return null
+        val after = runCatching { position.apply(move) }.getOrNull() ?: return null
+        val targets = pieceAttackSquares(after, move.to)
+            .mapNotNull { square ->
+                after.pieceAt(square)
+                    ?.takeIf { it.color != moving.color }
+                    ?.let { square to it }
+            }
+        if (targets.size < 2) return null
+        val nonKing = targets.filter { it.second.type != PieceType.KING }
+        if (nonKing.isEmpty()) return null
+        val hasKing = targets.any { it.second.type == PieceType.KING }
+        val valuableCount = nonKing.count { pieceValue(it.second.type) >= 300 }
+        val isFork = when {
+            moving.type == PieceType.PAWN -> true
+            hasKing -> true
+            valuableCount >= 2 -> true
+            else -> false
+        }
+        if (!isFork) return null
+        val minNonKingValue = nonKing.minOf { pieceValue(it.second.type) }
+        val wonText = if (minNonKingValue >= 300) "material" else "a pawn"
+        val names = targets
+            .sortedByDescending { pieceValue(it.second.type) }
+            .map { (_, piece) ->
+                if (piece.type == PieceType.KING) "the king" else "the ${pieceName(piece.type)}"
+            }
+        return ForkInfo(names, wonText)
+    }
+
+    /** Name of the enemy piece giving check to [color]'s king, e.g. "queen". */
+    private fun checkingPieceName(position: Position, color: Color): String {
+        val kingSquare = position.board.indexOfFirst { piece ->
+            piece?.type == PieceType.KING && piece.color == color
+        }
+        if (kingSquare < 0) return "piece"
+        return position.board.withIndex().firstNotNullOfOrNull { (square, piece) ->
+            if (
+                piece != null && piece.color != color &&
+                pieceAttackSquares(position, square).contains(kingSquare)
+            ) {
+                pieceName(piece.type)
+            } else {
+                null
+            }
+        } ?: "piece"
     }
 
     private fun captureOfferExists(after: Position, playedMove: Move): Boolean {

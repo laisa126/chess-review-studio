@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.util.Locale
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import studio.chessreview.app.chess.Color
 import studio.chessreview.app.chess.GameStatus
@@ -196,7 +199,22 @@ data class ChessUiState(
     val chessComUsername: String = "",
     val chessComGames: List<ChessComGameSummary> = emptyList(),
     val isLoadingChessCom: Boolean = false,
-    val chessComError: String = ""
+    val chessComError: String = "",
+    /**
+     * Games kept in local storage (internal app storage) after being
+     * imported/reviewed, most recent first. The landing screen lists
+     * these under "Recent reviews" so a reviewed game is one tap away
+     * again — even after the app was closed or the process killed.
+     */
+    val storedGames: List<StoredGameSummary> = emptyList(),
+    /**
+     * The user's linked Chess.com account (public username only — no
+     * password is ever asked for or stored). When set, the app loads
+     * that account's latest games automatically on open.
+     */
+    val linkedChessComUsername: String = "",
+    val linkedAvatarUrl: String = "",
+    val linkedProfileUrl: String = ""
 ) {
     val displayIndex: Int
         get() = scanPreviewIndex ?: currentIndex
@@ -208,13 +226,27 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     private val boardPrefs = application.getSharedPreferences("board_settings", 0)
 
+    // Reviewed games + linked account live in internal storage so they
+    // survive the app/process being closed. Loading is guarded: a
+    // missing or corrupt store simply starts with an empty library.
+    private val reviewedStore = ReviewedGamesStore(
+        File(application.filesDir, "reviewed_games/library.txt")
+    )
+    private val initialLibrary: StoredLibrary =
+        runCatching { reviewedStore.load() }.getOrDefault(StoredLibrary())
+
     private val _uiState = MutableStateFlow(
         ChessUiState(
             flipped = boardPrefs.getBoolean("pov_flipped", false),
             preferredFlipped = boardPrefs.getBoolean("pov_flipped", false),
             soundEnabled = boardPrefs.getBoolean("sound_enabled", true),
             showArrows = boardPrefs.getBoolean("show_arrows", true),
-            animateMoves = boardPrefs.getBoolean("animate_moves", true)
+            animateMoves = boardPrefs.getBoolean("animate_moves", true),
+            chessComUsername = initialLibrary.linkedUsername,
+            storedGames = initialLibrary.games.map { it.summary() },
+            linkedChessComUsername = initialLibrary.linkedUsername,
+            linkedAvatarUrl = initialLibrary.linkedAvatarUrl,
+            linkedProfileUrl = initialLibrary.linkedProfileUrl
         )
     )
     val uiState: StateFlow<ChessUiState> = _uiState
@@ -227,9 +259,288 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     private var scanJob: Job? = null
     private var generation = 0
 
-    // No game is loaded on launch: the app opens on the import/options
-    // landing screen and the board only appears once a game is imported
-    // (paste, file, sample game, or Chess.com).
+    // Local-storage mirror: full stored records (PGN + cached analysis),
+    // the linked account, and the last session to restore on next launch.
+    private val libraryGames: MutableList<StoredGame> = initialLibrary.games.toMutableList()
+    private var lastGameId: String = initialLibrary.lastGameId
+    private var lastPly: Int = initialLibrary.lastPly
+    private var currentGameSource: String = "Imported game"
+    private var restoringSession: Boolean = false
+    private var suppressNextPersist: Boolean = false
+    private val saveMutex = Mutex()
+    private var navSaveJob: Job? = null
+
+    init {
+        restoreLastSession()
+    }
+
+    // On launch (including after the process was killed while the app
+    // was in the background) the app restores the last reviewed game at
+    // the ply it was left on, with its cached analysis — no re-scan, no
+    // crash, nothing lost. A linked Chess.com account also refreshes
+    // its latest games in the background so they are listed on open.
+    private fun restoreLastSession() {
+        val linked = initialLibrary.linkedUsername.trim()
+        if (linked.isNotBlank()) {
+            fetchChessComGames(linked)
+        }
+        val record = libraryGames.firstOrNull { it.id == lastGameId } ?: return
+        installStoredGame(record, "Welcome back — restored your last review.", record.currentPly)
+    }
+
+    /**
+     * Reopens a stored game exactly as it was left: PGN, board POV,
+     * position and every cached Stockfish analysis/label, so navigating
+     * needs no engine until a missing position is opened.
+     */
+    private fun installStoredGame(record: StoredGame, message: String, ply: Int) {
+        viewModelScope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                runCatching { PgnParser.parseGames(record.pgn) }.getOrNull()?.firstOrNull()
+            } ?: return@launch
+            parsedGames = listOf(restored)
+            currentGameSource = record.source.ifBlank { "Reviewed game" }
+            restoringSession = true
+            selectParsedGame(
+                index = 0,
+                autoAnalyzeCurrent = false,
+                message = message,
+                perspectiveUsername = record.perspectiveUsername.takeIf { it.isNotBlank() },
+                initialFlipped = record.flipped
+            )
+            positionAnalyses.clear()
+            positionAnalyses.putAll(record.analyses)
+            moveLabels.clear()
+            moveLabels.putAll(record.labels)
+            val loaded = _uiState.value.game
+            _uiState.update {
+                it.copy(
+                    analyses = record.analyses,
+                    moveLabels = record.labels,
+                    summaryText = record.summaryText.ifBlank {
+                        loaded?.let { game -> buildSummary(game) }.orEmpty()
+                    }
+                )
+            }
+            restoringSession = false
+            lastGameId = record.id
+            lastPly = ply.coerceIn(0, record.moveCount)
+            goTo(lastPly)
+            fetchStoredGameAvatars(record)
+            saveLibraryAsync()
+        }
+    }
+
+    /** Reopens a game from "Recent reviews" on the landing screen. */
+    fun openStoredGame(id: String) {
+        val record = libraryGames.firstOrNull { it.id == id } ?: return
+        installStoredGame(record, "Reopened ${record.title}.", record.currentPly)
+    }
+
+    /** Removes a game from local storage (and unloads it if it is open). */
+    fun deleteStoredGame(id: String) {
+        val removed = libraryGames.removeAll { it.id == id }
+        if (!removed) return
+        if (lastGameId == id) {
+            lastGameId = libraryGames.firstOrNull()?.id.orEmpty()
+            lastPly = libraryGames.firstOrNull()?.currentPly ?: 0
+        }
+        _uiState.update { it.copy(storedGames = libraryGames.map { game -> game.summary() }) }
+        val currentPgnId = _uiState.value.game?.let { game ->
+            runCatching {
+                storedGameIdForPgn(
+                    PgnParser.toPgn(
+                        PgnGame(game.headers, game.startPosition, game.moves, game.sans, game.result, game.clocks)
+                    )
+                )
+            }.getOrNull()
+        }
+        if (currentPgnId == id) {
+            suppressNextPersist = true
+            unloadGame()
+            suppressNextPersist = false
+        }
+        saveLibraryAsync()
+    }
+
+    private fun fetchStoredGameAvatars(record: StoredGame) {
+        fetchChessComAvatars(
+            ChessComGameSummary(
+                pgn = record.pgn,
+                whiteUsername = record.whiteUsername,
+                blackUsername = record.blackUsername,
+                whiteRating = null,
+                blackRating = null,
+                whiteResult = "",
+                blackResult = "",
+                timeClass = "",
+                rated = false,
+                endTimeSec = record.reviewedAtMs / 1000
+            ),
+            record.perspectiveUsername
+        )
+    }
+
+    /**
+     * Persists the currently loaded game (PGN + cached analysis so far)
+     * into local storage and remembers it as the last session. Called on
+     * import, during/after scans, on navigation and on move edits, so
+     * leaving the app at any moment loses nothing. Never throws.
+     */
+    private fun persistSession(updateTimestamp: Boolean = false, writeNow: Boolean = true) {
+        if (restoringSession || suppressNextPersist) return
+        val state = _uiState.value
+        val game = state.game
+        if (game == null) {
+            saveLibraryAsync()
+            return
+        }
+        val pgnText = runCatching {
+            PgnParser.toPgn(
+                PgnGame(game.headers, game.startPosition, game.moves, game.sans, game.result, game.clocks)
+            )
+        }.getOrNull() ?: return
+        val id = storedGameIdForPgn(pgnText)
+        val existing = libraryGames.firstOrNull { it.id == id }
+        val record = StoredGame(
+            id = id,
+            title = game.title,
+            whiteUsername = game.headers["White"]?.trim().orEmpty(),
+            blackUsername = game.headers["Black"]?.trim().orEmpty(),
+            result = game.result,
+            source = currentGameSource,
+            perspectiveUsername = state.perspectiveUsername,
+            flipped = state.flipped,
+            currentPly = state.currentIndex,
+            moveCount = game.moves.size,
+            reviewedAtMs = if (!updateTimestamp && existing != null) {
+                existing.reviewedAtMs
+            } else {
+                System.currentTimeMillis()
+            },
+            pgn = pgnText,
+            analyses = positionAnalyses.toMap(),
+            labels = moveLabels.toMap(),
+            summaryText = state.summaryText
+        )
+        libraryGames.removeAll { it.id == id }
+        libraryGames.add(0, record)
+        while (libraryGames.size > MAX_STORED_GAMES) {
+            libraryGames.removeAt(libraryGames.lastIndex)
+        }
+        lastGameId = id
+        lastPly = record.currentPly
+        _uiState.update { it.copy(storedGames = libraryGames.map { stored -> stored.summary() }) }
+        saveLibraryAsync(writeNow = writeNow)
+    }
+
+    private fun saveLibraryAsync(writeNow: Boolean = true) {
+        val linked = _uiState.value
+        val snapshot = StoredLibrary(
+            games = libraryGames.toList(),
+            linkedUsername = linked.linkedChessComUsername,
+            linkedAvatarUrl = linked.linkedAvatarUrl,
+            linkedProfileUrl = linked.linkedProfileUrl,
+            lastGameId = lastGameId,
+            lastPly = lastPly
+        )
+        if (writeNow) {
+            navSaveJob?.cancel()
+            navSaveJob = null
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching {
+                    saveMutex.withLock { reviewedStore.save(snapshot) }
+                }
+            }
+        } else {
+            // Navigation taps only move the saved ply: debounce the file
+            // write briefly instead of rewriting the library per tap.
+            navSaveJob?.cancel()
+            navSaveJob = viewModelScope.launch {
+                kotlinx.coroutines.delay(900)
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        saveMutex.withLock { reviewedStore.save(snapshot) }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Links a Chess.com account by its public username. Chess.com's
+     * public API needs no password (and none is ever asked for): the
+     * profile is fetched and checked, the username/avatar are stored
+     * locally, and the account's latest games are loaded right away and
+     * again automatically on every later open.
+     */
+    fun linkChessComAccount(username: String) {
+        val user = username.trim().trimStart('@')
+        if (user.isBlank()) {
+            _uiState.update { it.copy(chessComError = "Enter your Chess.com username.") }
+            return
+        }
+        if (user.length > 30 || user.any { it.isWhitespace() }) {
+            _uiState.update { it.copy(chessComError = "That does not look like a Chess.com username.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoadingChessCom = true, chessComError = "", chessComUsername = user)
+            }
+            try {
+                val profile = withContext(Dispatchers.IO) { ChessComClient.fetchProfile(user) }
+                _uiState.update {
+                    it.copy(
+                        linkedChessComUsername = profile.username,
+                        linkedAvatarUrl = profile.avatarUrl,
+                        linkedProfileUrl = profile.profileUrl,
+                        chessComUsername = profile.username,
+                        message = "Linked Chess.com account @${profile.username}."
+                    )
+                }
+                saveLibraryAsync()
+                fetchChessComGames(profile.username)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingChessCom = false,
+                        chessComError = "Could not link @$user — check the username and your connection. (${e.message ?: "network error"})"
+                    )
+                }
+            }
+        }
+    }
+
+    /** Dialog submit: links when the name differs, otherwise just refetches. */
+    fun submitChessComUsername(username: String) {
+        val user = username.trim().trimStart('@')
+        val linked = _uiState.value.linkedChessComUsername.trim()
+        if (user.isBlank()) {
+            _uiState.update { it.copy(chessComError = "Enter your Chess.com username.") }
+        } else if (user.equals(linked, ignoreCase = true)) {
+            fetchChessComGames(user)
+        } else {
+            linkChessComAccount(user)
+        }
+    }
+
+    /** Unlinks the Chess.com account and forgets it from local storage. */
+    fun unlinkChessComAccount() {
+        _uiState.update {
+            it.copy(
+                linkedChessComUsername = "",
+                linkedAvatarUrl = "",
+                linkedProfileUrl = "",
+                chessComGames = emptyList(),
+                chessComError = "",
+                message = "Chess.com account unlinked."
+            )
+        }
+        saveLibraryAsync()
+    }
 
     fun importText(
         text: String,
@@ -239,6 +550,12 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         headerOverrides: Map<String, String> = emptyMap()
     ) {
         try {
+            currentGameSource = when {
+                source.equals("file", ignoreCase = true) -> "Opened file"
+                source.equals("sample game", ignoreCase = true) -> "Sample game"
+                source.contains("chess.com", ignoreCase = true) -> source
+                else -> "Pasted PGN"
+            }
             parsedGames = PgnParser.parseGames(text)
             val message = if (parsedGames.size > 1) {
                 "Loaded ${parsedGames.size} games from $source. Showing Game 1."
@@ -308,6 +625,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     fun importChessComGame(game: ChessComGameSummary) {
         val searchedUser = _uiState.value.chessComUsername.trim()
+            .ifBlank { _uiState.value.linkedChessComUsername.trim() }
         // The picked Chess.com game opens from the searched player's side:
         // White at the bottom when they played White, Black at the bottom
         // when they played Black — detected independently for every picked
@@ -413,6 +731,10 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun unloadGame() {
+        // Leaving the review keeps the game (and how far the scan got) in
+        // local storage, so it can be reopened from Recent reviews and is
+        // still there after the app is closed.
+        persistSession()
         scanJob?.cancel()
         currentJob?.cancel()
         _uiState.update { st ->
@@ -426,9 +748,15 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 showArrows = st.showArrows,
                 animateMoves = st.animateMoves,
                 chessComUsername = st.chessComUsername,
+                chessComGames = st.chessComGames,
+                storedGames = libraryGames.map { it.summary() },
+                linkedChessComUsername = st.linkedChessComUsername,
+                linkedAvatarUrl = st.linkedAvatarUrl,
+                linkedProfileUrl = st.linkedProfileUrl,
                 engineStatus = st.engineStatus
             )
         }
+        currentGameSource = "Imported game"
     }
 
     fun goToStart() = goTo(0)
@@ -454,6 +782,9 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         syncCurrentTexts(target)
+        // Remember where the review was left, so reopening (here or after
+        // a relaunch) lands on this ply again.
+        persistSession(writeNow = false)
         if (_uiState.value.autoAnalyze && positionAnalyses[target] == null) {
             analyzeCurrent()
         }
@@ -575,6 +906,9 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                                 summaryText = buildSummary(game)
                             )
                         }
+                        // Save scan progress as it grows, so closing the
+                        // app mid-scan keeps everything analysed so far.
+                        if (index % 5 == 4 || index == game.positions.lastIndex) persistSession()
                         if (index == anchoredIndex) syncCurrentTexts(index)
                     }
                 }
@@ -593,6 +927,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                         message = "Game scanned with native Stockfish (${preset.label})."
                     )
                 }
+                persistSession()
                 syncCurrentTexts(anchoredIndex)
             } catch (e: CancellationException) {
                 if (gen == generation) {
@@ -609,6 +944,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                             message = "Scan stopped."
                         )
                     }
+                    persistSession()
                     syncCurrentTexts(anchoredIndex)
                 }
                 throw e
@@ -630,6 +966,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun stopAnalysis() {
+        persistSession()
         scanJob?.cancel()
         currentJob?.cancel()
         engine.stop()
@@ -685,6 +1022,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                     isSearching = false
                 )
             }
+            persistSession()
             syncCurrentTexts(index)
         } catch (e: CancellationException) {
             if (gen == generation) {
@@ -865,6 +1203,9 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 message = message ?: "Loaded ${loaded.title}."
             )
         }
+        // Keep the imported game in local storage right away (unless this
+        // load is itself a restore, which manages persistence separately).
+        persistSession(updateTimestamp = true)
         if (autoAnalyzeCurrent && _uiState.value.autoAnalyze && loaded.moves.isNotEmpty()) {
             // Loading a game scans the entire game once, in a single
             // pass; every position's result is cached from that pass,
@@ -935,6 +1276,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         syncCurrentTexts(index + 1)
+        persistSession()
         if (_uiState.value.autoAnalyze) analyzeCurrent()
     }
 
@@ -1242,6 +1584,22 @@ private object ChessComClient {
         return body.optString("avatar")
     }
 
+    /**
+     * Public Chess.com profile for [username] (canonical username,
+     * avatar, profile URL). Throws on 404 so account linking can tell
+     * the user the name does not exist. No password is ever involved:
+     * Chess.com profiles and games are public via this API.
+     */
+    fun fetchProfile(username: String): ChessComProfile {
+        val encoded = URLEncoder.encode(username.trim(), "UTF-8")
+        val body = JSONObject(getText("https://api.chess.com/pub/player/$encoded"))
+        return ChessComProfile(
+            username = body.optString("username").ifBlank { username.trim() },
+            avatarUrl = body.optString("avatar"),
+            profileUrl = body.optString("url")
+        )
+    }
+
     fun fetchLatestGames(username: String): List<ChessComGameSummary> {
         val encoded = URLEncoder.encode(username, "UTF-8")
         val archivesBody = JSONObject(
@@ -1249,30 +1607,55 @@ private object ChessComClient {
         )
         val archives = archivesBody.optJSONArray("archives") ?: return emptyList()
         if (archives.length() == 0) return emptyList()
-        val latestUrl = archives.optString(archives.length() - 1)
-        if (latestUrl.isBlank()) return emptyList()
-        val gamesBody = JSONObject(getText(latestUrl))
-        val games = gamesBody.optJSONArray("games") ?: return emptyList()
+        // The newest archive month can be nearly empty early in the
+        // month, so merge the latest two archives and de-duplicate.
+        val archiveUrls = (0 until archives.length())
+            .map { archives.optString(it) }
+            .filter { it.isNotBlank() }
+            .takeLast(2)
         val result = mutableListOf<ChessComGameSummary>()
-        for (i in games.length() - 1 downTo 0) {
-            val g = games.optJSONObject(i) ?: continue
-            val pgn = g.optString("pgn")
-            if (pgn.isBlank()) continue
-            val white = g.optJSONObject("white")
-            val black = g.optJSONObject("black")
-            result += ChessComGameSummary(
-                pgn = pgn,
-                whiteUsername = white?.optString("username").orEmpty(),
-                blackUsername = black?.optString("username").orEmpty(),
-                whiteRating = white?.optInt("rating")?.takeIf { it > 0 },
-                blackRating = black?.optInt("rating")?.takeIf { it > 0 },
-                whiteResult = white?.optString("result").orEmpty(),
-                blackResult = black?.optString("result").orEmpty(),
-                timeClass = g.optString("time_class"),
-                rated = g.optBoolean("rated", false),
-                endTimeSec = g.optLong("end_time", 0L)
-            )
+        for (archiveUrl in archiveUrls) {
+            val gamesBody = JSONObject(getText(archiveUrl))
+            val games = gamesBody.optJSONArray("games") ?: continue
+            for (i in games.length() - 1 downTo 0) {
+                val g = games.optJSONObject(i) ?: continue
+                val pgn = g.optString("pgn")
+                if (pgn.isBlank()) continue
+                val white = g.optJSONObject("white")
+                val black = g.optJSONObject("black")
+                result += ChessComGameSummary(
+                    pgn = pgn,
+                    whiteUsername = white?.optString("username").orEmpty(),
+                    blackUsername = black?.optString("username").orEmpty(),
+                    whiteRating = white?.optInt("rating")?.takeIf { it > 0 },
+                    blackRating = black?.optInt("rating")?.takeIf { it > 0 },
+                    whiteResult = white?.optString("result").orEmpty(),
+                    blackResult = black?.optString("result").orEmpty(),
+                    timeClass = g.optString("time_class"),
+                    rated = g.optBoolean("rated", false),
+                    endTimeSec = g.optLong("end_time", 0L)
+                )
+            }
         }
-        return result
+        return mergeChessComGames(result)
     }
 }
+
+data class ChessComProfile(
+    val username: String,
+    val avatarUrl: String,
+    val profileUrl: String
+)
+
+/** Most games kept in local storage; older ones drop off the recent list. */
+internal const val MAX_STORED_GAMES = 30
+
+/**
+ * De-duplicates games fetched from overlapping Chess.com monthly
+ * archives, newest first, capped for the landing-screen list.
+ */
+internal fun mergeChessComGames(games: List<ChessComGameSummary>): List<ChessComGameSummary> =
+    games.distinctBy { game ->
+        "${game.endTimeSec}|${game.whiteUsername.lowercase()}|" +
+            "${game.blackUsername.lowercase()}|${game.pgn.hashCode()}"
+    }.sortedByDescending { it.endTimeSec }.take(24)

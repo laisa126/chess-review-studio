@@ -30,6 +30,25 @@ class CoachTextTest {
         )
     }
 
+    private fun gameFromFen(fen: String, sans: List<String>): LoadedGame {
+        var position = Position.fromFen(fen)
+        val startPosition = position
+        val moves = mutableListOf<Move>()
+        for (san in sans) {
+            val move = position.moveFromSan(san)
+            moves += move
+            position = position.apply(move)
+        }
+        return LoadedGame(
+            title = "Test",
+            headers = emptyMap(),
+            startPosition = startPosition,
+            moves = moves,
+            sans = sans,
+            result = "*"
+        )
+    }
+
     private fun analysis(
         fen: String = Position.START_FEN,
         evalWhiteCp: Int? = 0,
@@ -304,5 +323,104 @@ class CoachTextTest {
             userColor = studio.chessreview.app.chess.Color.BLACK
         )
         assertTrue(body, body.contains("You are losing material this way."))
+    }
+
+    // Reference patterns from the newest screenshots: the Kh6 blunder
+    // where both sides' tactics are forks, and Kg7 as the best move
+    // stepping the king out of check.
+
+    @Test
+    fun blunderAllowingAForkNamesBothForks() {
+        // Black to move. ...Nc2 would royal-fork Ke1/Ra1 (and the a3
+        // pawn, so Black wins a pawn); the played ...h6 instead lets
+        // White reply Nc7+, forking Ke8 and Ra8 — Black loses material.
+        val fen = "r3k3/pp1ppppp/8/1N6/1n6/P7/8/R3K3 b - - 0 1"
+        val game = gameFromFen(fen, listOf("h6"))
+        val analyses = mapOf(
+            0 to analysis(
+                fen = fen,
+                evalWhiteCp = -400,
+                bestMove = "b4c2",
+                bestSan = "Nc2+"
+            ),
+            1 to analysis(
+                fen = game.positions[1].toFen(),
+                evalWhiteCp = 900,
+                bestMove = "b5c7",
+                bestSan = "Nc7+"
+            )
+        )
+        val labels = mapOf(0 to MoveLabel("Blunder", 900, "b4c2", 0.0))
+
+        assertEquals(
+            "h6 is a blunder",
+            CoachText.headline(game, analyses, labels, ply = 1)
+        )
+        val body = CoachText.body(
+            game, analyses, labels, ply = 1,
+            userColor = studio.chessreview.app.chess.Color.BLACK
+        )
+        assertTrue(
+            body,
+            body.contains("You permitted the opponent to win material through an eventual fork.")
+        )
+        assertTrue(
+            body,
+            body.contains("You had an opportunity to win a pawn through an eventual fork.")
+        )
+    }
+
+    @Test
+    fun kingEscapingCheckUsesReferenceWording() {
+        // Black king on e8 is in check from the queen on h5; Kd8 steps
+        // out of check and is the best move.
+        val fen = "4k3/8/8/7Q/8/8/8/4K3 b - - 0 1"
+        val game = gameFromFen(fen, listOf("Kd8"))
+        val analyses = mapOf(
+            0 to analysis(
+                fen = fen,
+                evalWhiteCp = -325,
+                bestMove = "e8d8",
+                bestSan = "Kd8",
+                pvSan = listOf("Kd8", "a3")
+            ),
+            1 to analysis(fen = game.positions[1].toFen(), evalWhiteCp = -310)
+        )
+        val labels = labelsOf(0 to "Best")
+
+        val body = CoachText.body(
+            game, analyses, labels, ply = 1,
+            userColor = studio.chessreview.app.chess.Color.BLACK
+        )
+        assertEquals(
+            "You step your king away from the checking queen.",
+            body
+        )
+    }
+
+    @Test
+    fun playedForkIsNamedAsAForKWithItsTargets() {
+        // White Nc7+ forks the black king on e8 and rook on a8.
+        val fen = "r3k3/pp1ppppp/8/1N6/1n6/P7/8/R3K3 w - - 0 1"
+        val game = gameFromFen(fen, listOf("Nc7+"))
+        val analyses = mapOf(
+            0 to analysis(
+                fen = fen,
+                evalWhiteCp = 900,
+                bestMove = "b5c7",
+                bestSan = "Nc7+"
+            ),
+            1 to analysis(fen = game.positions[1].toFen(), evalWhiteCp = 920)
+        )
+        val labels = labelsOf(0 to "Best")
+
+        val body = CoachText.body(
+            game, analyses, labels, ply = 1,
+            userColor = studio.chessreview.app.chess.Color.WHITE
+        )
+        assertTrue(
+            body,
+            body.contains("You fork the king and the rook with your knight.")
+        )
     }
 }

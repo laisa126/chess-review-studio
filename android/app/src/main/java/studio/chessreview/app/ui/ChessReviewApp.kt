@@ -328,7 +328,12 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         onChessCom = { showChessComDialog = true },
                         onPaste = { showPasteDialog = true },
                         onOpenFile = openFilePicker,
-                        onSample = { viewModel.loadSample() }
+                        onSample = { viewModel.loadSample() },
+                        onOpenStoredGame = { viewModel.openStoredGame(it) },
+                        onRemoveStoredGame = { viewModel.deleteStoredGame(it) },
+                        onOpenChessComGame = { viewModel.importChessComGame(it) },
+                        onUnlinkAccount = { viewModel.unlinkChessComAccount() },
+                        onRefreshAccount = { viewModel.fetchChessComGames(state.linkedChessComUsername) }
                     )
                 }
             } else {
@@ -554,11 +559,11 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             body = coachBodyText,
                             tailAtTop = coachBodyText.isNotBlank() || displayIndex == 0,
                             headlineSymbol = when {
-                                reviewTab == ReviewTab.BEST -> "★"
-                                retrySolvedHere && quizKind == QuizKind.NONE -> "★"
+                                reviewTab == ReviewTab.BEST -> "star"
+                                retrySolvedHere && quizKind == QuizKind.NONE -> "star"
                                 quizKind == QuizKind.RETRY -> "?"
                                 quizKind == QuizKind.SKILL ->
-                                    if (activeDrill?.category == "Opening Moves") "📖" else "★"
+                                    if (activeDrill?.category == "Opening Moves") "book" else "star"
                                 else -> badgeSymbol
                             },
                             headlineColor = when {
@@ -876,20 +881,37 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     }
 
     if (showChessComDialog && state.chessComGames.isEmpty()) {
-        var chessComUsername by remember { mutableStateOf(state.chessComUsername) }
+        var chessComUsername by remember {
+            mutableStateOf(state.chessComUsername.ifBlank { state.linkedChessComUsername })
+        }
+        val linkedUsername = state.linkedChessComUsername.trim()
         ChessDialogShell(
-            title = "Import from Chess.com",
+            title = if (linkedUsername.isBlank()) "Link your Chess.com account" else "Chess.com account",
             onDismiss = { showChessComDialog = false },
-            confirmText = "Fetch games",
-            onConfirm = { viewModel.fetchChessComGames(chessComUsername) },
+            confirmText = if (linkedUsername.isBlank()) "Link & fetch games" else "Fetch games",
+            onConfirm = { viewModel.submitChessComUsername(chessComUsername) },
             confirmEnabled = !state.isLoadingChessCom && chessComUsername.isNotBlank()
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Enter a Chess.com username to load their most recent games.",
+                    text = if (linkedUsername.isBlank()) {
+                        "Enter your Chess.com username to link it. Your latest games will then be listed on the home screen every time you open the app. No password is ever needed or stored."
+                    } else {
+                        "Linked as @$linkedUsername — your latest games load automatically on open. Enter a different username to switch accounts."
+                    },
                     color = CmMuted,
                     fontSize = 15.sp, lineHeight = 21.sp
                 )
+                if (linkedUsername.isNotBlank()) {
+                    TextButton(
+                        onClick = {
+                            viewModel.unlinkChessComAccount()
+                            chessComUsername = ""
+                        }
+                    ) {
+                        Text("Unlink @$linkedUsername", color = Color(0xFFFF7769), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 ChessDialogTextField(
                     value = chessComUsername,
                     onValueChange = { chessComUsername = it },
@@ -1010,7 +1032,12 @@ private fun LandingHeader(onSettings: () -> Unit) {
                 .border(1.dp, CmBorder, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text("♞", fontSize = 24.sp, color = CmAccent)
+            Image(
+                painter = painterResource(R.drawable.piece_wn),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(28.dp)
+            )
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Wordmark()
@@ -1138,6 +1165,204 @@ private fun PresetCardView(
 }
 
 @Composable
+private fun epochDayLabel(epochMs: Long): String {
+    if (epochMs <= 0L) return ""
+    val format = java.text.SimpleDateFormat("d MMM yyyy", Locale.US)
+    return format.format(java.util.Date(epochMs * if (epochMs < 10_000_000_000L) 1000L else 1L))
+}
+
+/**
+ * Landing-screen account card. Unlinked: a single green "Link your
+ * Chess.com account" button. Linked: the real Chess.com avatar (loaded
+ * from Chess.com's API, like player avatars), the username, and
+ * Refresh/Unlink actions; the account's games list below loads
+ * automatically on every open.
+ */
+@Composable
+private fun LinkedAccountCard(
+    state: ChessUiState,
+    onLink: () -> Unit,
+    onUnlink: () -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val linked = state.linkedChessComUsername.trim()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(CmStrengthBrush)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (linked.isBlank()) {
+            Text(
+                text = "Link your Chess.com account",
+                color = CmText,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1
+            )
+            Text(
+                text = "Your latest Chess.com games will be listed here every time you open the app — just tap one to review it. No password needed, only your public username.",
+                color = CmMuted,
+                fontSize = 13.sp,
+                lineHeight = 17.sp
+            )
+            GreenCtaButton(
+                text = "Link Chess.com account",
+                onClick = onLink,
+                fontSizeSp = 16f,
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(CmButtonBg)
+                        .border(1.dp, CmBorder, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = linked.take(1).uppercase(),
+                        color = CmText,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    if (state.linkedAvatarUrl.isNotBlank()) {
+                        RemoteAvatarImage(url = state.linkedAvatarUrl, modifier = Modifier.fillMaxSize())
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "@$linked",
+                        color = CmText,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (state.isLoadingChessCom) {
+                            "Loading your games…"
+                        } else {
+                            "Linked — your latest games load automatically"
+                        },
+                        color = CmMuted,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onRefresh, enabled = !state.isLoadingChessCom) {
+                    Text("Refresh games", color = CmAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                TextButton(onClick = onUnlink) {
+                    Text("Unlink", color = Color(0xFFFF7769), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+/** One of the linked account's Chess.com games on the landing screen. */
+@Composable
+private fun ChessComGameRow(
+    chessGame: ChessComGameSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(CmStrengthBrush)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = "${chessGame.whiteUsername} vs ${chessGame.blackUsername}",
+            color = CmText,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = listOfNotNull(
+                "${chessGame.whiteRating ?: "—"} vs ${chessGame.blackRating ?: "—"}",
+                chessGame.resultText.takeIf { it.isNotBlank() },
+                chessGame.timeClass.takeIf { it.isNotBlank() },
+                "rated".takeIf { chessGame.rated },
+                epochDayLabel(chessGame.endTimeSec).takeIf { it.isNotBlank() }
+            ).joinToString(" • "),
+            color = CmMuted,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** One locally stored reviewed game in "Recent reviews". */
+@Composable
+private fun StoredGameRow(
+    stored: StoredGameSummary,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(CmStrengthBrush)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (stored.whiteUsername.isNotBlank() && stored.blackUsername.isNotBlank()) {
+                    "${stored.whiteUsername} vs ${stored.blackUsername}"
+                } else {
+                    stored.title
+                },
+                color = CmText,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = listOfNotNull(
+                    stored.result.takeIf { it.isNotBlank() && it != "*" },
+                    "${stored.moveCount} moves",
+                    "analysed".takeIf { stored.hasAnalyses },
+                    stored.source.takeIf { it.isNotBlank() },
+                    epochDayLabel(stored.reviewedAtMs).takeIf { it.isNotBlank() }
+                ).joinToString(" • "),
+                color = CmMuted,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        TextButton(onClick = onRemove) {
+            Text("Remove", color = Color(0xFFFF7769), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 private fun LandingContent(
     state: ChessUiState,
     onPreset: (AnalysisPreset) -> Unit,
@@ -1148,12 +1373,47 @@ private fun LandingContent(
     onChessCom: () -> Unit,
     onPaste: () -> Unit,
     onOpenFile: () -> Unit,
-    onSample: () -> Unit
+    onSample: () -> Unit,
+    onOpenStoredGame: (String) -> Unit,
+    onRemoveStoredGame: (String) -> Unit,
+    onOpenChessComGame: (ChessComGameSummary) -> Unit,
+    onUnlinkAccount: () -> Unit,
+    onRefreshAccount: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
+        item {
+            LinkedAccountCard(
+                state = state,
+                onLink = onChessCom,
+                onUnlink = onUnlinkAccount,
+                onRefresh = onRefreshAccount,
+                modifier = Modifier.padding(horizontal = 12.dp).padding(top = 6.dp)
+            )
+        }
+        if (state.linkedChessComUsername.isNotBlank() && state.chessComGames.isNotEmpty()) {
+            item { SectionHeader("Your Chess.com games") }
+            items(state.chessComGames) { chessGame ->
+                ChessComGameRow(
+                    chessGame = chessGame,
+                    onClick = { onOpenChessComGame(chessGame) },
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+            }
+        }
+        if (state.storedGames.isNotEmpty()) {
+            item { SectionHeader("Recent reviews") }
+            items(state.storedGames, key = { it.id }) { stored ->
+                StoredGameRow(
+                    stored = stored,
+                    onClick = { onOpenStoredGame(stored.id) },
+                    onRemove = { onRemoveStoredGame(stored.id) },
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+            }
+        }
         item {
             LazyRow(
                 modifier = Modifier.padding(top = 6.dp),
@@ -2101,11 +2361,54 @@ private fun CheckerThumb(modifier: Modifier = Modifier) {
     }
 }
 
-private fun figurineSan(san: String, isWhite: Boolean): String {
-    if (san.isEmpty() || san.startsWith("O-O")) return san
-    val glyphs = if (isWhite) "♔♕♖♗♘♙" else "♚♛♜♝♞♟"
-    val idx = "KQRBNP".indexOf(san[0])
-    return if (idx >= 0) glyphs[idx] + san.substring(1) else san
+/** Piece a SAN token belongs to (pawn moves start with a file letter). */
+private fun sanPieceType(san: String): PieceType? {
+    if (san.isEmpty() || san.startsWith("O-O")) return null
+    return when (san[0]) {
+        'K' -> PieceType.KING
+        'Q' -> PieceType.QUEEN
+        'R' -> PieceType.ROOK
+        'B' -> PieceType.BISHOP
+        'N' -> PieceType.KNIGHT
+        in 'a'..'h' -> PieceType.PAWN
+        else -> null
+    }
+}
+
+/**
+ * SAN shown with the real PNG piece image instead of a unicode chess
+ * glyph (e.g. the white knight image followed by "f3").
+ */
+@Composable
+private fun FigurineSan(
+    san: String,
+    isWhite: Boolean,
+    color: Color,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    fontWeight: FontWeight,
+    modifier: Modifier = Modifier
+) {
+    val pieceType = sanPieceType(san)
+    val shownSan = if (pieceType != null && pieceType != PieceType.PAWN) san.substring(1) else san
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (pieceType != null) {
+            Image(
+                painter = painterResource(
+                    pieceDrawableRes(Piece(pieceType, if (isWhite) ChessColor.WHITE else ChessColor.BLACK))
+                ),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size((fontSize.value * 1.15f).dp)
+            )
+        }
+        Text(
+            text = shownSan,
+            color = color,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            maxLines = 1
+        )
+    }
 }
 
 private fun clockSeconds(raw: String?): Int? {
@@ -2265,12 +2568,12 @@ private fun MoveTicker(game: LoadedGame, state: ChessUiState, onSelect: (Int) ->
                         Spacer(Modifier.width(3.dp))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = figurineSan(game.sans[index], isWhite),
+                        FigurineSan(
+                            san = game.sans[index],
+                            isWhite = isWhite,
                             color = CmText,
                             fontSize = 15.sp,
-                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            maxLines = 1
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
                         )
                         if (selected) {
                             Box(
@@ -2317,12 +2620,12 @@ private fun MoveCaption(game: LoadedGame, state: ChessUiState, ply: Int, modifie
             maxLines = 1
         )
         Spacer(Modifier.width(5.dp))
-        Text(
-            text = figurineSan(san, isWhite),
+        FigurineSan(
+            san = san,
+            isWhite = isWhite,
             color = CmText,
             fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
+            fontWeight = FontWeight.Bold
         )
         if (label != null) {
             Spacer(Modifier.width(7.dp))
@@ -2542,12 +2845,21 @@ private fun SkillCard(
                 .background(CmAccent.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "⇄",
-                color = CmAccent,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(R.drawable.piece_wn),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(17.dp)
+                )
+                Spacer(Modifier.width(2.dp))
+                Image(
+                    painter = painterResource(R.drawable.piece_bn),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -2788,10 +3100,13 @@ private fun GameTabContent(
 private fun classificationSymbol(label: String?): String? = when (label) {
     "Brilliant" -> "!!"
     "Great" -> "!"
-    "Best" -> "★"
+    // Internal badge tokens ("star"/"book") render as real icon images;
+    // the punctuation tokens (!!, ?, ?!, ✓, ✕) are the reference app's
+    // own badge typography and render as text.
+    "Best" -> "star"
     "Excellent" -> "!"
     "Good" -> "✓"
-    "Book" -> "📖"
+    "Book" -> "book"
     "Inaccuracy" -> "?!"
     "Mistake" -> "?"
     "Miss" -> "✕"
@@ -2994,8 +3309,15 @@ private fun CoachBubbleSurface(
                                     .background(badgeColor),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (badgeIsBook) {
+                                if (badgeIsBook || badgeSymbol == "book") {
                                     BookGlyph(color = Color.White, modifier = Modifier.size(16.dp))
+                                } else if (badgeSymbol == "star") {
+                                    Icon(
+                                        Icons.Filled.Star,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
                                 } else {
                                     Text(
                                         text = badgeSymbol,
@@ -3489,13 +3811,22 @@ private fun SummaryClassRow(
                     .background(color),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = symbol,
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 12.sp,
-                    maxLines = 1
-                )
+                when (internalLabel) {
+                    "Best" -> Icon(
+                        Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    "Book" -> BookGlyph(color = Color.White, modifier = Modifier.size(15.dp))
+                    else -> Text(
+                        text = symbol,
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.sp,
+                        maxLines = 1
+                    )
+                }
             }
         }
         Text(
@@ -3599,10 +3930,10 @@ private fun SummaryScreen(
     val classRows = listOf(
         Triple("Brilliant", "!!", "Brilliant"),
         Triple("Great", "!", "Great"),
-        Triple("Best", "★", "Best"),
+        Triple("Best", "star", "Best"),
         Triple("Excellent", "!", "Excellent"),
         Triple("Good", "✓", "Good"),
-        Triple("Book", "📖", "Book"),
+        Triple("Book", "book", "Book"),
         Triple("Inaccuracy", "?!", "Inaccuracy"),
         Triple("Mistake", "?", "Mistake"),
         Triple("Miss", "✕", "Miss"),
@@ -3804,7 +4135,13 @@ private fun SummaryScreen(
                     onClick = { expanded = !expanded },
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
-                    Text("⌄", fontSize = 22.sp, color = CmMuted, modifier = Modifier.graphicsLayer { rotationZ = avgCpChevronRot })
+                    ChevronGlyph(
+                        left = false,
+                        color = CmMuted,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer { rotationZ = 90f + avgCpChevronRot }
+                    )
                 }
                 AnimatedVisibility(
                     visible = expanded,
