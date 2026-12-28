@@ -302,7 +302,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     } else {
         BoxWithConstraints(modifier = Modifier.fillMaxSize().background(ScreenBackgroundBrush).statusBarsPadding().navigationBarsPadding()) {
             val clocksVisible = game != null && hasClocks(game)
-            val chromeReserve = 396.dp + if (clocksVisible) 42.dp else 0.dp
+            val chromeReserve = 421.dp + if (clocksVisible) 42.dp else 0.dp
             val boardSize = minOf(maxWidth, (maxHeight - chromeReserve).coerceAtLeast(170.dp))
             if (game == null) {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -383,14 +383,16 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
 
                     MoveTicker(game = game, state = state, onSelect = { viewModel.goTo(it) })
 
-                    HorizontalEvalBar(
-                        whiteShare = evalWhiteShare(analysis),
+                    EvalCurve(
+                        analyses = state.analyses,
+                        totalPlies = game.moves.size,
+                        currentIndex = displayIndex,
                         evalText = evalChipText(analysis),
                         modifier = Modifier
                             .padding(horizontal = 17.dp)
                             .padding(top = 7.dp)
                             .fillMaxWidth()
-                            .height(21.dp)
+                            .height(46.dp)
                     )
 
                     if (displayIndex > 0) {
@@ -1297,32 +1299,141 @@ private fun GreenCtaButton(
         )
     }
 }
+/**
+ * Chess.com-style evaluation curve: a filled area chart tracing White's
+ * advantage (centipawns) across the whole game, with a zero midline. The
+ * current ply is marked with a vertical line and a dot. Mate scores are
+ * clamped to a visible range so the curve stays readable.
+ */
 @Composable
-private fun HorizontalEvalBar(whiteShare: Float, evalText: String, modifier: Modifier = Modifier) {
-    val animatedShare by animateFloatAsState(
-        whiteShare.coerceIn(0.03f, 0.97f),
-        tween(350),
-        label = "evalBarHShare"
+private fun EvalCurve(
+    analyses: Map<Int, PositionAnalysis>,
+    totalPlies: Int,
+    currentIndex: Int,
+    evalText: String,
+    modifier: Modifier = Modifier
+) {
+    val points = remember(analyses, totalPlies) {
+        // One point per position including the start (index 0) and the final
+        // position (index totalPlies).
+        val plies = if (totalPlies > 0) totalPlies + 1 else 1
+        List(plies) { ply ->
+            val a = analyses[ply]
+            val cp = when {
+                a == null -> null
+                a.mateWhite != null && a.mateWhite != 0 -> (a.mateWhite!!).times(100).coerceIn(-1200, 1200)
+                a.evalWhiteCp != null -> a.evalWhiteCp!!.coerceIn(-1200, 1200)
+                else -> null
+            }
+            cp
+        }
+    }
+    val animatedIndex by animateFloatAsState(
+        currentIndex.toFloat(),
+        tween(200),
+        label = "evalCurveIndex"
     )
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
             .background(Color(0xFF4C4847))
     ) {
-        Box(
-            Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(animatedShare)
-                .background(Color(0xFFF1F1F1))
-        )
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val padL = 6.dp.toPx()
+            val padR = 6.dp.toPx()
+            val padT = 4.dp.toPx()
+            val padB = 4.dp.toPx()
+            val plotW = (w - padL - padR).coerceAtLeast(1f)
+            val plotH = (h - padT - padB).coerceAtLeast(1f)
+            val midY = padT + plotH / 2f
+            // Map cp [-1200, 1200] to y [padT, midY] (negative) and [midY, padT+plotH] (positive).
+            val clamp = 1200f
+            fun yFor(cp: Float): Float {
+                val t = (cp / clamp).coerceIn(-1f, 1f)
+                return midY - t * (plotH / 2f)
+            }
+            val n = points.size
+            if (n > 1) {
+                // Build the step/line path across plies.
+                val path = Path()
+                var first = true
+                for (i in points.indices) {
+                    val cp = points[i] ?: continue
+                    val x = padL + (plotW * i / (n - 1))
+                    val y = yFor(cp.toFloat())
+                    if (first) {
+                        path.moveTo(x, y)
+                        first = false
+                    } else {
+                        path.lineTo(x, y)
+                    }
+                }
+                // Filled area between the curve and the zero midline.
+                val fill = Path()
+                var started = false
+                var lastX = 0f
+                for (i in points.indices) {
+                    val cp = points[i] ?: continue
+                    val x = padL + (plotW * i / (n - 1))
+                    val y = yFor(cp.toFloat())
+                    if (!started) {
+                        fill.moveTo(x, midY)
+                        fill.lineTo(x, y)
+                        started = true
+                    } else {
+                        fill.lineTo(x, y)
+                    }
+                    lastX = x
+                }
+                if (started) {
+                    fill.lineTo(lastX, midY)
+                    fill.close()
+                    drawPath(
+                        path = fill,
+                        color = Color(0xFF81B64C).copy(alpha = 0.28f)
+                    )
+                }
+                drawPath(path = path, color = Color(0xFF81B64C), style = Stroke(width = 2f))
+                // Zero midline.
+                drawLine(
+                    color = Color(0xFF6A6660),
+                    start = Offset(padL, midY),
+                    end = Offset(padL + plotW, midY),
+                    strokeWidth = 1f
+                )
+            }
+            // Current-ply marker.
+            if (totalPlies > 1 && animatedIndex > 0f) {
+                val idx = animatedIndex.toInt().coerceIn(0, n - 1)
+                val x = padL + (plotW * idx / (n - 1))
+                drawLine(
+                    color = Color(0xFFF1F1F1),
+                    start = Offset(x, padT),
+                    end = Offset(x, padT + plotH),
+                    strokeWidth = 1.5f
+                )
+                val cp = points.getOrNull(idx)
+                if (cp != null) {
+                    drawCircle(
+                        color = Color(0xFFF1F1F1),
+                        radius = 3.5f,
+                        center = Offset(x, yFor(cp.toFloat()))
+                    )
+                }
+            }
+        }
         if (evalText.isNotBlank()) {
             Text(
                 text = evalText,
-                color = if (animatedShare > 0.16f) Color(0xFF191919) else Color.White,
-                fontSize = 13.sp,
+                color = Color.White,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
-                modifier = Modifier.align(Alignment.CenterStart).padding(start = 9.dp)
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 8.dp)
             )
         }
     }
@@ -2060,18 +2171,6 @@ private fun classificationSymbol(label: String?): String? = when (label) {
     "Blunder" -> "??"
     else -> null
 }
-private fun evalWhiteShare(analysis: PositionAnalysis?): Float {
-    if (analysis != null) {
-        val mate = analysis.mateWhite
-        if (mate != null && mate != 0) return if (mate > 0) 0.97f else 0.03f
-        val cp = analysis.evalWhiteCp
-        if (cp != null) {
-            val share = 1.0 / (1.0 + Math.pow(10.0, -cp / 400.0))
-            return (0.04 + share * 0.92).toFloat()
-        }
-    }
-    return 0.5f
-}
 
 private fun evalChipText(analysis: PositionAnalysis?): String = when {
     analysis == null -> ""
@@ -2080,6 +2179,14 @@ private fun evalChipText(analysis: PositionAnalysis?): String = when {
     analysis.evalWhiteCp != null -> String.format(Locale.US, "%+.2f", analysis.evalWhiteCp / 100.0)
     else -> ""
 }
+
+/**
+ * Human-readable cp loss for coach/summary text. Mate swings encode as
+ * ~100000 cp internally (see mateToCp), which reads absurdly as a literal
+ * number, so those collapse to "mate swing"; ordinary losses cap at 1000.
+ */
+private fun cpLossText(cpLoss: Int): String =
+    if (cpLoss >= 10_000) "mate swing" else "${cpLoss.coerceAtMost(1000)} cp lost"
 
 private fun bestHeadline(state: ChessUiState, ply: Int): String {
     val analysis = state.analyses[ply] ?: return "Best move"
@@ -2148,14 +2255,14 @@ private fun coachBody(game: LoadedGame, state: ChessUiState, ply: Int): String {
         "Mistake", "Miss", "Blunder" -> {
             val bestText = if (!bestSan.isNullOrBlank()) "Best was $bestSan. " else ""
             if (label.label == "Miss") {
-                "${bestText}(${label.cpLoss} cp lost) — the tactic is missed."
+                "${bestText}(${cpLossText(label.cpLoss)}) — the tactic is missed."
             } else {
-                "${bestText}(${label.cpLoss} cp lost)"
+                "${bestText}(${cpLossText(label.cpLoss)})"
             }
         }
         "Excellent", "Good", "Inaccuracy" -> {
             val bestText = if (!bestSan.isNullOrBlank()) "Best was $bestSan. " else ""
-            "${bestText}(${label.cpLoss} cp lost)"
+            "${bestText}(${cpLossText(label.cpLoss)})"
         }
         else -> if (!bestSan.isNullOrBlank()) {
             "Best was $bestSan. Open Explain to scan the full game."
@@ -2746,7 +2853,7 @@ private fun SummaryScreen(
     val tacticMoment = worstMoves.firstOrNull {
         it.value.label == "Blunder" || it.value.label == "Mistake"
     }?.let { (index, label) ->
-        "${moveNumberLabel(game, index)} ${game.sans[index]} \u2022 ${label.label} (${label.cpLoss} cp lost)"
+        "${moveNumberLabel(game, index)} ${game.sans[index]} \u2022 ${label.label} (${cpLossText(label.cpLoss)})"
     }
 
     Column(
@@ -3178,7 +3285,7 @@ private fun SummaryScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${label.cpLoss} cp lost",
+                                        text = cpLossText(label.cpLoss),
                                         fontSize = 13.sp, lineHeight = 17.sp,
                                         color = CmMuted,
                                         maxLines = 1
@@ -3815,6 +3922,7 @@ private fun MoveList(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> U
             MovePlyCell(
                 san = "Start position",
                 moveLabel = null,
+                evalText = null,
                 selected = state.displayIndex == 0,
                 onClick = { onSelect(0) },
                 modifier = Modifier.fillMaxWidth()
@@ -3863,9 +3971,13 @@ private fun MoveCellForPly(
     if (ply == null) {
         Box(modifier = modifier.height(36.dp))
     } else {
+        // The eval shown next to a move is the engine's score for the
+        // position AFTER that move — Chess.com's move list convention.
+        val afterAnalysis = state.analyses[ply]
         MovePlyCell(
             san = game.sans[ply - 1],
             moveLabel = state.moveLabels[ply - 1],
+            evalText = evalChipText(afterAnalysis),
             selected = state.displayIndex == ply,
             onClick = { onSelect(ply) },
             modifier = modifier
@@ -3877,12 +3989,14 @@ private fun MoveCellForPly(
 private fun MovePlyCell(
     san: String,
     moveLabel: MoveLabel?,
+    evalText: String?,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Chess.com-style neutral cells: dark row, coloured classification dot,
-    // white move text; the current move sits on a raised grey cell.
+    // white move text; the current move sits on a raised grey cell. The
+    // post-move engine eval sits right-aligned in muted ink.
     val animatedColor by animateColorAsState(
         if (selected) Color(0xFF3A3633) else Color(0xFF2B2825),
         tween(200),
@@ -3918,8 +4032,19 @@ private fun MovePlyCell(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 color = CmText,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            if (!evalText.isNullOrBlank()) {
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = evalText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = CmMuted,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

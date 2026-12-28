@@ -1003,8 +1003,13 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 isTopMove && index >= 6 && expectedLoss <= thExcellent &&
                     secondCp != null && uniquenessGap >= 0.08 -> "Great"
                 missedMate || missedTactic -> "Miss"
-                isTopMove && expectedLoss <= thExcellent -> "Best"
-                expectedLoss <= thBest -> if (isTopMove) "Best" else "Excellent"
+                // The engine's own top move is never branded below Best: the
+                // after-position is a separate search, and when the two
+                // searches disagree on depth the raw expected-loss can make
+                // the best move look like a Good/Inaccuracy/Blunder — the
+                // single most "stupid engine" looking output there is.
+                isTopMove -> "Best"
+                expectedLoss <= thBest -> "Excellent"
                 expectedLoss <= thExcellent -> "Excellent"
                 expectedLoss <= thGood -> "Good"
                 expectedLoss <= thInaccuracy -> "Inaccuracy"
