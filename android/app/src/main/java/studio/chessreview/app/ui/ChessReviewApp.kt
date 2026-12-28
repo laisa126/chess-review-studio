@@ -67,8 +67,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Refresh
@@ -122,7 +120,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shadow
@@ -311,7 +308,6 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     LandingHeader(onSettings = { showSettingsSheet = true })
                     LandingContent(
-                        modifier = Modifier.weight(1f),
                         state = state,
                         onPreset = { viewModel.setPreset(it) },
                         onAutoAnalyze = { viewModel.setAutoAnalyze(it) },
@@ -322,16 +318,6 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         onPaste = { showPasteDialog = true },
                         onOpenFile = openFilePicker,
                         onSample = { viewModel.loadSample() }
-                    )
-                    BottomNav(
-                        tab = NavTab.HOME,
-                        onTab = { t ->
-                            when (t) {
-                                NavTab.HOME -> {}
-                                NavTab.REVIEW -> { if (game != null) showSummary = false }
-                                NavTab.SUMMARY -> { if (game != null) showSummary = true }
-                            }
-                        }
                     )
                 }
             } else {
@@ -738,54 +724,6 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     }
 }
 
-private enum class NavTab { HOME, REVIEW, SUMMARY }
-
-@Composable
-private fun BottomNav(tab: NavTab, onTab: (NavTab) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(42.dp)
-            .navigationBarsPadding(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        NavTabItem(NavTab.HOME, "Home", Icons.Filled.Home, tab, onTab, Modifier.weight(1f))
-        NavTabItem(NavTab.REVIEW, "Review", Icons.Filled.GridView, tab, onTab, Modifier.weight(1f))
-        NavTabItem(NavTab.SUMMARY, "Summary", Icons.Filled.List, tab, onTab, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun NavTabItem(
-    t: NavTab,
-    label: String,
-    icon: ImageVector,
-    active: NavTab,
-    onClick: (NavTab) -> Unit,
-    modifier: Modifier
-) {
-    Column(
-        modifier = modifier
-            .clickable { onClick(t) }
-            .padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            icon,
-            contentDescription = label,
-            tint = if (t == active) Color.White else Color(0xFFC3C2C0),
-            modifier = Modifier.size(24.dp)
-        )
-        Text(
-            text = label,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (t == active) Color.White else Color(0xFFA09E9C)
-        )
-    }
-}
-
 @Composable
 private fun LandingHeader(onSettings: () -> Unit) {
     Row(
@@ -930,7 +868,6 @@ private fun PresetCardView(
 
 @Composable
 private fun LandingContent(
-    modifier: Modifier = Modifier,
     state: ChessUiState,
     onPreset: (AnalysisPreset) -> Unit,
     onAutoAnalyze: (Boolean) -> Unit,
@@ -943,8 +880,8 @@ private fun LandingContent(
     onSample: () -> Unit
 ) {
     LazyColumn(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = 52.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 16.dp)
     ) {
         item {
             LazyRow(
@@ -2853,7 +2790,7 @@ private fun SummaryScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp),
+                .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
@@ -3259,17 +3196,7 @@ private fun SummaryScreen(
             text = "Start Review",
             onClick = onStartReview,
             fontSizeSp = 20f,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).height(57.dp)
-        )
-        BottomNav(
-            tab = NavTab.SUMMARY,
-            onTab = { t ->
-                when (t) {
-                    NavTab.HOME -> onCloseReview()
-                    NavTab.REVIEW -> onStartReview()
-                    NavTab.SUMMARY -> {}
-                }
-            }
+            modifier = Modifier.fillMaxWidth().padding(bottom = 27.dp).height(57.dp)
         )
     }
 }
