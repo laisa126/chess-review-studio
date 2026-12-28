@@ -398,7 +398,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             game = game,
                             state = state,
                             ply = displayIndex,
-                            modifier = Modifier.padding(start = 17.dp, top = 2.dp)
+                            modifier = Modifier.padding(start = 17.dp, top = 2.dp).offset(y = 5.dp)
                         )
                     } else {
                         Spacer(Modifier.height(60.dp))
@@ -409,9 +409,15 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             .padding(horizontal = 9.dp)
                             .offset(y = (-4).dp)
                     ) {
+                        val coachHeadlineText = if (reviewTab == ReviewTab.BEST) bestHeadline(state, displayIndex) else coachHeadline(game, state, displayIndex)
+                        val coachBodyText = if (reviewTab == ReviewTab.BEST) bestBody(state, displayIndex) else coachBody(game, state, displayIndex)
                         CoachBubble(
-                            headline = if (reviewTab == ReviewTab.BEST) bestHeadline(state, displayIndex) else coachHeadline(game, state, displayIndex),
-                            body = if (reviewTab == ReviewTab.BEST) bestBody(state, displayIndex) else coachBody(game, state, displayIndex)
+                            headline = coachHeadlineText,
+                            body = coachBodyText,
+                            tailAtTop = coachBodyText.isNotBlank() || displayIndex == 0,
+                            // At ply 0 the bubble drops 42dp but Chess.com's coach
+                            // figure stays put (same y203-278 block in every state).
+                            avatarTopOffset = if (displayIndex == 0) (-17).dp else 25.dp
                         )
                     }
 
@@ -2170,29 +2176,25 @@ private fun CoachAvatar(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CoachBubble(headline: String, body: String) {
+private fun CoachBubble(headline: String, body: String, tailAtTop: Boolean = true, avatarTopOffset: androidx.compose.ui.unit.Dp = 25.dp) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
     ) {
-        Box(modifier = Modifier.width(78.dp).height(104.dp)) {
+        Box(modifier = Modifier.width(76.dp).height(104.dp)) {
             CoachAvatar(
                 modifier = Modifier
-                    .width(76.dp)
-                    .height(132.dp)
+                    .width(54.dp)
+                    .height(79.dp)
                     .align(Alignment.TopStart)
-                    .offset(x = 12.dp, y = (-13).dp)
+                    .offset(x = 21.dp, y = avatarTopOffset)
             )
         }
         Box(modifier = Modifier.weight(1f).height(104.dp)) {
             if (body.isBlank()) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     CoachBubbleSurface(text = headline)
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .offset(x = (-14).dp, y = (-9).dp)
-                    ) { CoachBubbleTail() }
+                    CoachBubbleTailBox(tailAtTop)
                 }
             } else {
                 // Two stacked bubbles like Chess.com coach play: headline
@@ -2205,11 +2207,7 @@ private fun CoachBubble(headline: String, body: String) {
                     CoachBubbleSurface(text = headline)
                     Box(modifier = Modifier.fillMaxWidth()) {
                         CoachBubbleSurface(text = body)
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .offset(x = (-14).dp, y = (-9).dp)
-                        ) { CoachBubbleTail() }
+                        CoachBubbleTailBox(true)
                     }
                 }
             }
@@ -2245,6 +2243,21 @@ private fun CoachBubbleSurface(text: String) {
             }
         }
     }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.CoachBubbleTailBox(tailAtTop: Boolean) {
+    Box(
+        modifier = if (tailAtTop) {
+            Modifier
+                .align(Alignment.TopStart)
+                .offset(x = (-15).dp, y = 11.dp)
+        } else {
+            Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = (-15).dp, y = (-11).dp)
+        }
+    ) { CoachBubbleTail() }
 }
 
 @Composable

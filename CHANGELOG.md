@@ -6,6 +6,8 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
+- Coach screen layout corrections measured against Chess.com: the coach figure now occupies the same y203-278dp block in every state (it no longer covers the caption or runs behind the board, and stays put at the starting position while the bubble drops), the speech tail points at the coach's face mid-bubble instead of the bottom corner, and the played-move caption sits 5dp lower.
+
 - Coach play now uses Chess.com's two-bubble layout (headline bubble above a body bubble with the tail, overlapping the caption above), with a larger, higher coach avatar; the starting-position coach also sits lower, matching Chess.com spacing.
 
 - Game Review scan now behaves like Chess.com's: the board **stays on the ply you are viewing** for the entire scan (previously the scan preview stepped/jumped the board through every move and left you on the final position), finished positions also no longer abort the scan on an engine hiccup, repeated FENs and positions already analysed at the selected depth are reused, and the whole scan is guaranteed to finish **in under a minute** however long the game is — a 48s budget is split across all positions under the preset's per-move cap (e.g. Deep on a 40-move game was ~81s at 1s/move, now ~48s worst case; Balanced is unchanged on typical games). The web/PWA review gets the same 48s budget (its presets were depth-only with no time cap) and now sends `go depth + movetime` together. Single-position analysis ("Analyze this position") is unchanged.
