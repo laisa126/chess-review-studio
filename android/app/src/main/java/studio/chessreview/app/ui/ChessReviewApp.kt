@@ -3288,7 +3288,11 @@ private fun CoachBubbleSurface(
         modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
     ) {
         Box(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 9.dp),
+            // fillMaxWidth (NOT fillMaxSize): in the bounded-height review
+            // column a fillMaxSize box stretches the bubble over the whole
+            // remaining screen height, hiding the board. The surface wraps
+            // its content height instead (min 54dp above).
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             AnimatedContent(
