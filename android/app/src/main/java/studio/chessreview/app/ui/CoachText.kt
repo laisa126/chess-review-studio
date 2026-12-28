@@ -678,9 +678,9 @@ object CoachText {
     /** "the king" / "the rook and the king" / "the queen, the rook and the pawn". */
     private fun List<String>.joinForkNames(): String = when (size) {
         0 -> ""
-        1 -> first()
-        2 -> "$first and ${this[1]}"
-        else -> dropLast(1).joinToString(", ") + " and ${last()}"
+        1 -> this[0]
+        2 -> "${this[0]} and ${this[1]}"
+        else -> dropLast(1).joinToString(", ") + " and ${this[lastIndex]}"
     }
 
     private data class ForkInfo(val targetNames: List<String>, val wonText: String)

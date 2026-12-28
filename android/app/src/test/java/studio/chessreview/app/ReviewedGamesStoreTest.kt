@@ -27,7 +27,7 @@ class ReviewedGamesStoreTest {
             pvSan = listOf("e5", "Nf3"),
             depth = 16,
             nodes = 123456L,
-            nps = 789L,
+            nps = 789,
             secondEvalWhiteCp = evalWhiteCp - 40,
             secondMateWhite = null,
             pvUci = listOf("e7e5", "g1f3")

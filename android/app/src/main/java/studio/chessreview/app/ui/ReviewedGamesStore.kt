@@ -149,7 +149,7 @@ internal fun decodeAnalysesBlock(block: String): Map<Int, PositionAnalysis> {
             pvSan = parts[6].split(",").filter { it.isNotBlank() },
             depth = parts[7].toIntOrNull() ?: 0,
             nodes = parts[8].toLongOrNull(),
-            nps = parts[9].toLongOrNull(),
+            nps = parts[9].toIntOrNull(),
             secondEvalWhiteCp = parts[10].toIntOrNull(),
             secondMateWhite = parts[11].toIntOrNull(),
             pvUci = parts[12].split(",").filter { it.isNotBlank() }

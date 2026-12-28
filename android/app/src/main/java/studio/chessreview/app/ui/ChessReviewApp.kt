@@ -1164,7 +1164,6 @@ private fun PresetCardView(
     }
 }
 
-@Composable
 private fun epochDayLabel(epochMs: Long): String {
     if (epochMs <= 0L) return ""
     val format = java.text.SimpleDateFormat("d MMM yyyy", Locale.US)
@@ -1363,6 +1362,7 @@ private fun StoredGameRow(
     }
 }
 
+@Composable
 private fun LandingContent(
     state: ChessUiState,
     onPreset: (AnalysisPreset) -> Unit,
