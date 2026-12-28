@@ -9,7 +9,9 @@ import studio.chessreview.app.chess.squareAt
 import studio.chessreview.app.ui.LoadedGame
 import studio.chessreview.app.ui.MoveLabel
 import studio.chessreview.app.ui.PositionAnalysis
+import androidx.compose.ui.geometry.Offset
 import studio.chessreview.app.ui.SCAN_PASCAL_QUOTE
+import studio.chessreview.app.ui.arrowTip
 import studio.chessreview.app.ui.attackTargetsFor
 import studio.chessreview.app.ui.buildSkillDrills
 import studio.chessreview.app.ui.scanPercentOf
@@ -74,6 +76,25 @@ class ReviewTrainerTest {
         assertEquals(4, drills[0].ply)
         assertEquals("e5d4", drills[0].answerUci)
         assertEquals("exd4", drills[0].bestSan)
+    }
+
+    @Test
+    fun knightArrowsAreStraightWithTipsShortOfLongTargets() {
+        // Nf3 (centre of f3) -> d4 (centre of d4) on a 40px-square board:
+        // the tip lies ON the straight line at 88% of the way, never on
+        // an L-shaped elbow (chessground draws knight arrows straight).
+        val from = Offset(5.5f * 40f, 5.5f * 40f)
+        val to = Offset(3.5f * 40f, 3.5f * 40f)
+        val tip = arrowTip(from, to, squareSize = 40f)
+        val expectedX = from.x + (to.x - from.x) * 0.88f
+        val expectedY = from.y + (to.y - from.y) * 0.88f
+        assertEquals(expectedX, tip.x, 0.001f)
+        assertEquals(expectedY, tip.y, 0.001f)
+
+        // Adjacent-square arrows (c3 -> b4) point right at the centre.
+        val adjacentFrom = Offset(2.5f * 40f, 4.5f * 40f)
+        val adjacentTo = Offset(1.5f * 40f, 3.5f * 40f)
+        assertEquals(adjacentTo, arrowTip(adjacentFrom, adjacentTo, squareSize = 40f))
     }
 
     @Test

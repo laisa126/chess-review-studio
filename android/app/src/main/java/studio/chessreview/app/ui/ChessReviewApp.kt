@@ -33,6 +33,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -476,21 +477,15 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     else -> coachBody(game, state, displayIndex, userColor)
                 }
                 val coachEvalText = if (quizKind != QuizKind.NONE || state.isScanning) "" else evalChipText(analysis)
-                val headlineChromeDp =
-                    (if (badgeSymbol != null || reviewTab == ReviewTab.BEST) 34f else 0f) +
-                        if (coachEvalText.isNotBlank()) 62f else 0f
-                val coachHeightDp = coachBubbleHeightDp(coachHeadlineText, coachBodyText, maxWidth, headlineChromeDp)
-                val chromeReserveDp = 433f +
-                    maxOf(0f, coachHeightDp - 104f) +
-                    52f +
-                    if (clocksVisible) 42f else 0f +
-                    if (state.gameLabels.size > 1) 37f else 0f +
-                    if (quizKind == QuizKind.SKILL) 62f else 0f +
-                    if (state.isScanning) 92f else 0f
-                val boardSize = minOf(
-                    maxWidth,
-                    (maxHeight - chromeReserveDp.dp).coerceAtLeast(170.dp)
-                )
+                // Layout (researched from public Compose chessboards —
+                // ChessAndCocoa/Amethyst/chessground): the board is sized
+                // by the WINDOW WIDTH only (fillMaxWidth + aspectRatio),
+                // so coaching text can never shrink or move it. The middle
+                // section (caption/bubble/strips/board) scrolls if a small
+                // screen needs it, while header, move strip, tabs and Next
+                // stay fixed. (Previously the board was sized by
+                // maxHeight minus a long chrome reserve, which made it
+                // shrink to two-thirds width on ordinary phones.)
                 Column(modifier = Modifier.fillMaxSize()) {
                     Row(
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -543,19 +538,16 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         }
                     }
 
-                    MoveTicker(game = game, state = state, onSelect = { viewModel.goTo(it) })
-
-                    EvalCurve(
-                        analyses = state.analyses,
-                        totalPlies = game.moves.size,
-                        currentIndex = displayIndex,
-                        evalText = evalChipText(analysis),
-                        modifier = Modifier
-                            .padding(horizontal = 17.dp)
-                            .padding(top = 7.dp)
-                            .fillMaxWidth()
-                            .height(46.dp)
-                    )
+                    // Scrollable middle section: caption, coach bubble,
+                    // player strips and the full-width board. The duplicated
+                    // top move ticker and the review-screen eval strip are
+                    // gone (the single move strip lives under the board with
+                    // the tabs, as in the reference; the eval graph lives in
+                    // the Summary).
+                    Box(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        ) {
 
                     // Fixed-height caption slot: the classification line
                     // ("12. Nxc7# Brilliant", "1. d4 Book Move", ...) always
@@ -579,7 +571,6 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         CoachBubble(
                             headline = coachHeadlineText,
                             body = coachBodyText,
-                            tailAtTop = coachBodyText.isNotBlank() || displayIndex == 0,
                             headlineSymbol = when {
                                 state.isScanning -> null
                                 reviewTab == ReviewTab.BEST -> "star"
@@ -621,7 +612,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         modifier = Modifier.padding(top = 6.dp).fillMaxWidth(),
                         contentAlignment = Alignment.TopCenter
                     ) {
-                        Box(modifier = Modifier.size(boardSize)) {
+                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
                             Board(
                                 position = boardPosition,
                                 flipped = state.flipped,
@@ -726,7 +717,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         ClocksRow(game = game, state = state, displayIndex = displayIndex)
                     }
 
-                    Spacer(Modifier.weight(1f))
+                        }
+                    }
 
                     Box(modifier = Modifier.padding(horizontal = 4.dp)) {
                         MoveStrip(
@@ -2081,146 +2073,6 @@ private fun GreenCtaButton(
         )
     }
 }
-/**
- * Chess.com-style evaluation curve: a filled area chart tracing White's
- * advantage (centipawns) across the whole game, with a zero midline. The
- * current ply is marked with a vertical line and a dot. Mate scores are
- * clamped to a visible range so the curve stays readable.
- */
-@Composable
-private fun EvalCurve(
-    analyses: Map<Int, PositionAnalysis>,
-    totalPlies: Int,
-    currentIndex: Int,
-    evalText: String,
-    modifier: Modifier = Modifier
-) {
-    val points = remember(analyses, totalPlies) {
-        // One point per position including the start (index 0) and the final
-        // position (index totalPlies).
-        val plies = if (totalPlies > 0) totalPlies + 1 else 1
-        List(plies) { ply ->
-            val a = analyses[ply]
-            val cp = when {
-                a == null -> null
-                a.mateWhite != null && a.mateWhite != 0 -> (a.mateWhite!!).times(100).coerceIn(-1200, 1200)
-                a.evalWhiteCp != null -> a.evalWhiteCp!!.coerceIn(-1200, 1200)
-                else -> null
-            }
-            cp
-        }
-    }
-    val animatedIndex by animateFloatAsState(
-        currentIndex.toFloat(),
-        tween(200),
-        label = "evalCurveIndex"
-    )
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(Color(0xFF4C4847))
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val padL = 6.dp.toPx()
-            val padR = 6.dp.toPx()
-            val padT = 4.dp.toPx()
-            val padB = 4.dp.toPx()
-            val plotW = (w - padL - padR).coerceAtLeast(1f)
-            val plotH = (h - padT - padB).coerceAtLeast(1f)
-            val midY = padT + plotH / 2f
-            // Map cp [-1200, 1200] to y [padT, midY] (negative) and [midY, padT+plotH] (positive).
-            val clamp = 1200f
-            fun yFor(cp: Float): Float {
-                val t = (cp / clamp).coerceIn(-1f, 1f)
-                return midY - t * (plotH / 2f)
-            }
-            val n = points.size
-            if (n > 1) {
-                // Build the step/line path across plies.
-                val path = Path()
-                var first = true
-                for (i in points.indices) {
-                    val cp = points[i] ?: continue
-                    val x = padL + (plotW * i / (n - 1))
-                    val y = yFor(cp.toFloat())
-                    if (first) {
-                        path.moveTo(x, y)
-                        first = false
-                    } else {
-                        path.lineTo(x, y)
-                    }
-                }
-                // Filled area between the curve and the zero midline.
-                val fill = Path()
-                var started = false
-                var lastX = 0f
-                for (i in points.indices) {
-                    val cp = points[i] ?: continue
-                    val x = padL + (plotW * i / (n - 1))
-                    val y = yFor(cp.toFloat())
-                    if (!started) {
-                        fill.moveTo(x, midY)
-                        fill.lineTo(x, y)
-                        started = true
-                    } else {
-                        fill.lineTo(x, y)
-                    }
-                    lastX = x
-                }
-                if (started) {
-                    fill.lineTo(lastX, midY)
-                    fill.close()
-                    drawPath(
-                        path = fill,
-                        color = Color(0xFF81B64C).copy(alpha = 0.28f)
-                    )
-                }
-                drawPath(path = path, color = Color(0xFF81B64C), style = Stroke(width = 2f))
-                // Zero midline.
-                drawLine(
-                    color = Color(0xFF6A6660),
-                    start = Offset(padL, midY),
-                    end = Offset(padL + plotW, midY),
-                    strokeWidth = 1f
-                )
-            }
-            // Current-ply marker.
-            if (totalPlies > 1 && animatedIndex > 0f) {
-                val idx = animatedIndex.toInt().coerceIn(0, n - 1)
-                val x = padL + (plotW * idx / (n - 1))
-                drawLine(
-                    color = Color(0xFFF1F1F1),
-                    start = Offset(x, padT),
-                    end = Offset(x, padT + plotH),
-                    strokeWidth = 1.5f
-                )
-                val cp = points.getOrNull(idx)
-                if (cp != null) {
-                    drawCircle(
-                        color = Color(0xFFF1F1F1),
-                        radius = 3.5f,
-                        center = Offset(x, yFor(cp.toFloat()))
-                    )
-                }
-            }
-        }
-        if (evalText.isNotBlank()) {
-            Text(
-                text = evalText,
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 8.dp)
-            )
-        }
-    }
-}
-
 @Composable
 private fun PawnGlyph(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
@@ -2606,111 +2458,6 @@ private fun BookGlyph(color: Color, modifier: Modifier = Modifier) {
             },
             color = spineColor,
             style = Stroke(width = w * 0.07f, cap = StrokeCap.Round)
-        )
-    }
-}
-
-@Composable
-private fun MoveTicker(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> Unit) {
-    val listState = rememberLazyListState()
-    val currentItem = (state.displayIndex - 1).coerceIn(0, maxOf(0, game.moves.size - 1))
-    LaunchedEffect(state.displayIndex, game.moves.size, game) {
-        if (game.moves.isNotEmpty()) listState.scrollToItem(currentItem)
-    }
-    Box(modifier = Modifier.fillMaxWidth().height(28.dp).padding(top = 2.dp)) {
-        LazyRow(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            contentPadding = PaddingValues(start = 12.dp, end = 44.dp)
-        ) {
-            itemsIndexed(game.moves, key = { index, _ -> index }) { index, _ ->
-                val ply = index + 1
-                val isWhite = game.positions[index].turn == ChessColor.WHITE
-                val selected = state.displayIndex == ply
-                Row(
-                    modifier = Modifier.padding(end = 15.dp).clickable { onSelect(ply) },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (isWhite) {
-                        Text(
-                            text = moveNumberLabel(game, index),
-                            color = Color(0xFFC9C9C9),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                        Spacer(Modifier.width(3.dp))
-                    }
-                    // Classification badge before the move, as in the
-                    // reference strip (red "??" for blunders, etc.).
-                    val moveLabel = state.moveLabels[index]?.label
-                    if (moveLabel != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .background(labelColor(moveLabel, false)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            when (moveLabel) {
-                                "Best" -> Icon(
-                                    Icons.Filled.Star,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(10.dp)
-                                )
-                                "Book" -> BookGlyph(
-                                    color = Color.White,
-                                    modifier = Modifier.size(10.dp)
-                                )
-                                else -> Text(
-                                    text = classificationSymbol(moveLabel).orEmpty(),
-                                    color = Color.White,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(3.dp))
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        FigurineSan(
-                            san = game.sans[index],
-                            isWhite = isWhite,
-                            color = CmText,
-                            fontSize = 15.sp,
-                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
-                        )
-
-                        if (selected) {
-                            Box(
-                                Modifier
-                                    .width(14.dp)
-                                    .height(2.dp)
-                                    .offset(y = 1.dp)
-                                    .clip(RoundedCornerShape(1.dp))
-                                    .background(CmText)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        Box(
-            Modifier
-                .align(Alignment.CenterStart)
-                .fillMaxHeight()
-                .width(30.dp)
-                .background(Brush.horizontalGradient(listOf(CmBackground, Color.Transparent)))
-        )
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .width(44.dp)
-                .background(Brush.horizontalGradient(listOf(Color.Transparent, CmBackground)))
         )
     }
 }
@@ -3293,17 +3040,16 @@ private fun CoachAvatar(modifier: Modifier = Modifier) {
 private fun CoachBubble(
     headline: String,
     body: String,
-    tailAtTop: Boolean = true,
     headlineSymbol: String? = null,
     headlineColor: Color = CmAccent,
     headlineIsBook: Boolean = false,
     evalText: String = "",
     evalWhiteFavourable: Boolean? = null
 ) {
-    // The stack flows at its natural height inside the slot reserved above
-    // the board (see coachBubbleHeightDp): no negative offsets, so the
-    // bubbles can never drift up over the classification caption or the
-    // eval curve, nor spill down over the board.
+    // Single bubble flowing at its natural height in the scrolling
+    // section above the board: no negative offsets, so it can never drift
+    // over the caption or spill onto the board, and it never resizes the
+    // board (which is width-sized, per the public chessboard pattern).
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
@@ -3317,80 +3063,34 @@ private fun CoachBubble(
                     .offset(x = 21.dp, y = 20.dp)
             )
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                CoachBubbleSurface(
-                    text = headline,
-                    emphasized = true,
-                    badgeSymbol = headlineSymbol,
-                    badgeColor = headlineColor,
-                    badgeIsBook = headlineIsBook,
-                    evalText = evalText,
-                    evalWhiteFavourable = evalWhiteFavourable
-                )
-                if (body.isBlank()) {
-                    CoachBubbleTailBox(tailAtTop)
-                }
-            }
-            if (body.isNotBlank()) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    CoachBubbleSurface(text = body, emphasized = false)
-                    CoachBubbleTailBox(true)
-                }
-            }
+        // One surface for headline + body, like the reference bubble:
+        // headline row (icon/eval pill) over the body text, one tail.
+        Box(modifier = Modifier.weight(1f)) {
+            CoachBubbleSurface(
+                text = headline,
+                bodyText = body,
+                badgeSymbol = headlineSymbol,
+                badgeColor = headlineColor,
+                badgeIsBook = headlineIsBook,
+                evalText = evalText,
+                evalWhiteFavourable = evalWhiteFavourable
+            )
+            CoachBubbleTailBox(true)
         }
     }
-}
-
-/**
- * Estimated dp height of the two-bubble coach stack for the given copy and
- * available width. Mirrors [CoachBubbleSurface] metrics (headline 15sp/20sp
- * capped at 2 lines, body 14sp/19sp capped at 4 lines, 54dp minimum surface
- * height, 8dp gap) so the review screen can reserve the right board size.
- */
-private fun coachBubbleHeightDp(
-    headline: String,
-    body: String,
-    availableWidth: androidx.compose.ui.unit.Dp,
-    headlineChromeDp: Float = 0f
-): Float {
-    // Avatar column (76dp) + coach box horizontal padding (18dp) + bubble
-    // text padding (28dp) leave this much room for the words. The headline
-    // row may also carry a classification icon and an eval pill
-    // (headlineChromeDp), which narrow the headline text further.
-    val textWidthDp = (availableWidth.value - 122f).coerceAtLeast(170f)
-    val headlineCharsPerLine = ((textWidthDp - headlineChromeDp).coerceAtLeast(110f) / 8.0f).toInt().coerceIn(16, 48)
-    val bodyCharsPerLine = (textWidthDp / 7.0f).toInt().coerceIn(28, 54)
-
-    fun lineCount(text: String, charsPerLine: Int, maxLines: Int): Int {
-        if (text.isBlank()) return 0
-        val lines = (text.length + charsPerLine - 1) / charsPerLine
-        return minOf(maxLines, lines).coerceAtLeast(1)
-    }
-
-    val headlineHeight = maxOf(54f, lineCount(headline, headlineCharsPerLine, 2) * 20f + 18f)
-    val bodyHeight = if (body.isBlank()) {
-        0f
-    } else {
-        maxOf(54f, lineCount(body, bodyCharsPerLine, 4) * 19f + 18f)
-    }
-    return headlineHeight + if (bodyHeight > 0f) 8f + bodyHeight else 0f
 }
 
 @Composable
 private fun CoachBubbleSurface(
     text: String,
-    emphasized: Boolean,
+    bodyText: String = "",
     badgeSymbol: String? = null,
     badgeColor: Color = CmAccent,
     badgeIsBook: Boolean = false,
     evalText: String = "",
     evalWhiteFavourable: Boolean? = null
 ) {
-    val showChrome = emphasized && (badgeSymbol != null || evalText.isNotBlank())
+    val showChrome = badgeSymbol != null || evalText.isNotBlank()
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = Color(0xFFFFFFFF),
@@ -3404,6 +3104,7 @@ private fun CoachBubbleSurface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
             contentAlignment = Alignment.CenterStart
         ) {
+          Column {
             AnimatedContent(
                 targetState = text,
                 transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
@@ -3475,14 +3176,33 @@ private fun CoachBubbleSurface(
                     Text(
                         text = coachText,
                         color = Color(0xFF191919),
-                        fontSize = if (emphasized) 15.sp else 14.sp,
-                        lineHeight = if (emphasized) 20.sp else 19.sp,
-                        fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = if (emphasized) 2 else 4,
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+            if (bodyText.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                AnimatedContent(
+                    targetState = bodyText,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    label = "coachBody"
+                ) { coachBody ->
+                    Text(
+                        text = coachBody,
+                        color = Color(0xFF191919),
+                        fontSize = 14.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+          }
         }
     }
 }
@@ -4756,6 +4476,22 @@ private fun BoardOptionRow(label: String, checked: Boolean, onCheckedChange: (Bo
     }
 }
 
+/**
+ * Tip point of a straight board arrow from [from] to [to]: on long
+ * arrows the tip stops at 88% of the way so the arrowhead rests at the
+ * destination piece instead of sliding underneath its centre; short
+ * (adjacent-square) arrows point right at the centre. All arrows —
+ * knight moves included — are straight lines, per the chessground
+ * convention (L-shaped knight routes were proposed and rejected
+ * upstream: knights don't move in an L shape across the board).
+ */
+internal fun arrowTip(from: Offset, to: Offset, squareSize: Float): Offset {
+    val delta = to - from
+    val distance = delta.getDistance()
+    if (distance <= squareSize * 1.5f || distance == 0f) return to
+    return Offset(from.x + delta.x * 0.88f, from.y + delta.y * 0.88f)
+}
+
 @Composable
 private fun Board(
     position: Position,
@@ -5077,15 +4813,10 @@ private fun Board(
                 fun drawRoute(fromSquare: Int, toSquare: Int, arrowColor: Color) {
                 val from = center(fromSquare)
                 val to = center(toSquare)
-                // Knight arrows route as an elbow (horizontal, then
-                // vertical) like the reference app instead of cutting
-                // diagonally across the board; all other pieces go straight.
-                val movingPiece = position.pieceAt(fromSquare)
-                val route = if (movingPiece?.type == PieceType.KNIGHT && from.x != to.x && from.y != to.y) {
-                    listOf(from, Offset(to.x, from.y), to)
-                } else {
-                    listOf(from, to)
-                }
+                // Straight centre-to-centre route for every piece,
+                // knights included (see arrowTip). Best, hint and attack
+                // arrows all share this drawing, differing only in colour.
+                val route = listOf(from, arrowTip(from, to, squareSize))
                 val segmentLengths = route.zipWithNext { a, b -> (b - a).getDistance() }
                 val totalLength = segmentLengths.sum()
                 if (totalLength > 0f) {
