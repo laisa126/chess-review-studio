@@ -786,6 +786,7 @@ private fun NavTabItem(
     }
 }
 
+@Composable
 private fun LandingHeader(onSettings: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().height(52.dp),
