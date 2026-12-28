@@ -4398,7 +4398,6 @@ private fun MovePlyCell(
     }
 }
 
-@Composable
 private fun labelColor(label: String?, selected: Boolean): Color {
     if (selected) return CmAccent
     // Colours measured from the reference screens; identical to the
