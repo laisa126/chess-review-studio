@@ -154,9 +154,13 @@ export class StockfishClient {
         this.send('isready');
         // Commands sent after isready are ordered by UCI, but we intentionally
         // queue the actual search until the next readyok in handleMessage.
+        const goParts = ['go'];
+        if (config.depth > 0) goParts.push(`depth ${config.depth}`);
+        if (config.timeMs > 0) goParts.push(`movetime ${Math.max(50, config.timeMs)}`);
+        if (goParts.length === 1) goParts.push('depth 15');
         this.commandQueue = [
           `position fen ${fen}`,
-          config.depth > 0 ? `go depth ${config.depth}` : `go movetime ${Math.max(100, config.timeMs)}`,
+          goParts.join(' '),
         ];
         onProgress?.({
           status: 'analyzing',

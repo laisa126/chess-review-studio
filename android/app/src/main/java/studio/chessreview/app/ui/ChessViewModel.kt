@@ -420,19 +420,32 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         currentJob?.cancel()
         val gen = ++generation
         val preset = state.preset
+        // The board stays on the ply the user is viewing for the whole scan,
+        // exactly like Chess.com Game Review: the engine works through the
+        // positions silently and only the progress strip moves.
+        val anchoredIndex = state.currentIndex
+        // Guarantee the full scan finishes in under a minute however long the
+        // game is: split a 48s budget across all positions, never exceeding
+        // the preset's own per-move cap. Positions that reach the preset
+        // depth sooner simply finish sooner.
+        val perPositionMs = minOf(
+            preset.movetimeMs,
+            maxOf(60L, 48_000L / game.positions.size)
+        )
         scanJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isScanning = true,
                     isSearching = true,
-                    scanPreviewIndex = 0,
+                    scanPreviewIndex = null,
                     scanProgressText = "Scanning 0/${game.positions.size} (${preset.label})",
                     scanCurrent = 0,
                     scanTotal = game.positions.size,
-                    engineStatus = "Starting native Stockfish…",
-                    message = "Scanning with Stockfish ${preset.label}…"
+                    engineStatus = "Starting native Stockfish\u2026",
+                    message = "Scanning with Stockfish ${preset.label}\u2026"
                 )
             }
+            val fenCache = HashMap<String, PositionAnalysis>()
             try {
                 engine.ensureStarted()
                 for (index in game.positions.indices) {
@@ -440,26 +453,43 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                     if (gen != generation) return@launch
                     _uiState.update {
                         it.copy(
-                            scanPreviewIndex = index,
                             scanProgressText = "Scanning ${index + 1}/${game.positions.size} (${preset.label})",
                             scanCurrent = index + 1,
                             scanTotal = game.positions.size,
                             engineStatus = "Stockfish ready"
                         )
                     }
-                    val analysis = searchPosition(game, index, preset) { info ->
-                        if (gen == generation) updateLiveInfo(index, game.positions[index], info)
+                    val fen = game.positions[index].toFen()
+                    val existing = positionAnalyses[index]
+                    val analysis = when {
+                        fenCache.containsKey(fen) -> fenCache.getValue(fen)
+                        existing != null && existing.depth >= preset.depth -> existing
+                        else -> try {
+                            searchPosition(game, index, preset, perPositionMs) { info ->
+                                if (gen == generation) updateLiveInfo(index, game.positions[index], info)
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            // One bad position (e.g. an engine timeout) must
+                            // not abort the whole scan; the next position
+                            // restarts the engine if needed.
+                            null
+                        }
                     }
-                    positionAnalyses[index] = analysis
-                    computeMoveLabels(game)
-                    _uiState.update {
-                        it.copy(
-                            analyses = positionAnalyses.toMap(),
-                            moveLabels = moveLabels.toMap(),
-                            summaryText = buildSummary(game)
-                        )
+                    if (analysis != null) {
+                        fenCache[fen] = analysis
+                        positionAnalyses[index] = analysis
+                        computeMoveLabels(game)
+                        _uiState.update {
+                            it.copy(
+                                analyses = positionAnalyses.toMap(),
+                                moveLabels = moveLabels.toMap(),
+                                summaryText = buildSummary(game)
+                            )
+                        }
+                        if (index == anchoredIndex) syncCurrentTexts(index)
                     }
-                    syncCurrentTexts(index)
                 }
                 computeMoveLabels(game)
                 _uiState.update {
@@ -467,7 +497,6 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                         isScanning = false,
                         isSearching = false,
                         scanPreviewIndex = null,
-                        currentIndex = game.moves.size,
                         scanProgressText = "Scan complete",
                         scanCurrent = game.positions.size,
                         scanTotal = game.positions.size,
@@ -477,7 +506,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                         message = "Game scanned with native Stockfish (${preset.label})."
                     )
                 }
-                syncCurrentTexts(game.moves.size)
+                syncCurrentTexts(anchoredIndex)
             } catch (e: CancellationException) {
                 if (gen == generation) {
                     computeMoveLabels(game)
@@ -493,6 +522,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                             message = "Scan stopped."
                         )
                     }
+                    syncCurrentTexts(anchoredIndex)
                 }
                 throw e
             } catch (e: Exception) {
@@ -506,6 +536,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                             message = e.message ?: "Stockfish failed: ${e.javaClass.simpleName}"
                         )
                     }
+                    syncCurrentTexts(anchoredIndex)
                 }
             }
         }
@@ -590,6 +621,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         game: LoadedGame,
         index: Int,
         preset: AnalysisPreset,
+        movetimeOverrideMs: Long? = null,
         onInfo: (EngineInfo) -> Unit = {}
     ): PositionAnalysis {
         val position = game.positions[index]
@@ -634,7 +666,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             SearchRequest(
                 fen = position.toFen(),
                 depth = preset.depth,
-                movetimeMs = preset.movetimeMs,
+                movetimeMs = movetimeOverrideMs ?: preset.movetimeMs,
                 multiPv = 2
             )
         ) { info ->

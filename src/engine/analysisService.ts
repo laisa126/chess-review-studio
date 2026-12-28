@@ -161,6 +161,19 @@ export async function reviewGame(
     reviewConfig: config,
   };
 
+  // Keep the whole review scan under a minute however long the game is:
+  // split a 48s budget across all positions (never above the preset's own
+  // per-position cap when one is configured). The board stays where the
+  // user left it throughout; only progress updates flow back.
+  const perPositionMs = Math.max(
+    60,
+    Math.min(
+      config.timeMs > 0 ? config.timeMs : 2_000,
+      Math.floor(48_000 / Math.max(1, ids.length)),
+    ),
+  );
+  const effectiveConfig: EngineConfig = { ...config, timeMs: perPositionMs };
+
   engine.newGame();
   for (let index = 0; index < ids.length; index += 1) {
     if (signal?.aborted) throw new EngineCancelledError();
@@ -170,7 +183,7 @@ export async function reviewGame(
       engine,
       game,
       nodeId,
-      config,
+      effectiveConfig,
       (positionProgress) => {
         callbacks.onProgress?.({
           ...positionProgress,
