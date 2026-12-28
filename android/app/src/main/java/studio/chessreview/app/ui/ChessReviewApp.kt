@@ -1419,7 +1419,7 @@ internal fun attackTargetsFor(game: LoadedGame, ply: Int): List<Int> {
     fun centrality(square: Int): Int = centreSquares.minOf { centre ->
         abs(fileOf(square) - fileOf(centre)) + abs(rankOf(square) - rankOf(centre))
     }
-    return targets.sortedBy(centrality).take(2)
+    return targets.sortedBy { square -> centrality(square) }.take(2)
 }
 
 /**
