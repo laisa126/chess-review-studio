@@ -122,6 +122,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shadow
@@ -741,11 +742,6 @@ private enum class NavTab { HOME, REVIEW, SUMMARY }
 
 @Composable
 private fun BottomNav(tab: NavTab, onTab: (NavTab) -> Unit) {
-    val tabs = listOf(
-        Triple(NavTab.HOME, "Home", Icons.Filled.Home),
-        Triple(NavTab.REVIEW, "Review", Icons.Filled.GridView),
-        Triple(NavTab.SUMMARY, "Summary", Icons.Filled.List)
-    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -753,29 +749,40 @@ private fun BottomNav(tab: NavTab, onTab: (NavTab) -> Unit) {
             .navigationBarsPadding(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        tabs.forEach { (t, label, icon) ->
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onTab(t) }
-                    .padding(vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = label,
-                    tint = if (t == tab) Color.White else Color(0xFFC3C2C0),
-                    modifier = Modifier.size(24.dp)
-                )
-                Text(
-                    text = label,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (t == tab) Color.White else Color(0xFFA09E9C)
-                )
-            }
-        }
+        NavTabItem(NavTab.HOME, "Home", Icons.Filled.Home, tab, onTab, Modifier.weight(1f))
+        NavTabItem(NavTab.REVIEW, "Review", Icons.Filled.GridView, tab, onTab, Modifier.weight(1f))
+        NavTabItem(NavTab.SUMMARY, "Summary", Icons.Filled.List, tab, onTab, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun NavTabItem(
+    t: NavTab,
+    label: String,
+    icon: ImageVector,
+    active: NavTab,
+    onClick: (NavTab) -> Unit,
+    modifier: Modifier
+) {
+    Column(
+        modifier = modifier
+            .clickable { onClick(t) }
+            .padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (t == active) Color.White else Color(0xFFC3C2C0),
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (t == active) Color.White else Color(0xFFA09E9C)
+        )
     }
 }
 
