@@ -264,7 +264,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .btn.primary { background:linear-gradient(180deg,#85B950,#5E9947); box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; font-weight:700; }
 .btn.outline { border:1px solid #4C4847; color:#F1F1F1; background:#3E3B38; }
 .btn.dis { opacity:.38; }
-.card { background:linear-gradient(180deg,#3E3D3B,#373634); border-radius:14px; padding:12px; flex:none; }
+.card { background:linear-gradient(180deg,#3A3733,#343231); border-radius:14px; padding:12px; flex:none; }
 
 /* coach bubble */
 .coachwrap { padding:0 9px; flex:none; }
@@ -424,7 +424,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .databox { width:92px; flex:none; }
 .databox.second { margin-left:46px; }
 .plabel { font-size:17px; font-weight:800; color:#F1F1F1; }
-.sumcard { background:linear-gradient(180deg,#3E3D3B,#373634); border-radius:14px; padding:8px 12px; display:flex; flex-direction:column; flex:none; }
+.sumcard { background:linear-gradient(180deg,#3A3733,#343231); border-radius:14px; padding:8px 12px; display:flex; flex-direction:column; flex:none; }
 .pcol { display:flex; flex-direction:column; align-items:center; gap:4px; width:92px; flex:none; }
 .pname { font-size:13px; font-weight:700; color:#F1F1F1; white-space:nowrap; overflow:hidden;
          text-overflow:ellipsis; max-width:100%; text-align:center; line-height:17px; }
@@ -446,13 +446,13 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .chevbtn .rot { transform:rotate(180deg); display:block; }
 .avgnum { text-align:center; font-size:15px; font-weight:700; color:#F1F1F1; }
 .advtitle { font-size:22px; font-weight:800; color:#F1F1F1; text-align:center; padding:10px 0 8px; flex:none; }
-.advrow { height:44px; }
-.advicon { width:36px; height:36px; border-radius:50%; background:#81B64C; display:grid;
+.advrow { height:38px; }
+.advicon { width:25px; height:25px; border-radius:50%; background:#81B64C; display:grid;
            place-items:center; color:#FFFFFF; }
-.advicon svg { width:20px; height:20px; }
+.advicon svg { width:14px; height:14px; }
 .lockicon { color:#969592; display:grid; place-items:center; }
-.lockicon svg { width:22px; height:22px; }
-.advdetail { font-size:13px; line-height:18px; color:#969592; padding:0 8px 6px 148px; flex:none; }
+.lockicon svg { width:28px; height:28px; }
+.advdetail { font-size:13px; line-height:18px; color:#969592; padding:0 8px 6px 80px; flex:none; }
 .viewstats { display:flex; align-items:center; justify-content:center; gap:6px; padding-top:12px;
              color:#969592; font-size:14px; flex:none; }
 .viewstats svg { width:20px; height:20px; }
@@ -463,7 +463,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
           font-size:16px; font-weight:700; }
 .sumact svg { width:20px; height:20px; }
 .keyhead { font-size:16px; font-weight:700; color:#F1F1F1; flex:none; }
-.keycard { background:linear-gradient(180deg,#3E3D3B,#373634); border-radius:14px; padding:12px; display:flex; align-items:center;
+.keycard { background:linear-gradient(180deg,#3A3733,#343231); border-radius:14px; padding:12px; display:flex; align-items:center;
            gap:10px; flex:none; }
 .keybadge { width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
             color:#FFFFFF; font-size:13px; font-weight:800; flex:none;
@@ -473,7 +473,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
         text-overflow:ellipsis; }
 .keys { font-size:12px; color:#969592; margin-top:2px; }
 .keychev { font-size:22px; color:#969592; flex:none; }
-.cta { flex:none; margin:0 12px 40px; height:57px; border-radius:12px;
+.cta { flex:none; margin:0 12px 35px; height:57px; border-radius:12px;
        background:linear-gradient(180deg,#85B950,#5E9947);
        box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25); color:#FFFFFF; display:grid; place-items:center;
        font-size:20px; font-weight:800; }
@@ -526,7 +526,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .landscroll { flex:1; overflow:hidden; display:flex; flex-direction:column; padding-bottom:10px; }
 .featrow { display:flex; gap:12px; padding:6px 12px 0; overflow:hidden; flex:none; }
 .featcard { width:150px; height:84px; flex:none; border-radius:14px;
-            background:linear-gradient(180deg,#3E3D3B,#373634);
+            background:linear-gradient(180deg,#3A3733,#343231);
             display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:6px 8px; }
 .featcard svg { width:34px; height:34px; display:block; }
 .featcard .fi { width:34px; height:34px; display:block; }
@@ -535,7 +535,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .fs { font-size:12px; color:#969592; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:134px; }
 .sechead { font-size:15px; font-weight:800; color:#F1F1F1; padding:20px 12px 10px; flex:none; }
 .samplecard { margin:0 12px; height:84px; border-radius:14px;
-              background:linear-gradient(180deg,#3E3D3B,#373634);
+              background:linear-gradient(180deg,#3A3733,#343231);
               display:flex; align-items:stretch; overflow:hidden; flex:none; }
 .samplethumb { width:84px; flex:none; position:relative;
                background:repeating-conic-gradient(#EEEED2 0% 25%, #769655 0% 50%) 50% / 28px 28px; }
@@ -551,14 +551,14 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .samplebtn svg { width:24px; height:24px; display:block; }
 .presetrow2 { display:flex; gap:12px; padding:0 12px; flex:none; }
 .presetcard { flex:1; height:112px; border-radius:14px;
-              background:linear-gradient(180deg,#3E3D3B,#373634);
+              background:linear-gradient(180deg,#3A3733,#343231);
               display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
 .presetcard.sel { box-shadow:inset 0 0 0 2px #81B64C; }
 .presetcard svg { width:40px; height:40px; display:block; }
 .pt { font-size:17px; font-weight:800; color:#F1F1F1; }
 .ps { font-size:12px; color:#969592; }
 .togglecard { margin:12px 12px 0; border-radius:14px;
-              background:linear-gradient(180deg,#3E3D3B,#373634); padding:2px 14px 12px; flex:none; }
+              background:linear-gradient(180deg,#3A3733,#343231); padding:2px 14px 12px; flex:none; }
 .togglecard .switchrow:first-child { margin-top:12px; }
 .playcta { margin:40px 12px 0; height:58px; border-radius:12px; flex:none;
            background:linear-gradient(180deg,#85B950,#5E9947);
@@ -1291,7 +1291,7 @@ def summary_inner_html(avg_expanded: bool, stats_open: bool) -> str:
     adv_html = []
     for label, icon, detail in adv:
         adv_html.append(
-            f'<div class="advrow sumrow"><span class="classlabel sumlab">{label}</span><span style="width:92px;flex:none"></span>'
+            f'<div class="advrow sumrow"><span class="classlabel sumlab">{label}</span><span style="width:23px;flex:none"></span>'
             f'<span class="discslot"><span class="advicon">{icon}</span></span>'
             f'<span class="lockicon" style="width:92px;flex:none">{ICON_LOCK}</span></div>')
         if stats_open:

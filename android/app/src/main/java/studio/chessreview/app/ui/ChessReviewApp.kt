@@ -178,8 +178,8 @@ private val CmControlBorder = Color(0xFF45413B)
 private val CmBubbleBorder = Color(0xFFEDEAE3)
 private val CmBubbleStart = Color(0xFFFFFFFF)
 private val CmBubbleEnd = Color(0xFFFFFFFF)
-private val CmCardStart = Color(0xFF3E3D3B)
-private val CmCardEnd = Color(0xFF373634)
+private val CmCardStart = Color(0xFF3A3733)
+private val CmCardEnd = Color(0xFF343231)
 private val CmMetricBg = Color(0xFF4C4847)
 private val CmMetricBorder = Color(0xFF4C4847)
 private val CmPillBorder = Color(0xFFF1F1EF)
@@ -3011,7 +3011,7 @@ private fun SummaryScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(44.dp)
+                                .height(38.dp)
                                 .clickable { openStat = if (openStat == label) null else label },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -3023,10 +3023,10 @@ private fun SummaryScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1
                             )
-                            Spacer(Modifier.width(92.dp))
+                            Spacer(Modifier.width(23.dp))
                             Box(
                                 modifier = Modifier
-                                    .width(46.dp).height(36.dp)
+                                    .width(46.dp).height(25.dp)
                                     .clip(CircleShape)
                                     .background(CmAccent),
                                 contentAlignment = Alignment.Center
@@ -3035,7 +3035,7 @@ private fun SummaryScreen(
                                     icon,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                             Box(
@@ -3046,7 +3046,7 @@ private fun SummaryScreen(
                                     Icons.Filled.Lock,
                                     contentDescription = null,
                                     tint = CmMuted,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(30.dp)
                                 )
                             }
                         }
@@ -3059,7 +3059,7 @@ private fun SummaryScreen(
                                 text = detail,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 148.dp, end = 8.dp, bottom = 6.dp),
+                                    .padding(start = 80.dp, end = 8.dp, bottom = 6.dp),
                                 color = CmMuted,
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp
@@ -3196,7 +3196,7 @@ private fun SummaryScreen(
             text = "Start Review",
             onClick = onStartReview,
             fontSizeSp = 20f,
-            modifier = Modifier.fillMaxWidth().height(57.dp)
+            modifier = Modifier.fillMaxWidth().padding(bottom = 27.dp).height(57.dp)
         )
     }
 }
