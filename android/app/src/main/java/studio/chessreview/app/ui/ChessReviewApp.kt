@@ -1,6 +1,7 @@
 package studio.chessreview.app.ui
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -124,6 +125,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
@@ -154,7 +157,11 @@ import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.compose.runtime.key
 import studio.chessreview.app.chess.Color as ChessColor
 
@@ -340,7 +347,11 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 } else {
                     coachBody(game, state, displayIndex)
                 }
-                val coachHeightDp = coachBubbleHeightDp(coachHeadlineText, coachBodyText, maxWidth)
+                val coachEvalText = evalChipText(analysis)
+                val headlineChromeDp =
+                    (if (badgeSymbol != null || reviewTab == ReviewTab.BEST) 34f else 0f) +
+                        if (coachEvalText.isNotBlank()) 62f else 0f
+                val coachHeightDp = coachBubbleHeightDp(coachHeadlineText, coachBodyText, maxWidth, headlineChromeDp)
                 val chromeReserveDp = 433f +
                     maxOf(0f, coachHeightDp - 104f) +
                     52f +
@@ -438,7 +449,12 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         CoachBubble(
                             headline = coachHeadlineText,
                             body = coachBodyText,
-                            tailAtTop = coachBodyText.isNotBlank() || displayIndex == 0
+                            tailAtTop = coachBodyText.isNotBlank() || displayIndex == 0,
+                            headlineSymbol = if (reviewTab == ReviewTab.BEST) "★" else badgeSymbol,
+                            headlineColor = if (reviewTab == ReviewTab.BEST) labelColor("Best", false) else badgeColor,
+                            headlineIsBook = reviewTab != ReviewTab.BEST && lastLabel?.label == "Book",
+                            evalText = coachEvalText,
+                            evalWhiteFavourable = evalPillWhiteFavourable(analysis)
                         )
                     }
 
@@ -448,7 +464,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     PlayerStrip(
                         game = game,
                         isWhite = state.flipped,
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        avatarUrl = if (state.flipped) state.whiteAvatarUrl else state.blackAvatarUrl
                     )
 
                     Box(
@@ -512,7 +529,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     PlayerStrip(
                         game = game,
                         isWhite = !state.flipped,
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp)
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
+                        avatarUrl = if (state.flipped) state.blackAvatarUrl else state.whiteAvatarUrl
                     ) {
                         IconButton(
                             onClick = { viewModel.toggleFlip() },
@@ -1961,19 +1979,26 @@ private fun PlayerStrip(
     game: LoadedGame,
     isWhite: Boolean,
     modifier: Modifier = Modifier,
+    avatarUrl: String = "",
     trailing: @Composable () -> Unit = {}
 ) {
     Row(
         modifier = modifier.height(22.dp).padding(horizontal = 17.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Colour disc, replaced by the Chess.com profile photo (20dp)
+        // once the avatar for this side has loaded.
         Box(
             Modifier
-                .size(12.dp)
+                .size(if (avatarUrl.isNotBlank()) 20.dp else 12.dp)
                 .clip(CircleShape)
                 .background(if (isWhite) Color(0xFFF1F1F1) else Color(0xFF161513))
                 .border(1.dp, CmBorder, CircleShape)
-        )
+        ) {
+            if (avatarUrl.isNotBlank()) {
+                RemoteAvatarImage(url = avatarUrl, modifier = Modifier.fillMaxSize())
+            }
+        }
         Spacer(Modifier.width(8.dp))
         Text(
             text = playerName(game, isWhite),
@@ -2298,6 +2323,19 @@ private fun evalChipText(analysis: PositionAnalysis?): String = when {
 }
 
 /**
+ * Sign of the coach-bubble eval pill, matching the reference screens:
+ * White-favourable evaluations (positive cp, or a mate for White) sit on
+ * a light pill with dark text; Black-favourable ones on a dark pill with
+ * white text. Null when there is no evaluation to show.
+ */
+internal fun evalPillWhiteFavourable(analysis: PositionAnalysis?): Boolean? = when {
+    analysis == null -> null
+    analysis.mateWhite != null && analysis.mateWhite != 0 -> analysis.mateWhite > 0
+    analysis.evalWhiteCp != null -> analysis.evalWhiteCp >= 0
+    else -> null
+}
+
+/**
  * Human-readable cp loss for coach/summary text. Mate swings encode as
  * ~100000 cp internally (see mateToCp), which reads absurdly as a literal
  * number, so those collapse to "mate swing"; ordinary losses cap at 1000.
@@ -2343,7 +2381,16 @@ private fun CoachAvatar(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CoachBubble(headline: String, body: String, tailAtTop: Boolean = true) {
+private fun CoachBubble(
+    headline: String,
+    body: String,
+    tailAtTop: Boolean = true,
+    headlineSymbol: String? = null,
+    headlineColor: Color = CmAccent,
+    headlineIsBook: Boolean = false,
+    evalText: String = "",
+    evalWhiteFavourable: Boolean? = null
+) {
     // The stack flows at its natural height inside the slot reserved above
     // the board (see coachBubbleHeightDp): no negative offsets, so the
     // bubbles can never drift up over the classification caption or the
@@ -2366,7 +2413,15 @@ private fun CoachBubble(headline: String, body: String, tailAtTop: Boolean = tru
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
-                CoachBubbleSurface(text = headline, emphasized = true)
+                CoachBubbleSurface(
+                    text = headline,
+                    emphasized = true,
+                    badgeSymbol = headlineSymbol,
+                    badgeColor = headlineColor,
+                    badgeIsBook = headlineIsBook,
+                    evalText = evalText,
+                    evalWhiteFavourable = evalWhiteFavourable
+                )
                 if (body.isBlank()) {
                     CoachBubbleTailBox(tailAtTop)
                 }
@@ -2390,12 +2445,15 @@ private fun CoachBubble(headline: String, body: String, tailAtTop: Boolean = tru
 private fun coachBubbleHeightDp(
     headline: String,
     body: String,
-    availableWidth: androidx.compose.ui.unit.Dp
+    availableWidth: androidx.compose.ui.unit.Dp,
+    headlineChromeDp: Float = 0f
 ): Float {
     // Avatar column (76dp) + coach box horizontal padding (18dp) + bubble
-    // text padding (28dp) leave this much room for the words.
+    // text padding (28dp) leave this much room for the words. The headline
+    // row may also carry a classification icon and an eval pill
+    // (headlineChromeDp), which narrow the headline text further.
     val textWidthDp = (availableWidth.value - 122f).coerceAtLeast(170f)
-    val headlineCharsPerLine = (textWidthDp / 8.0f).toInt().coerceIn(24, 48)
+    val headlineCharsPerLine = ((textWidthDp - headlineChromeDp).coerceAtLeast(110f) / 8.0f).toInt().coerceIn(16, 48)
     val bodyCharsPerLine = (textWidthDp / 7.0f).toInt().coerceIn(28, 54)
 
     fun lineCount(text: String, charsPerLine: Int, maxLines: Int): Int {
@@ -2414,7 +2472,16 @@ private fun coachBubbleHeightDp(
 }
 
 @Composable
-private fun CoachBubbleSurface(text: String, emphasized: Boolean) {
+private fun CoachBubbleSurface(
+    text: String,
+    emphasized: Boolean,
+    badgeSymbol: String? = null,
+    badgeColor: Color = CmAccent,
+    badgeIsBook: Boolean = false,
+    evalText: String = "",
+    evalWhiteFavourable: Boolean? = null
+) {
+    val showChrome = emphasized && (badgeSymbol != null || evalText.isNotBlank())
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = Color(0xFFFFFFFF),
@@ -2429,15 +2496,72 @@ private fun CoachBubbleSurface(text: String, emphasized: Boolean) {
                 transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
                 label = "coachText"
             ) { coachText ->
-                Text(
-                    text = coachText,
-                    color = Color(0xFF191919),
-                    fontSize = if (emphasized) 15.sp else 14.sp,
-                    lineHeight = if (emphasized) 20.sp else 19.sp,
-                    fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = if (emphasized) 2 else 4,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (showChrome) {
+                    // Reference headline row: classification icon, headline,
+                    // then the sign-coloured eval pill on the right.
+                    val lightPill = evalWhiteFavourable == true
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (badgeSymbol != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(badgeColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (badgeIsBook) {
+                                    BookGlyph(color = Color.White, modifier = Modifier.size(16.dp))
+                                } else {
+                                    Text(
+                                        text = badgeSymbol,
+                                        color = Color.White,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(
+                            text = coachText,
+                            color = Color(0xFF191919),
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (evalText.isNotBlank()) {
+                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (lightPill) Color(0xFFF1F1F1) else Color(0xFF37332F))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = evalText,
+                                    color = if (lightPill) Color(0xFF191919) else Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        text = coachText,
+                        color = Color(0xFF191919),
+                        fontSize = if (emphasized) 15.sp else 14.sp,
+                        lineHeight = if (emphasized) 20.sp else 19.sp,
+                        fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = if (emphasized) 2 else 4,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -2727,7 +2851,54 @@ private fun moveNumberLabel(game: LoadedGame, moveIndex: Int): String {
 }
 
 @Composable
-private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Modifier) {
+private val avatarBitmapCache = mutableMapOf<String, ImageBitmap?>()
+
+/**
+ * Chess.com profile photo by URL, decoded once and cached for the
+ * session. Renders nothing until the bitmap arrives (callers draw their
+ * placeholder underneath), and nothing at all for blank URLs.
+ */
+@Composable
+private fun RemoteAvatarImage(url: String, modifier: Modifier = Modifier) {
+    if (url.isBlank()) return
+    var bitmap by remember(url) { mutableStateOf(avatarBitmapCache[url]) }
+    LaunchedEffect(url) {
+        if (bitmap == null && !avatarBitmapCache.containsKey(url)) {
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching {
+                    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 10_000
+                        readTimeout = 15_000
+                        setRequestProperty("User-Agent", "ChessReviewStudio/1.0 (Android)")
+                    }
+                    try {
+                        conn.inputStream.use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+                    } finally {
+                        conn.disconnect()
+                    }
+                }.getOrNull()
+            }
+            avatarBitmapCache[url] = loaded
+            bitmap = loaded
+        }
+    }
+    bitmap?.let { loaded ->
+        Image(
+            bitmap = loaded,
+            contentDescription = null,
+            modifier = modifier,
+            contentScale = ContentScale.Crop
+        )
+    }
+}
+
+private fun PlayerColumn(
+    name: String,
+    isWhite: Boolean,
+    modifier: Modifier = Modifier,
+    rating: String? = null,
+    avatarUrl: String = ""
+) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -2742,6 +2913,15 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
+        if (!rating.isNullOrBlank()) {
+            Text(
+                text = rating,
+                color = CmMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+        }
         Box(
             modifier = Modifier
                 .size(84.dp)
@@ -2756,6 +2936,9 @@ private fun PlayerColumn(name: String, isWhite: Boolean, modifier: Modifier = Mo
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isWhite) Color(0xFF191919) else Color.White
             )
+            if (avatarUrl.isNotBlank()) {
+                RemoteAvatarImage(url = avatarUrl, modifier = Modifier.fillMaxSize())
+            }
         }
     }
 }
@@ -2848,7 +3031,8 @@ private fun EvalGraph(
     analyses: Map<Int, PositionAnalysis>,
     currentIndex: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    moveLabels: Map<Int, MoveLabel> = emptyMap()
 ) {
     val points = remember(analyses, game.moves.size) {
         (0..game.moves.size).mapNotNull { i ->
@@ -2888,7 +3072,14 @@ private fun EvalGraph(
             drawLine(lineColor, Offset(xFor(i1), yFor(c1)), Offset(xFor(i2), yFor(c2)), strokeWidth = 3f)
         }
         points.forEach { (i, cp) ->
-            drawCircle(lineColor, radius = 4f, center = Offset(xFor(i), yFor(cp)))
+            // Dots are coloured by the classification of the move that
+            // produced this position, as on the reference summary chart.
+            val dotColor = if (i >= 1) {
+                moveLabels[i - 1]?.label?.let { labelColor(it, false) } ?: lineColor
+            } else {
+                lineColor
+            }
+            drawCircle(dotColor, radius = 4f, center = Offset(xFor(i), yFor(cp)))
         }
         val current = points.firstOrNull { it.first == currentIndex }
             ?: points.minByOrNull { kotlin.math.abs(it.first - currentIndex) }
@@ -3043,7 +3234,8 @@ private fun SummaryScreen(
                     analyses = state.analyses,
                     currentIndex = state.displayIndex,
                     onSelect = onSelectPly,
-                    modifier = Modifier.fillMaxWidth().height(73.dp)
+                    modifier = Modifier.fillMaxWidth().height(73.dp),
+                    moveLabels = state.moveLabels
                 )
             }
 
@@ -3059,8 +3251,20 @@ private fun SummaryScreen(
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1
                 )
-                PlayerColumn(name = whiteName, isWhite = true, modifier = Modifier.width(92.dp))
-                PlayerColumn(name = blackName, isWhite = false, modifier = Modifier.padding(start = 46.dp).width(92.dp))
+                PlayerColumn(
+                    name = whiteName,
+                    isWhite = true,
+                    modifier = Modifier.width(92.dp),
+                    rating = playerRating(game, isWhite = true),
+                    avatarUrl = state.whiteAvatarUrl
+                )
+                PlayerColumn(
+                    name = blackName,
+                    isWhite = false,
+                    modifier = Modifier.padding(start = 46.dp).width(92.dp),
+                    rating = playerRating(game, isWhite = false),
+                    avatarUrl = state.blackAvatarUrl
+                )
             }
 
             Row(
@@ -3860,38 +4064,85 @@ private fun Board(
                 }
                 val from = center(bestMove.from)
                 val to = center(bestMove.to)
-                val delta = to - from
-                val length = delta.getDistance()
-                if (length > 0f) {
-                    val unit = Offset(delta.x / length, delta.y / length)
-                    val perp = Offset(-unit.y, unit.x)
+                // Knight arrows route as an elbow (horizontal, then
+                // vertical) like the reference app instead of cutting
+                // diagonally across the board; all other pieces go straight.
+                val movingPiece = position.pieceAt(bestMove.from)
+                val route = if (movingPiece?.type == PieceType.KNIGHT && from.x != to.x && from.y != to.y) {
+                    listOf(from, Offset(to.x, from.y), to)
+                } else {
+                    listOf(from, to)
+                }
+                val segmentLengths = route.zipWithNext { a, b -> (b - a).getDistance() }
+                val totalLength = segmentLengths.sum()
+                if (totalLength > 0f) {
                     val progress = arrowProgress.value.coerceIn(0f, 1f)
-                    val tip = Offset(from.x + delta.x * progress, from.y + delta.y * progress)
-                    val headScale = progress.coerceAtLeast(0.15f)
-                    val headLength = squareSize * 0.44f * headScale
-                    val headWidth = squareSize * 0.36f * headScale
-                    val headBase = Offset(tip.x - unit.x * headLength, tip.y - unit.y * headLength)
                     val arrowColor = BestMoveGreen.copy(alpha = 0.88f)
-                    drawLine(
-                        color = arrowColor,
-                        start = from,
-                        end = headBase,
-                        strokeWidth = squareSize * 0.15f,
-                        cap = StrokeCap.Round
-                    )
-                    val head = Path().apply {
-                        moveTo(tip.x, tip.y)
-                        lineTo(
-                            headBase.x + perp.x * headWidth / 2f,
-                            headBase.y + perp.y * headWidth / 2f
-                        )
-                        lineTo(
-                            headBase.x - perp.x * headWidth / 2f,
-                            headBase.y - perp.y * headWidth / 2f
-                        )
-                        close()
+                    // Walk the route drawing up to progress * totalLength,
+                    // tracking the tip and the direction of its segment so
+                    // the animation and arrowhead follow the elbow.
+                    var remaining = totalLength * progress
+                    var tip = from
+                    var unit = route[1] - route[0]
+                    val firstLength = unit.getDistance()
+                    unit = if (firstLength > 0f) Offset(unit.x / firstLength, unit.y / firstLength) else Offset.Zero
+                    for (i in 0 until route.size - 1) {
+                        val a = route[i]
+                        val b = route[i + 1]
+                        val segDelta = b - a
+                        val segLength = segmentLengths[i]
+                        val segUnit = if (segLength > 0f) {
+                            Offset(segDelta.x / segLength, segDelta.y / segLength)
+                        } else {
+                            Offset.Zero
+                        }
+                        if (remaining >= segLength) {
+                            drawLine(
+                                color = arrowColor,
+                                start = a,
+                                end = b,
+                                strokeWidth = squareSize * 0.15f,
+                                cap = StrokeCap.Round
+                            )
+                            remaining -= segLength
+                            tip = b
+                            unit = segUnit
+                        } else {
+                            tip = Offset(a.x + segUnit.x * remaining, a.y + segUnit.y * remaining)
+                            if (remaining > 0f) {
+                                drawLine(
+                                    color = arrowColor,
+                                    start = a,
+                                    end = Offset(tip.x - segUnit.x * squareSize * 0.2f, tip.y - segUnit.y * squareSize * 0.2f),
+                                    strokeWidth = squareSize * 0.15f,
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                            unit = segUnit
+                            remaining = 0f
+                            break
+                        }
                     }
-                    drawPath(head, arrowColor)
+                    if (unit != Offset.Zero) {
+                        val perp = Offset(-unit.y, unit.x)
+                        val headScale = progress.coerceAtLeast(0.15f)
+                        val headLength = squareSize * 0.44f * headScale
+                        val headWidth = squareSize * 0.36f * headScale
+                        val headBase = Offset(tip.x - unit.x * headLength, tip.y - unit.y * headLength)
+                        val head = Path().apply {
+                            moveTo(tip.x, tip.y)
+                            lineTo(
+                                headBase.x + perp.x * headWidth / 2f,
+                                headBase.y + perp.y * headWidth / 2f
+                            )
+                            lineTo(
+                                headBase.x - perp.x * headWidth / 2f,
+                                headBase.y - perp.y * headWidth / 2f
+                            )
+                            close()
+                        }
+                        drawPath(head, arrowColor)
+                    }
                 }
             }
         }
@@ -3906,9 +4157,16 @@ private fun Board(
                 badgeScale.snapTo(0.35f)
                 badgeScale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
             }
+            // Clamp the badge inside the board so edge-file/rank moves
+            // (a5, h3, a8=Q…) keep the whole badge on screen instead of
+            // spilling past the board edge like the reference bug.
+            val badgeX = (squareDp * (badgeCol + 1) - squareDp * 0.17f)
+                .coerceIn(0.dp, (maxWidth - badgeSize).coerceAtLeast(0.dp))
+            val badgeY = (squareDp * badgeRow - squareDp * 0.22f)
+                .coerceIn(0.dp, (maxHeight - badgeSize).coerceAtLeast(0.dp))
             Box(
                 Modifier
-                    .offset(x = squareDp * (badgeCol + 1) - squareDp * 0.17f, y = squareDp * badgeRow - squareDp * 0.22f)
+                    .offset(x = badgeX, y = badgeY)
                     .size(badgeSize)
                     .clip(CircleShape)
                     .background(badgeColor)

@@ -162,6 +162,15 @@ data class ChessUiState(
      * from the remembered manual POV instead.
      */
     val perspectiveUsername: String = "",
+    /**
+     * Chess.com profile avatar URLs for the current game's White/Black
+     * players, fetched at import for the board player strips and the
+     * Summary player cards. Blank for pasted/file/sample games (the UI
+     * falls back to the colour disc / initial tile). Display only — never
+     * written into the PGN headers.
+     */
+    val whiteAvatarUrl: String = "",
+    val blackAvatarUrl: String = "",
     val selectedSquare: Int = -1,
     val autoAnalyze: Boolean = true,
     val soundEnabled: Boolean = true,
@@ -321,6 +330,43 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             initialFlipped = initialFlipped,
             headerOverrides = headerOverrides
         )
+        fetchChessComAvatars(game, searchedUser)
+    }
+
+    /**
+     * Fetches both players' Chess.com profile avatars in the background
+     * and publishes them to the UI state. Applied only while the same
+     * game is still loaded (generation guard), so a late response can
+     * never paint another game's avatars onto the board.
+     */
+    private fun fetchChessComAvatars(game: ChessComGameSummary, searchedUser: String) {
+        val loadedGeneration = generation
+        viewModelScope.launch(Dispatchers.IO) {
+            fun avatarFor(username: String): String =
+                username.trim()
+                    .takeIf { it.isNotBlank() }
+                    ?.let { name -> runCatching { ChessComClient.fetchAvatarUrl(name) }.getOrNull() }
+                    .orEmpty()
+            val whiteAvatar = avatarFor(game.whiteUsername)
+            val blackAvatar = avatarFor(game.blackUsername)
+            if (whiteAvatar.isBlank() && blackAvatar.isBlank()) return@launch
+            withContext(Dispatchers.Main) {
+                if (generation != loadedGeneration) return@withContext
+                val current = _uiState.value
+                val currentGame = current.game ?: return@withContext
+                val whiteMatches = currentGame.headers["White"]?.equals(game.whiteUsername.trim(), ignoreCase = true) == true
+                val blackMatches = currentGame.headers["Black"]?.equals(game.blackUsername.trim(), ignoreCase = true) == true
+                val samePerspective = current.perspectiveUsername.equals(searchedUser, ignoreCase = true)
+                if ((whiteMatches && blackMatches) || samePerspective) {
+                    _uiState.update {
+                        it.copy(
+                            whiteAvatarUrl = whiteAvatar,
+                            blackAvatarUrl = blackAvatar
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun clearChessComGames() {
@@ -794,6 +840,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 perspectiveUsername = effectivePerspective,
                 currentIndex = 0,
                 scanPreviewIndex = null,
+                whiteAvatarUrl = "",
+                blackAvatarUrl = "",
                 selectedSquare = -1,
                 isScanning = false,
                 isSearching = false,
@@ -1181,6 +1229,17 @@ private object ChessComClient {
         } finally {
             conn.disconnect()
         }
+    }
+
+    /**
+     * Public profile avatar URL for a Chess.com username (blank when the
+     * player uses the default avatar). Runs on the caller's dispatcher;
+     * [getText] is blocking IO, so call from Dispatchers.IO.
+     */
+    fun fetchAvatarUrl(username: String): String {
+        val encoded = URLEncoder.encode(username.trim(), "UTF-8")
+        val body = JSONObject(getText("https://api.chess.com/pub/player/$encoded"))
+        return body.optString("avatar")
     }
 
     fun fetchLatestGames(username: String): List<ChessComGameSummary> {
