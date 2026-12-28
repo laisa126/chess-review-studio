@@ -27,6 +27,7 @@ object PgnParser {
     private val whitespaceRegex = Regex("""\s+""")
     private val moveNumberRegex = Regex("""^\d+\.{1,3}""")
     private val resultTokens = setOf("1-0", "0-1", "1/2-1/2", "½-½", "*")
+    private val clkRegex = Regex("""\[%clk\s+([^\]\s]+)""")
 
     const val SAMPLE_PGN = """[Event "Opera Game"]
 [Site "Paris FRA"]

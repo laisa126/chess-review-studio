@@ -299,7 +299,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     } else {
         BoxWithConstraints(modifier = Modifier.fillMaxSize().background(ScreenBackgroundBrush).statusBarsPadding().navigationBarsPadding()) {
             val clocksVisible = game != null && hasClocks(game)
-            val chromeReserve = 404.dp + if (clocksVisible) 42.dp else 0.dp
+            val chromeReserve = 396.dp + if (clocksVisible) 42.dp else 0.dp
             val boardSize = minOf(maxWidth, (maxHeight - chromeReserve).coerceAtLeast(170.dp))
             if (game == null) {
                 Column(modifier = Modifier.fillMaxSize()) {
