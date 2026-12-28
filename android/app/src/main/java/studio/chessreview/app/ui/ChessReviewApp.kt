@@ -343,6 +343,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 val coachHeightDp = coachBubbleHeightDp(coachHeadlineText, coachBodyText, maxWidth)
                 val chromeReserveDp = 433f +
                     maxOf(0f, coachHeightDp - 104f) +
+                    52f +
                     if (clocksVisible) 42f else 0f +
                     if (state.gameLabels.size > 1) 37f else 0f
                 val boardSize = minOf(
@@ -441,6 +442,15 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         )
                     }
 
+                    // Player strips follow the POV: the top strip is the
+                    // opponent of the side at the bottom (White POV -> Black
+                    // on top; Black POV -> White on top).
+                    PlayerStrip(
+                        game = game,
+                        isWhite = state.flipped,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    )
+
                     Box(
                         modifier = Modifier.padding(top = 6.dp).fillMaxWidth(),
                         contentAlignment = Alignment.TopCenter
@@ -496,6 +506,24 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                     )
                                 }
                             }
+                        }
+                    }
+
+                    PlayerStrip(
+                        game = game,
+                        isWhite = !state.flipped,
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp)
+                    ) {
+                        IconButton(
+                            onClick = { viewModel.toggleFlip() },
+                            modifier = Modifier.size(26.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Refresh,
+                                contentDescription = "Flip board POV",
+                                tint = HeaderIconTint,
+                                modifier = Modifier.size(19.dp)
+                            )
                         }
                     }
 
@@ -590,7 +618,11 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Flip board", fontSize = 15.sp, color = CmText)
+                    Text(
+                        text = "Board POV: ${if (state.flipped) "Black" else "White"}",
+                        fontSize = 15.sp,
+                        color = CmText
+                    )
                     OutlinedButton(
                         onClick = { viewModel.toggleFlip() },
                         shape = RoundedCornerShape(12.dp),
@@ -599,7 +631,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                             containerColor = CmButtonBg,
                             contentColor = CmText
                         )
-                    ) { Text("Flip") }
+                    ) { Text(if (state.flipped) "White POV" else "Black POV") }
                 }
                 }
                 EngineTabContent(
@@ -1908,6 +1940,64 @@ private fun MoveCaption(game: LoadedGame, state: ChessUiState, ply: Int, modifie
     }
 }
 
+private fun playerName(game: LoadedGame, isWhite: Boolean): String {
+    val key = if (isWhite) "White" else "Black"
+    return game.headers[key]?.trim()?.takeIf { it.isNotBlank() } ?: key
+}
+
+private fun playerRating(game: LoadedGame, isWhite: Boolean): String? {
+    val key = if (isWhite) "WhiteElo" else "BlackElo"
+    return game.headers[key]?.trim()?.takeIf { it.isNotBlank() }
+}
+
+/**
+ * Slim name bar above/below the board for one colour, as in Chess.com's
+ * POV layout. The name/rating come from the game's White/Black headers
+ * (Chess.com summary usernames fill any gaps at import). Display only —
+ * flipping POV never touches the position or PGN behind the board.
+ */
+@Composable
+private fun PlayerStrip(
+    game: LoadedGame,
+    isWhite: Boolean,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {}
+) {
+    Row(
+        modifier = modifier.height(22.dp).padding(horizontal = 17.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(12.dp)
+                .clip(CircleShape)
+                .background(if (isWhite) Color(0xFFF1F1F1) else Color(0xFF161513))
+                .border(1.dp, CmBorder, CircleShape)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = playerName(game, isWhite),
+            color = CmText,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        playerRating(game, isWhite)?.let { rating ->
+            Text(
+                text = rating,
+                color = CmMuted,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+            Spacer(Modifier.width(4.dp))
+        }
+        trailing()
+    }
+}
+
 @Composable
 private fun ClockPill(text: String, active: Boolean, modifier: Modifier = Modifier) {
     Row(
@@ -1942,13 +2032,22 @@ private fun ClocksRow(game: LoadedGame, state: ChessUiState, displayIndex: Int) 
     val whiteSecs = clockRemainingAt(game, displayIndex, isWhite = true)
     val blackSecs = clockRemainingAt(game, displayIndex, isWhite = false)
     val whiteToMove = game.positions[displayIndex].turn == ChessColor.WHITE
+    // Left pill belongs to the player at the bottom (the POV side), right
+    // pill to the player on top — so the clocks rotate with the board.
+    val leftIsWhite = !state.flipped
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 9.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ClockPill(text = whiteSecs?.let { formatClock(it) } ?: "—", active = whiteToMove)
-        ClockPill(text = blackSecs?.let { formatClock(it) } ?: "—", active = !whiteToMove)
+        ClockPill(
+            text = (if (leftIsWhite) whiteSecs else blackSecs)?.let { formatClock(it) } ?: "—",
+            active = if (leftIsWhite) whiteToMove else !whiteToMove
+        )
+        ClockPill(
+            text = (if (leftIsWhite) blackSecs else whiteSecs)?.let { formatClock(it) } ?: "—",
+            active = if (leftIsWhite) !whiteToMove else whiteToMove
+        )
     }
 }
 

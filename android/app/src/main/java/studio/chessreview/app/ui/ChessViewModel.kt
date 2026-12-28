@@ -124,6 +124,24 @@ data class ChessComGameSummary(
         }
 }
 
+/**
+ * Chess.com-style automatic Player POV for one game: returns true when
+ * [user] played Black (board flipped, Black at the bottom), false when
+ * they played White, and null when the account is not identifiable from
+ * the given usernames (callers then default to White POV). Matching is
+ * trimmed and case-insensitive. This is display orientation only — it
+ * never mutates the position, PGN, notation or analysis.
+ */
+internal fun chessComPovFlipped(user: String, whiteUsername: String, blackUsername: String): Boolean? {
+    val name = user.trim()
+    if (name.isEmpty()) return null
+    return when {
+        name.equals(blackUsername.trim(), ignoreCase = true) -> true
+        name.equals(whiteUsername.trim(), ignoreCase = true) -> false
+        else -> null
+    }
+}
+
 data class ChessUiState(
     val game: LoadedGame? = null,
     val gameLabels: List<String> = emptyList(),
@@ -132,9 +150,16 @@ data class ChessUiState(
     val scanPreviewIndex: Int? = null,
     val flipped: Boolean = false,
     /**
-     * Username whose side the board should open from for the current pick
-     * (Chess.com imports). Blank means the neutral White perspective used
-     * for sample, pasted and file games.
+     * The user's manually selected board POV, remembered across games and
+     * launches (persisted in board_settings). A Chess.com pick overrides
+     * [flipped] for that game alone via automatic account-colour detection
+     * without changing this preference; manual flips update both.
+     */
+    val preferredFlipped: Boolean = false,
+    /**
+     * Chess.com account whose side the board should open from for the
+     * current pick. Blank for sample, pasted and file games, which open
+     * from the remembered manual POV instead.
      */
     val perspectiveUsername: String = "",
     val selectedSquare: Int = -1,
@@ -176,6 +201,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(
         ChessUiState(
+            flipped = boardPrefs.getBoolean("pov_flipped", false),
+            preferredFlipped = boardPrefs.getBoolean("pov_flipped", false),
             soundEnabled = boardPrefs.getBoolean("sound_enabled", true),
             showArrows = boardPrefs.getBoolean("show_arrows", true),
             animateMoves = boardPrefs.getBoolean("animate_moves", true)
@@ -199,7 +226,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         text: String,
         source: String,
         perspectiveUsername: String = "",
-        initialFlipped: Boolean? = null
+        initialFlipped: Boolean? = null,
+        headerOverrides: Map<String, String> = emptyMap()
     ) {
         try {
             parsedGames = PgnParser.parseGames(text)
@@ -213,7 +241,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 autoAnalyzeCurrent = true,
                 message = message,
                 perspectiveUsername = perspectiveUsername,
-                initialFlipped = initialFlipped
+                initialFlipped = initialFlipped,
+                headerOverrides = headerOverrides
             )
         } catch (e: Exception) {
             setMessage("Import failed: ${e.message ?: e.javaClass.simpleName}")
@@ -272,20 +301,25 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         val searchedUser = _uiState.value.chessComUsername.trim()
         // The picked Chess.com game opens from the searched player's side:
         // White at the bottom when they played White, Black at the bottom
-        // when they played Black. The summary usernames are the reliable
-        // source for this first pick; later game-chip selections fall back
-        // to the PGN White/Black headers via perspectiveUsername.
-        val initialFlipped = when {
-            searchedUser.isNotBlank() && searchedUser.equals(game.blackUsername, ignoreCase = true) -> true
-            searchedUser.isNotBlank() && searchedUser.equals(game.whiteUsername, ignoreCase = true) -> false
-            else -> null
-        }
+        // when they played Black — detected independently for every picked
+        // game from that game's summary usernames. Unidentifiable accounts
+        // fall back to the PGN headers in selectParsedGame, then White POV.
+        val initialFlipped = chessComPovFlipped(searchedUser, game.whiteUsername, game.blackUsername)
+        // Guarantee both players' usernames (and ratings) are on the game
+        // for the board player strips, even if the PGN omits a header.
+        // Only missing/blank headers are filled; the PGN itself is untouched.
+        val headerOverrides = mutableMapOf<String, String>()
+        if (game.whiteUsername.isNotBlank()) headerOverrides["White"] = game.whiteUsername.trim()
+        if (game.blackUsername.isNotBlank()) headerOverrides["Black"] = game.blackUsername.trim()
+        game.whiteRating?.takeIf { it > 0 }?.let { headerOverrides["WhiteElo"] = it.toString() }
+        game.blackRating?.takeIf { it > 0 }?.let { headerOverrides["BlackElo"] = it.toString() }
         _uiState.update { it.copy(chessComGames = emptyList(), chessComError = "") }
         importText(
             text = game.pgn,
             source = if (searchedUser.isNotBlank()) "chess.com (@$searchedUser)" else "chess.com",
             perspectiveUsername = searchedUser,
-            initialFlipped = initialFlipped
+            initialFlipped = initialFlipped,
+            headerOverrides = headerOverrides
         )
     }
 
@@ -323,7 +357,13 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleFlip() {
-        _uiState.update { it.copy(flipped = !it.flipped) }
+        val newFlipped = !_uiState.value.flipped
+        // Manual POV switches are the remembered preference: persist them
+        // so the choice survives reloads and applies to the next
+        // paste/file/sample game. Chess.com auto-detection does not write
+        // here — it only orients the current game.
+        boardPrefs.edit().putBoolean("pov_flipped", newFlipped).apply()
+        _uiState.update { it.copy(flipped = newFlipped, preferredFlipped = newFlipped) }
     }
 
     fun unloadGame() {
@@ -331,7 +371,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         currentJob?.cancel()
         _uiState.update { st ->
             ChessUiState(
-                flipped = false,
+                flipped = st.preferredFlipped,
+                preferredFlipped = st.preferredFlipped,
                 perspectiveUsername = "",
                 preset = st.preset,
                 autoAnalyze = st.autoAnalyze,
@@ -719,19 +760,31 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         autoAnalyzeCurrent: Boolean,
         message: String?,
         perspectiveUsername: String? = null,
-        initialFlipped: Boolean? = null
+        initialFlipped: Boolean? = null,
+        headerOverrides: Map<String, String> = emptyMap()
     ) {
-        val pgn = parsedGames.getOrNull(index) ?: return
+        val rawPgn = parsedGames.getOrNull(index) ?: return
         scanJob?.cancel()
         currentJob?.cancel()
         generation++
         positionAnalyses.clear()
         moveLabels.clear()
+        val pgn = rawPgn.withMissingHeaders(headerOverrides)
+        if (pgn !== rawPgn) {
+            parsedGames = parsedGames.toMutableList().also { it[index] = pgn }
+        }
         val loaded = LoadedGame.fromPgn(pgn)
         val effectivePerspective =
             (perspectiveUsername ?: _uiState.value.perspectiveUsername).trim()
-        val effectiveFlipped =
-            initialFlipped ?: flippedForPerspective(pgn, effectivePerspective)
+        // POV precedence for this pick, detected independently per game:
+        // 1) explicit Chess.com summary detection, 2) header detection for
+        // the perspective account (unknown account -> White POV), 3) the
+        // remembered manual POV for paste/file/sample games.
+        val effectiveFlipped = when {
+            initialFlipped != null -> initialFlipped
+            effectivePerspective.isNotBlank() -> flippedForPerspective(pgn, effectivePerspective)
+            else -> _uiState.value.preferredFlipped
+        }
         _uiState.update {
             it.copy(
                 game = loaded,
@@ -776,21 +829,32 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Board orientation for a freshly picked game. There is no fixed Black
-     * default: sample/pasted/file games open from White's side, while a
-     * Chess.com pick opens from the searched username's side (matched
-     * against the game's White/Black player names).
+     * Board orientation for a freshly picked Chess.com game, matched
+     * against the game's White/Black player names. An account that matches
+     * neither side (or is blank) defaults to White POV.
      */
     private fun flippedForPerspective(game: PgnGame, perspectiveUsername: String): Boolean {
-        val user = perspectiveUsername.trim()
-        if (user.isEmpty()) return false
         val white = game.headers["White"]?.trim().orEmpty()
         val black = game.headers["Black"]?.trim().orEmpty()
-        return when {
-            user.equals(black, ignoreCase = true) -> true
-            user.equals(white, ignoreCase = true) -> false
-            else -> false
+        return chessComPovFlipped(perspectiveUsername, white, black) ?: false
+    }
+
+    /**
+     * Copy of this game with any missing/blank headers filled from
+     * [overrides] (Chess.com summary usernames/ratings). Existing PGN
+     * headers always win; returns this instance when nothing was filled.
+     */
+    private fun PgnGame.withMissingHeaders(overrides: Map<String, String>): PgnGame {
+        if (overrides.isEmpty()) return this
+        val filled = headers.toMutableMap()
+        var changed = false
+        overrides.forEach { (key, value) ->
+            if (value.isNotBlank() && filled[key].isNullOrBlank()) {
+                filled[key] = value.trim()
+                changed = true
+            }
         }
+        return if (changed) copy(headers = filled) else this
     }
 
     private fun makeMove(move: Move) {
