@@ -7,12 +7,12 @@ Renders (412x902 CSS px, deviceScaleFactor 2, Roboto variable font):
   * android-import-menu.png       - Game Review summary with the New Game
                                     import menu open
   * android-review.png            - review in the coach-play layout
-                                    (move ticker, horizontal eval bar,
-                                    played-move caption, coach bubble,
-                                    full-bleed board - White perspective
-                                    for sample/pasted/file games; Chess.com
+                                    (played-move caption, single coach
+                                    bubble, player strips, full-width
+                                    board - White perspective for
+                                    sample/pasted/file games; Chess.com
                                     picks open from the searched player's
-                                    side - move strip, Next button +
+                                    side - single move strip, Next button +
                                     Options/Moves/Explain/Best tabs)
   * android-review-scanning.png   - review while the whole-game scan
                                     runs (multi-game chips + status strip
@@ -268,7 +268,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 
 /* coach bubble */
 .coachwrap { padding:0 9px; flex:none; }
-.coachrow { display:flex; align-items:flex-start; margin-top:-13px; }
+.coachrow { display:flex; align-items:flex-start; margin-top:0; }
 .coachava { width:76px; height:104px; flex:none; position:relative; }
 .coachava img { position:absolute; left:21px; top:25px; width:54px; height:79px; object-fit:cover; display:block; }
 .coachava.sum { width:76px; height:74px; }
@@ -284,7 +284,24 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .coachstack { display:flex; flex-direction:column; gap:9px; margin-top:-29px; flex:1; }
 .coachstack .bubble { flex:none; }
 .btext { font-size:15px; font-weight:500; color:#191919; line-height:20px; }
-.caption { padding:5px 0 3px 8px; font-size:15px; line-height:20px; }
+.bubble.single { justify-content:flex-start; padding:8px 14px; }
+.bhead { display:flex; align-items:center; gap:8px; }
+.bbadge { width:26px; height:26px; border-radius:50%; background:#D5A47D;
+          display:grid; place-items:center; flex:none; }
+.bbadge svg { width:16px; height:16px; display:block; }
+.bhead .btext { flex:1; min-width:0; font-weight:600; }
+.evalpill { background:#F1F1F1; color:#191919; border-radius:6px; padding:3px 7px;
+            font-size:12px; font-weight:700; flex:none; }
+.bbody { margin-top:4px; font-size:14px; font-weight:500; color:#191919; line-height:19px; }
+.pstrip { height:22px; flex:none; display:flex; align-items:center; padding:0 17px; margin-top:3px; }
+.pstrip.bottom { margin-top:1px; }
+.pdisc { width:12px; height:12px; border-radius:50%; border:1px solid #45413B; flex:none; }
+.pdisc.w { background:#F1F1F1; } .pdisc.b { background:#161513; }
+.pname { margin-left:8px; font-size:13px; font-weight:600; color:#F1F1F1;
+         white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pflip { margin-left:auto; color:#BCB7AF; display:grid; place-items:center; flex:none; }
+.pflip svg { width:19px; height:19px; display:block; }
+.caption { padding:3px 0 2px 8px; font-size:15px; line-height:20px; }
 .caption .cnum { color:#969592; font-weight:500; }
 .caption .csan { color:#F1F1F1; font-weight:700; }
 .caption .clab { font-weight:600; }
@@ -297,47 +314,23 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .strip-row { display:flex; align-items:center; gap:10px; }
 .strip-label { flex:1; min-width:0; font-size:14px; font-weight:600; color:#F1F1F1; white-space:nowrap;
                overflow:hidden; text-overflow:ellipsis; }
-.strip-meta { font-size:12px; color:#969592; white-space:nowrap; flex:none; }
 .stopbtn { border:1px solid #4C4847; color:#F1F1F1; background:#3E3B38; border-radius:12px; padding:5px 12px;
            font-size:14px; font-weight:600; flex:none; }
 .strip-bar { height:4px; border-radius:2px; background:#45413B; margin-top:5px; overflow:hidden; }
 .strip-bar i { display:block; height:100%; background:#81B64C; }
 
 /* multi-game chips */
-.gamechips { display:flex; gap:8px; padding:0 12px 8px; flex:none; overflow:hidden; }
+.gamechips { display:flex; gap:8px; padding:0 12px 4px; flex:none; overflow:hidden; }
 .gchip { border:1px solid #4C4847; border-radius:999px; padding:6px 12px; font-size:13px; font-weight:600;
          background:#3E3B38; color:#F1F1F1; white-space:nowrap; }
 .gchip.sel { background:linear-gradient(180deg,#85B950,#5E9947); border:1px solid transparent; color:#FFFFFF; }
 
-/* board: full-bleed, horizontal eval bar above it */
-.boardwrap { flex:none; position:relative; margin-top:9px; }
+/* board: full-width, between the two player strips */
+.boardwrap { flex:none; position:relative; margin-top:6px; }
 .boardimg { width:412px; height:412px; display:block; }
-.selhint { position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:5;
-           background:rgba(34,33,31,.88); color:#81B64C; border-radius:999px;
-           padding:5px 12px; font-size:12px; font-weight:600; white-space:nowrap; }
-.evalbar-h { flex:none; height:21px; margin:7px 17px 0; border-radius:4px; background:#4C4847;
-             position:relative; overflow:hidden; display:flex; align-items:center; }
-.evalbar-h .ew { position:absolute; left:0; top:0; bottom:0; background:#F1F1F1; }
-.evalbar-h .et { position:relative; padding-left:9px; font-size:13px; font-weight:800; color:#191919; }
-.ticker { height:28px; flex:none; position:relative; overflow:hidden; display:flex; align-items:center; margin-top:2px; }
-.ticker-in { display:flex; align-items:baseline; white-space:nowrap; padding-left:12px; }
-.tk-item { display:flex; align-items:baseline; gap:3px; margin-right:15px; }
-.tk-num { font-size:15px; font-weight:600; color:#C9C9C9; }
-.tk-san { font-size:15px; font-weight:600; color:#F1F1F1; }
-.tk-san.cur { font-weight:800; border-bottom:2px solid #F1F1F1; padding-bottom:1px; }
-.ticker::before { content:''; position:absolute; left:0; top:0; bottom:0; width:30px; z-index:2;
-                  background:linear-gradient(90deg,#22211F,transparent); }
-.ticker::after { content:''; position:absolute; right:0; top:0; bottom:0; width:44px; z-index:2;
-                 background:linear-gradient(270deg,#22211F,transparent); }
-.clocks { flex:none; display:flex; justify-content:space-between; padding:9px 8px 0; }
-.clock { width:82px; height:33px; border-radius:6px; display:flex; align-items:center; padding:0 11px 0 10px; }
-.clock .ct { margin-left:auto; font-size:17px; font-weight:700; }
-.clock.w { background:#FFFFFF; color:#191919; }
-.clock.b { background:#161513; color:#969592; }
-.clock svg { width:18px; height:18px; flex:none; display:block; }
 
 /* move strip */
-.movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:44px; }
+.movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:42px; }
 .ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:44px; flex:none; }
 .ms-list { flex:1; display:flex; align-items:center; justify-content:flex-start; padding-left:125px; gap:27.5px; overflow:hidden; }
 .ms-item { display:flex; align-items:center; gap:3px; flex:none; }
@@ -402,14 +395,14 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
            display:grid; place-items:center; font-size:14px; font-weight:500; flex:none; }
 
 /* bottom chrome: full-width Next button + four-tab action bar */
-.nextrow { flex:none; padding:8px 12px 0; }
+.nextrow { flex:none; padding:6px 12px 0; }
 .nextbtn { height:52px; border-radius:12px; background:linear-gradient(180deg,#85B950,#5E9947);
            box-shadow:0 2px 0 rgba(70,110,45,.8),0 5px 8px rgba(0,0,0,.25),inset 0 0 0 1px #5D9948;
            color:#FFFFFF; display:grid; place-items:center;
            font-size:20px; font-weight:800; letter-spacing:1.2px; }
 .nextbtn.dis { opacity:.45; }
-.tabrow { flex:none; display:flex; padding:5px 4px 12px; }
-.btab { flex:1; height:56px; display:flex; flex-direction:column; align-items:center;
+.tabrow { flex:none; display:flex; padding:3px 4px 7px; }
+.btab { flex:1; height:50px; display:flex; flex-direction:column; align-items:center;
         justify-content:center; gap:3px; color:#8F8C88; }
 .btab.sel { color:#F1F1F1; }
 .btab svg { width:24px; height:24px; display:block; }
@@ -745,7 +738,7 @@ def _board_uri() -> str:
     from PIL import Image, ImageDraw
 
     fen = "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR"
-    light, dark = (238, 238, 210), (118, 150, 85)
+    light, dark = (235, 236, 208), (115, 149, 82)
     S, sq = 824, 103
     img = Image.new("RGB", (S, S), dark)
     d = ImageDraw.Draw(img)
@@ -871,44 +864,42 @@ def caption_html() -> str:
             '<span class="clab" style="color:#D5A47D">Book Move</span></div>')
 
 
-def coach_html() -> str:
+def coach_html(scanning: bool = False) -> str:
+    """Caption + the app's single coach bubble (headline row + body)."""
+    if scanning:
+        headline = "Chess is the gymnasium of the mind. - Blaise Pascal"
+        headline_style = ' style="font-size:14px;line-height:18px"'
+        badge = ""
+        eval_pill = ""
+        body = ""
+    else:
+        headline = "d4 is a book move."
+        badge = f'<span class="bbadge">{ICON_BOOK}</span>'
+        # White-favourable evals use the light pill in CoachBubbleSurface.
+        eval_pill = '<span class="evalpill">+0.21</span>'
+        headline_style = ""
+        body = '<div class="bbody">This is the second-most popular starting move.</div>'
     return (
-        '<div class="coachwrap" style="margin-top:3px">'
+        '<div class="coachwrap" style="margin-top:1px">'
         + caption_html() +
         '<div class="coachrow">'
         f'<div class="coachava"><img src="coach.png" alt=""></div>'
-        '<div class="coachstack">'
-        '<div class="bubble"><span class="btext">d4 is a book move.</span></div>'
-        '<div class="bubble"><svg class="btail" viewBox="0 0 24 24"><path d="M24 0C16 1 8 7 0 14.5 0.5 16.5 4 20 24 24Z" fill="#FFFFFF"/></svg>'
-        '<span class="btext">This is the second-most popular starting move.</span>'
-        '</div></div></div></div>')
+        '<div class="bubble single">'
+        '<svg class="btail" viewBox="0 0 24 24"><path d="M24 0C16 1 8 7 0 14.5 0.5 16.5 4 20 24 24Z" fill="#FFFFFF"/></svg>'
+        f'<div class="bhead">{badge}<span class="btext"{headline_style}>{headline}</span>{eval_pill}</div>'
+        f'{body}'
+        '</div></div></div>')
 
 
-# Illustrative d4 line for the ticker (the strip/board preview position
-# is after 1.d4 d5); numbers on White plies, figurines for pieces.
-TICKER_MOVES = [("d4", True), ("d5", False), ("c4", True), ("e6", False),
-                ("Nf3", True), ("Nf6", False), ("e3", True), ("Be7", False),
-                ("Bd3", True), ("O-O", False), ("O-O", True), ("dxc4", False),
-                ("Bxc4", True), ("b6", False), ("Nc3", True)]
-
-
-def ticker_html() -> str:
-    items = []
-    number = 1
-    for i, (san, is_white) in enumerate(TICKER_MOVES):
-        ply = i + 1
-        num = f'<span class="tk-num">{number}.</span>' if is_white else ""
-        cur = ' cur' if ply == 1 else ""
-        items.append(f'<span class="tk-item">{num}<span class="tk-san{cur}">{figurine(san, is_white)}</span></span>')
-        if not is_white:
-            number += 1
-    return f'<div class="ticker"><div class="ticker-in">{"".join(items)}</div></div>'
-
-
-def evalbar_html() -> str:
-    # +0.21 -> sigmoid share mapped 0.04..0.96 (evalWhiteShare in the app)
-    return ('<div class="evalbar-h"><span class="ew" style="width:52.8%"></span>'
-            '<span class="et">+0.21</span></div>')
+def playerstrip_html(bottom: bool = False) -> str:
+    """Slim POV name bar: White POV for the sample game, so Black is on
+    top and White (with the flip control) is at the bottom."""
+    if bottom:
+        return ('<div class="pstrip bottom"><span class="pdisc w"></span>'
+                '<span class="pname">Paul Morphy</span>'
+                f'<span class="pflip">{ICON_FLIP}</span></div>')
+    return ('<div class="pstrip"><span class="pdisc b"></span>'
+            '<span class="pname">Duke Karl / Count Isouard</span></div>')
 
 
 def slot_html(scanning: bool) -> str:
@@ -924,8 +915,8 @@ def slot_html(scanning: bool) -> str:
 
 
 def chips_html() -> str:
-    return ('<div class="gamechips" style="margin-top:6px;padding-bottom:0">'
-            '<span class="gchip sel">Game 1: Paul Morphy vs Duke Karl / Count Isouard • Opera Game</span>'
+    return ('<div class="gamechips" style="margin-top:2px;padding-bottom:0">'
+            '<span class="gchip sel">Game 1: Morphy • Opera Game</span>'
             '<span class="gchip">Game 2: Paul Morphy vs Adolf Anderssen • London 1858</span>'
             '</div>')
 
@@ -1087,10 +1078,14 @@ def review_screen(tab="moves", scanning=False, chips=False, dialog="", lower=Fal
     parts = [statusbar(), header(back_enabled=not scanning)]
     if chips:
         parts.append(chips_html())
-    parts.append(ticker_html())
-    parts.append(evalbar_html())
-    parts.append(coach_html())
+    # Current app layout: caption + single coach bubble, top player
+    # strip, full-width board, bottom player strip — then the fixed
+    # single move strip / Next / tabs below. (The top ticker and the
+    # review-screen eval strip were removed from the app.)
+    parts.append(coach_html(scanning=scanning))
+    parts.append(playerstrip_html())
     parts.append(board_html(scanning=scanning))
+    parts.append(playerstrip_html(bottom=True))
     parts.append('<div style="flex:1;min-height:14px"></div>')
     parts.append(movestrip_html())
     parts.append(bottom_chrome_html())
