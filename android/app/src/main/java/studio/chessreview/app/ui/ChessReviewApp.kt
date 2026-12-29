@@ -2568,7 +2568,8 @@ private fun ClassificationIcon(label: String?, modifier: Modifier = Modifier) {
         // Glossy disc: base colour, vertical gloss gradient, diagonal
         // sheen clipped to the circle, top-left crescent, bottom rim.
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val radius = minDimension / 2f
+            val diameterPx = minOf(size.width, size.height)
+            val radius = diameterPx / 2f
             drawCircle(color, radius = radius, center = center)
             drawCircle(
                 brush = Brush.verticalGradient(
@@ -2603,7 +2604,7 @@ private fun ClassificationIcon(label: String?, modifier: Modifier = Modifier) {
                 sweepAngle = 95f,
                 useCenter = false,
                 topLeft = center - Offset(radius, radius),
-                size = Size(minDimension, minDimension),
+                size = Size(diameterPx, diameterPx),
                 style = Stroke(width = radius * 0.07f, cap = StrokeCap.Round)
             )
             drawArc(
@@ -2612,7 +2613,7 @@ private fun ClassificationIcon(label: String?, modifier: Modifier = Modifier) {
                 sweepAngle = 120f,
                 useCenter = false,
                 topLeft = center - Offset(radius, radius),
-                size = Size(minDimension, minDimension),
+                size = Size(diameterPx, diameterPx),
                 style = Stroke(width = radius * 0.07f, cap = StrokeCap.Round)
             )
         }
