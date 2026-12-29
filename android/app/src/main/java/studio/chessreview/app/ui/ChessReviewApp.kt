@@ -134,7 +134,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusable
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -520,7 +520,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 Key.DirectionRight -> { navTo(displayIndex + 1); true }
                                 Key.DirectionLeft -> { navTo(displayIndex - 1); true }
                                 Key.Home -> { navTo(0); true }
-                                Key.End -> { navTo(game.moves.size); true }
+                                Key.MoveEnd -> { navTo(game.moves.size); true }
                                 else -> false
                             }
                         }
@@ -3489,9 +3489,9 @@ private fun StripChevron(
     left: Boolean,
     enabled: Boolean,
     description: String,
-    onClick: () -> Unit,
     double: Boolean = false,
-    widthDp: Int = 44
+    widthDp: Int = 44,
+    onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
