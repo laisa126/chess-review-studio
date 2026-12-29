@@ -3,6 +3,7 @@ package studio.chessreview.app.ui
 import android.content.Intent
 import android.graphics.BitmapFactory
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -315,6 +316,36 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     }
 
     val game = state.game
+
+    // Single exit path to the landing screen: clears the loaded game and
+    // resets transient review state so nothing stale survives into the
+    // next game. Used by every Home affordance (headers + system Back).
+    // The game itself stays saved under Recent reviews on the landing screen.
+    val goHome: () -> Unit = {
+        showSummary = false
+        quizKind = QuizKind.NONE
+        quizSelected = -1
+        quizFeedback = null
+        retrySolvedPly = -1
+        skillIndex = 0
+        skillSolved = emptySet()
+        viewModel.unloadGame()
+    }
+
+    // Android Back mirrors the on-screen navigation one level at a time:
+    // open sheets close first, then Summary -> Home and Review -> Summary
+    // (when one exists) -> Home. On the landing screen the handler is
+    // disabled and Back exits the app as usual.
+    BackHandler(enabled = game != null) {
+        when {
+            showSettingsSheet -> showSettingsSheet = false
+            showMoveListSheet -> showMoveListSheet = false
+            showSummary -> goHome()
+            state.summaryText.isNotBlank() -> showSummary = true
+            else -> goHome()
+        }
+    }
+
     AnimatedContent(
         targetState = showSummary && game != null,
         transitionSpec = {
@@ -326,7 +357,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     if (showingSummary && game != null) {
         SummaryScreen(
             state = state,
-            onCloseReview = { showSummary = false },
+            onHome = goHome,
             onStartReview = {
                 showSummary = false
                 reviewTab = ReviewTab.EXPLAIN
@@ -546,6 +577,12 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         }
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                             Wordmark()
+                        }
+                        IconButton(onClick = goHome) {
+                            HomeGlyph(
+                                color = HeaderIconTint,
+                                modifier = Modifier.size(24.dp).semantics { contentDescription = "Home" }
+                            )
                         }
                         IconButton(onClick = { showSettingsSheet = true }) {
                             Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = HeaderIconTint, modifier = Modifier.size(26.dp))
@@ -2216,6 +2253,29 @@ private fun BoltGlyph(modifier: Modifier = Modifier) {
             close()
         }
         drawPath(bolt, Color(0xFFF7C631))
+    }
+}
+
+@Composable
+private fun HomeGlyph(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val house = Path().apply {
+            moveTo(w * 0.50f, h * 0.08f)
+            lineTo(w * 0.92f, h * 0.45f)
+            lineTo(w * 0.80f, h * 0.45f)
+            lineTo(w * 0.80f, h * 0.92f)
+            lineTo(w * 0.62f, h * 0.92f)
+            lineTo(w * 0.62f, h * 0.66f)
+            lineTo(w * 0.38f, h * 0.66f)
+            lineTo(w * 0.38f, h * 0.92f)
+            lineTo(w * 0.20f, h * 0.92f)
+            lineTo(w * 0.20f, h * 0.45f)
+            lineTo(w * 0.08f, h * 0.45f)
+            close()
+        }
+        drawPath(house, color)
     }
 }
 
@@ -3955,7 +4015,7 @@ private fun EvalGraph(
 @Composable
 private fun SummaryScreen(
     state: ChessUiState,
-    onCloseReview: () -> Unit,
+    onHome: () -> Unit,
     onStartReview: () -> Unit,
     onSelectPly: (Int) -> Unit,
     onSharePgn: () -> Unit,
@@ -4005,10 +4065,10 @@ private fun SummaryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
-                onClick = onCloseReview,
+                onClick = onHome,
                 
             ) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Back to review", tint = HeaderIconTint, modifier = Modifier.size(32.dp))
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Home", tint = HeaderIconTint, modifier = Modifier.size(32.dp))
             }
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Wordmark()
@@ -4497,8 +4557,14 @@ private fun SummaryScreen(
             text = "Start Review",
             onClick = onStartReview,
             fontSizeSp = 20f,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 27.dp).height(57.dp)
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).height(57.dp)
         )
+        TextButton(
+            onClick = onHome,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 18.dp)
+        ) {
+            Text("Back to home", color = CmMuted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 private data class PieceSlide(
