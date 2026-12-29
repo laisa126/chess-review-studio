@@ -73,13 +73,14 @@ export async function deleteGame(id: string): Promise<void> {
 
 export function analysisCacheKey(fen: string, config: EngineConfig): string {
   // All six FEN fields matter: halfmove/fullmove counters can affect draw rules.
+  // Hash size and thread count are deliberately excluded: they change how
+  // fast the engine runs, not what a correct analysis of the position is,
+  // so tweaking them in Settings must not invalidate every cached result.
   return [
     fen,
     `d${config.depth}`,
     `t${config.timeMs}`,
     `pv${config.multiPv}`,
-    `h${config.hashMb}`,
-    `th${config.threads}`,
   ].join('|');
 }
 
@@ -120,6 +121,53 @@ export async function pruneAnalysisCache(maxEntries = 3_000): Promise<void> {
 
 export async function clearAnalysisCache(): Promise<void> {
   await (await db()).clear('analyses');
+}
+
+export interface LibraryExport {
+  app: 'chess-review-studio';
+  version: 1;
+  exportedAt: string;
+  games: GameRecord[];
+}
+
+/** Parse a library backup file, keeping only records with the fields the library needs. */
+export function parseLibraryExport(text: string): GameRecord[] {
+  const parsed: unknown = JSON.parse(text);
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Library backup is not an object.');
+  }
+  const games = (parsed as { games?: unknown }).games;
+  if (!Array.isArray(games)) {
+    throw new Error('Library backup has no games array.');
+  }
+  return games.filter((game): game is GameRecord => {
+    if (!game || typeof game !== 'object') return false;
+    const record = game as Record<string, unknown>;
+    return (
+      typeof record.id === 'string' &&
+      typeof record.updatedAt === 'number' &&
+      typeof record.nodes === 'object' && record.nodes !== null &&
+      typeof record.meta === 'object' && record.meta !== null
+    );
+  });
+}
+
+/**
+ * Merge backup games into the library. A game is only replaced when the
+ * backup copy is strictly newer than the stored one, so importing an old
+ * backup never clobbers fresher local progress.
+ */
+export async function importLibraryGames(games: GameRecord[]): Promise<number> {
+  const database = await db();
+  let imported = 0;
+  for (const game of games) {
+    const existing = await database.get('games', game.id);
+    if (!existing || game.updatedAt > existing.updatedAt) {
+      await database.put('games', game);
+      imported += 1;
+    }
+  }
+  return imported;
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {

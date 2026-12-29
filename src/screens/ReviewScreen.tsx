@@ -48,6 +48,8 @@ interface ReviewWorkspaceProps {
   onRetry: () => void;
   onAnalyzePosition: () => void;
   onStartReview: () => void;
+  quotaBanner?: 'blocked' | 'available' | null;
+  onQuotaDismiss?: () => void;
   onStopAnalysis: () => void;
   onReport: () => void;
   onRenameBranch: (id: string, name: string) => void;
@@ -102,6 +104,27 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
           <button type="button" className="secondary-button compact" onClick={props.onReport}><Icon name="report" size={16} /> Report</button>
         </div>
       </header>
+
+      {props.quotaBanner && (
+        <div className="quota-banner" role="status">
+          <div className="quota-banner-copy">
+            <strong>{props.quotaBanner === 'blocked' ? 'Daily review limit reached' : 'Review limit raised'}</strong>
+            <span>
+              {props.quotaBanner === 'blocked'
+                ? 'This game has not been scanned yet. You can still explore the position and play variations, or raise the limit to scan the full game now.'
+                : 'The full-game scan is available again for this game.'}
+            </span>
+          </div>
+          <div className="quota-banner-actions">
+            {props.quotaBanner === 'blocked' ? (
+              <button type="button" className="primary-button compact" onClick={props.onOpenSettings}>Raise limit in Settings</button>
+            ) : (
+              <button type="button" className="primary-button compact" onClick={props.onStartReview}>Scan this game</button>
+            )}
+            <button type="button" className="secondary-button compact" onClick={() => props.onQuotaDismiss?.()}>Dismiss</button>
+          </div>
+        </div>
+      )}
 
       <div className="review-workspace">
         <section className="board-column">

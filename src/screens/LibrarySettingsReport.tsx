@@ -75,9 +75,11 @@ interface SettingsScreenProps {
   quota: QuotaState;
   onChange: (settings: AppSettings) => void;
   onClearCache: () => void;
+  onExportLibrary: () => void;
+  onImportLibrary: (file: File) => void;
 }
 
-export function SettingsScreen({ settings, quota, onChange, onClearCache }: SettingsScreenProps) {
+export function SettingsScreen({ settings, quota, onChange, onClearCache, onExportLibrary, onImportLibrary }: SettingsScreenProps) {
   const [cacheCleared, setCacheCleared] = useState(false);
   const patch = (next: Partial<AppSettings>) => onChange({ ...settings, ...next });
   const patchEngine = (next: Partial<AppSettings['engine']>) => patch({ engine: { ...settings.engine, ...next } });
@@ -125,6 +127,13 @@ export function SettingsScreen({ settings, quota, onChange, onClearCache }: Sett
         <section className="settings-card glass-panel">
           <header><span className="settings-icon"><Icon name="save" /></span><div><h2>Storage & privacy</h2><p>Games and cache live in your browser’s IndexedDB.</p></div></header>
           <button type="button" className="secondary-button" onClick={() => { onClearCache(); setCacheCleared(true); }}><Icon name="trash" /> {cacheCleared ? 'Analysis cache cleared' : 'Clear position cache'}</button>
+          <div className="library-backup-actions">
+            <button type="button" className="secondary-button" onClick={onExportLibrary}><Icon name="download" /> Export library backup</button>
+            <label className="secondary-button library-import-button">
+              <Icon name="upload" /> Import library backup
+              <input type="file" accept=".json,application/json" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onImportLibrary(file); }} />
+            </label>
+          </div>
           <p className="storage-copy">Clearing the position cache does not delete saved games, original PGNs, reviews, or variations.</p>
         </section>
 

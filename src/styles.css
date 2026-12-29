@@ -290,3 +290,18 @@ p { color: var(--text-soft); line-height: 1.58; }
 .phase-improvement{display:block;margin-top:9px;padding-top:9px;border-top:1px solid var(--line);color:var(--green-bright);font-size:7px;line-height:1.5}
 .chess-piece{animation:pieceArrive var(--piece-speed) cubic-bezier(.2,.8,.2,1)}@keyframes pieceArrive{from{opacity:.55;transform:scale(.84)}to{opacity:1;transform:scale(1)}}
 .phase-moments{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}.phase-moments>span{padding:7px;border-radius:7px;background:rgba(255,255,255,.025);color:var(--muted);font-size:7px}.phase-moments b,.phase-moments em{display:block;margin-top:3px;color:var(--text-soft);font-size:7px;font-style:normal}
+
+/* Daily-limit banner in the review workspace */
+.quota-banner {
+  display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  margin: 12px 16px 0; padding: 14px 18px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(247, 198, 49, 0.16), rgba(247, 198, 49, 0.06));
+  border: 1px solid rgba(247, 198, 49, 0.45);
+}
+.quota-banner-copy { display: flex; flex-direction: column; gap: 3px; max-width: 640px; }
+.quota-banner-copy strong { font-size: 15px; color: #ffd968; }
+.quota-banner-copy span { font-size: 13.5px; line-height: 1.45; color: inherit; opacity: 0.9; }
+[data-theme='light'] .quota-banner-copy strong { color: #8a5f00; }
+.quota-banner-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.library-backup-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.library-import-button { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }

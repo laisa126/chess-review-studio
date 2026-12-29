@@ -28,8 +28,10 @@ import {
   clearAnalysisCache,
   consumeReviewQuota,
   deleteGame,
+  importLibraryGames,
   listGames,
   loadQuota,
+  parseLibraryExport,
   loadSettings,
   saveGame,
   saveQuota,
@@ -131,6 +133,7 @@ export default function App() {
   const [retryTargetId, setRetryTargetId] = useState<string | null>(null);
   const [retryAttemptId, setRetryAttemptId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; kind: 'info' | 'error' | 'success' } | null>(null);
+  const [quotaBlocked, setQuotaBlocked] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const engineRef = useRef<StockfishClient | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -195,6 +198,12 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  // The quota banner only ever belongs to the game that was blocked;
+  // opening another game clears it.
+  useEffect(() => {
+    setQuotaBlocked(false);
+  }, [currentGame?.id]);
+
   const selectedNode = currentGame && selectedNodeId ? currentGame.nodes[selectedNodeId] : null;
   const navigationLine = useMemo(
     () => currentGame && selectedNodeId ? branchLine(currentGame, selectedNodeId, activeTipId) : [],
@@ -253,6 +262,35 @@ export default function App() {
     setToast({ message: 'Analysis stopped. Completed positions remain saved.', kind: 'info' });
   }, []);
 
+  const exportLibrary = useCallback(async () => {
+    try {
+      const items = await listGames();
+      downloadText(
+        JSON.stringify({ app: 'chess-review-studio', version: 1, exportedAt: new Date().toISOString(), games: items }, null, 2),
+        `chess-review-studio-library-${new Date().toISOString().slice(0, 10)}.json`,
+      );
+      setToast({ message: `Exported ${items.length} game${items.length === 1 ? '' : 's'} to a backup file.`, kind: 'success' });
+    } catch (error) {
+      console.error(error);
+      setToast({ message: 'Library export failed.', kind: 'error' });
+    }
+  }, []);
+
+  const importLibrary = useCallback(async (file: File) => {
+    try {
+      const incoming = parseLibraryExport(await file.text());
+      const imported = await importLibraryGames(incoming);
+      setGames(await listGames());
+      setToast({
+        message: imported ? `Imported ${imported} game${imported === 1 ? '' : 's'} from backup.` : 'Backup checked: nothing newer to import.',
+        kind: imported ? 'success' : 'info',
+      });
+    } catch {
+      // Invalid backup files are an expected user error, not a console error.
+      setToast({ message: 'That file is not a valid Chess Review Studio library backup.', kind: 'error' });
+    }
+  }, []);
+
   const startFullReview = useCallback(async (gameOverride?: GameRecord) => {
     const game = gameOverride ?? currentGame;
     if (!game) return;
@@ -261,7 +299,7 @@ export default function App() {
     if (currentQuota.dailyLimit >= 0 && currentQuota.reviewsUsed >= currentQuota.dailyLimit) {
       setQuota(currentQuota);
       setScreen('review');
-      setToast({ message: 'Today’s full-review allowance is used. You can still analyze positions and variations.', kind: 'info' });
+      setQuotaBlocked(true);
       return;
     }
 
@@ -287,6 +325,7 @@ export default function App() {
       setCurrentGame(reviewed);
       setSelectedNodeId(reviewed.rootId);
       setQuota(await consumeReviewQuota(settings.dailyReviewLimit));
+      setQuotaBlocked(false);
       await saveGame(reviewed);
       setGames((items) => [reviewed, ...items.filter((item) => item.id !== reviewed.id)]);
       setProgress({ ...IDLE_PROGRESS, status: 'done', fraction: 1, message: 'Review complete' });
@@ -466,7 +505,7 @@ export default function App() {
   if (screen === 'home') content = <HomeScreen recentGames={games} quota={quota} onImport={() => setScreen('import')} onOpenGame={openGame} onLoadSample={loadSample} onOpenLibrary={() => setScreen('games')} />;
   else if (screen === 'import') content = <ImportScreen onBack={() => setScreen('home')} onChooseGame={chooseImportedGame} />;
   else if (screen === 'games') content = <LibraryScreen games={games} onOpen={openGame} onDelete={(game) => void deleteSavedGame(game)} onExportOriginal={(game) => downloadText(exportOriginalPgn(game), safeFileName(game))} onExportAnalysis={(game) => downloadText(exportAnnotatedPgn(game), safeFileName(game, '-analysis'))} onImport={() => setScreen('import')} />;
-  else if (screen === 'settings') content = <SettingsScreen settings={settings} quota={quota} onChange={setSettings} onClearCache={() => void clearAnalysisCache()} />;
+  else if (screen === 'settings') content = <SettingsScreen settings={settings} quota={quota} onChange={setSettings} onClearCache={() => void clearAnalysisCache()} onExportLibrary={() => void exportLibrary()} onImportLibrary={(file) => void importLibrary(file)} />;
   else if (currentGame && selectedNodeId && screen === 'loading') content = <ReviewLoadingScreen game={currentGame} progress={progress} onStop={stopAnalysis} />;
   else if (currentGame && report && screen === 'highlights') content = <ReviewHighlights game={currentGame} report={report} onStart={() => setScreen('review')} onCritical={(id) => { setSelectedNodeId(id); setScreen('review'); }} onReport={() => setScreen('report')} />;
   else if (currentGame && report && screen === 'report') content = <ReportScreen game={currentGame} report={report} onBack={() => setScreen('review')} onSelectPly={(ply) => { const id = currentGame.originalNodeIds[ply]; if (id) setSelectedNodeId(id); setScreen('review'); }} onExport={() => downloadText(exportAnnotatedPgn(currentGame), safeFileName(currentGame, '-analysis'))} />;
@@ -491,6 +530,8 @@ export default function App() {
     onRetry={startRetry}
     onAnalyzePosition={() => void analyzeNode(currentGame, selectedNodeId, true)}
     onStartReview={() => void startFullReview()}
+    quotaBanner={quotaBlocked ? (quota.dailyLimit >= 0 && quota.reviewsUsed >= quota.dailyLimit ? 'blocked' : 'available') : null}
+    onQuotaDismiss={() => setQuotaBlocked(false)}
     onStopAnalysis={stopAnalysis}
     onReport={() => setScreen('report')}
     onRenameBranch={(id, name) => setCurrentGame((game) => game ? renameBranch(game, id, name) : game)}
