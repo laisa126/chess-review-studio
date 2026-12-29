@@ -15,10 +15,10 @@ export interface ClassificationThresholds {
 /** Expected-score-loss thresholds. They are multiplied by a rating factor. */
 export const BASE_THRESHOLDS: ClassificationThresholds = {
   best: 0.006,
-  excellent: 0.022,
-  good: 0.055,
-  inaccuracy: 0.105,
-  mistake: 0.205,
+  excellent: 0.02,
+  good: 0.05,
+  inaccuracy: 0.1,
+  mistake: 0.2,
 };
 
 export const CLASSIFICATION_META: Record<
@@ -27,6 +27,7 @@ export const CLASSIFICATION_META: Record<
 > = {
   brilliant: { label: 'Brilliant', symbol: '!!', color: '#1fb6aa', severity: 0 },
   great: { label: 'Great', symbol: '!', color: '#55a6d9', severity: 0 },
+  tricky: { label: 'Tricky', symbol: '!?', color: '#a678e8', severity: 2 },
   best: { label: 'Best', symbol: '★', color: '#79b64c', severity: 0 },
   excellent: { label: 'Excellent', symbol: '!', color: '#8dbd55', severity: 1 },
   good: { label: 'Good', symbol: '✓', color: '#96a0a7', severity: 2 },
@@ -53,6 +54,28 @@ export function expectedScoreWhite(evaluation: EngineEval | null): number {
 export function moverExpected(evaluation: EngineEval | null, mover: Color): number {
   const white = expectedScoreWhite(evaluation);
   return mover === 'w' ? white : 1 - white;
+}
+
+/** Outcome band from the mover's expected points: 0 losing, 1 equal, 2 winning. */
+export function outcomeBand(expectedPoints: number): number {
+  if (expectedPoints < 0.4) return 0;
+  if (expectedPoints <= 0.6) return 1;
+  return 2;
+}
+
+/**
+ * Base band from expected-points loss using the cutoffs Chess.com
+ * publishes for Classification V2 (Excellent <=0.02, Good <=0.05,
+ * Inaccuracy <=0.10, Mistake <=0.20), widened by the rating factor.
+ * The engine's top move is labelled best by the caller.
+ */
+export function expectedBandLabel(expectedLoss: number, factor = 1): Classification {
+  if (expectedLoss <= 0) return 'best';
+  if (expectedLoss <= 0.02 * factor) return 'excellent';
+  if (expectedLoss <= 0.05 * factor) return 'good';
+  if (expectedLoss <= 0.1 * factor) return 'inaccuracy';
+  if (expectedLoss <= 0.2 * factor) return 'mistake';
+  return 'blunder';
 }
 
 export function evaluationToCp(evaluation: EngineEval | null): number {
@@ -101,6 +124,60 @@ export interface MoveClassificationResult {
   expectedLoss: number;
   isTopEngineMove: boolean;
   onlyMove: boolean;
+}
+
+/**
+ * Does this move create a concrete tactical problem (the published
+ * Tricky ingredients): a sound sacrifice, a check, or a fork?
+ */
+function threatMove(fen: string, uci: string | undefined): boolean {
+  if (!uci || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return false;
+  try {
+    if (isSacrificeMove(fen, uci, [])) return true;
+    const chess = new Chess(fen);
+    const from = uci.slice(0, 2) as Square;
+    const to = uci.slice(2, 4) as Square;
+    const moving = chess.get(from);
+    const move = chess.move({ from, to, promotion: (uci[4] as PieceSymbol | undefined) ?? 'q' });
+    if (!move) return false;
+    if (move.san.includes('+') || move.san.includes('#')) return true;
+    if (!moving || moving.type === 'k') return false;
+    const parts = chess.fen().split(' ');
+    parts[1] = move.color;
+    const attacker = new Chess(parts.join(' '));
+    const targets = attacker
+      .moves({ square: to, verbose: true })
+      .map((reply) => attacker.get(reply.to))
+      .filter((piece): piece is NonNullable<typeof piece> => Boolean(piece) && piece!.color !== move.color);
+    if (targets.length < 2) return false;
+    const values: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3.15, r: 5, q: 9, k: 100 };
+    const nonKing = targets.filter((piece) => piece.type !== 'k');
+    return (
+      moving.type === 'p' ||
+      targets.some((piece) => piece.type === 'k') ||
+      nonKing.filter((piece) => values[piece.type] >= 3).length >= 2
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** A non-capture step backwards towards the mover's home rank. */
+function isRetreatMove(fen: string, uci: string | undefined): boolean {
+  if (!uci || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return false;
+  try {
+    const chess = new Chess(fen);
+    const from = uci.slice(0, 2) as Square;
+    const moving = chess.get(from);
+    if (!moving || moving.type === 'p' || moving.type === 'k') return false;
+    const move = chess.move({ from, to: uci.slice(2, 4) as Square, promotion: (uci[4] as PieceSymbol | undefined) ?? 'q' });
+    if (!move || move.isCapture()) return false;
+    const fromRank = Number(uci[1]);
+    const toRank = Number(uci[3]);
+    return moving.color === 'w' ? toRank < fromRank : toRank > fromRank;
+  } catch {
+    return false;
+  }
 }
 
 /** Classify one already-analysed move using before/after engine results. */
@@ -159,16 +236,16 @@ export function classifyMove(game: GameRecord, nodeId: string): MoveClassificati
     mistake: BASE_THRESHOLDS.mistake * factor,
   };
 
-  // Brilliant is deliberately strict: top engine move, sound outcome, not book,
-  // beyond the opening, and a meaningful capturable material offer.
-  const branchPly = path.length - 1;
+  // Brilliant is deliberately strict: top engine move, sound outcome,
+  // not already completely winning, and a meaningful capturable
+  // material offer (a plain mate is Best/Great, not Brilliant).
   const sacrifice = isSacrificeMove(parent.fen, node.uci, parent.analysis.best?.pv ?? []);
   if (
     isTop &&
-    branchPly > 8 &&
     sacrifice &&
     expectedLoss <= threshold.excellent &&
-    afterExpected >= 0.45
+    afterExpected >= 0.45 &&
+    beforeExpected <= 0.9
   ) {
     return { classification: 'brilliant', evalLoss, expectedLoss, isTopEngineMove: true, onlyMove };
   }
@@ -177,8 +254,11 @@ export function classifyMove(game: GameRecord, nodeId: string): MoveClassificati
   // that the runner-up loses a meaningful amount of expected score.
   if (isTop && expectedLoss <= threshold.excellent && parent.analysis.lines.length >= 2) {
     const runnerUp = parent.analysis.lines[1]?.eval ?? null;
-    const uniquenessGap = moverExpected(parent.analysis.lines[0]?.eval ?? null, node.color) - moverExpected(runnerUp, node.color);
-    if (uniquenessGap >= 0.08 && branchPly > 6) {
+    const runnerUpExpected = moverExpected(runnerUp, node.color);
+    const uniquenessGap = moverExpected(parent.analysis.lines[0]?.eval ?? null, node.color) - runnerUpExpected;
+    const outcomeSwing =
+      outcomeBand(runnerUpExpected) < outcomeBand(beforeExpected) && uniquenessGap >= 0.05;
+    if (uniquenessGap >= 0.08 || outcomeSwing) {
       return { classification: 'great', evalLoss, expectedLoss, isTopEngineMove: true, onlyMove };
     }
   }
@@ -191,18 +271,35 @@ export function classifyMove(game: GameRecord, nodeId: string): MoveClassificati
     beforeExpected >= 0.62 &&
     tacticalBestMove(parent, bestUci) &&
     !isTop;
-  if (missedMate || missedTactic) {
+  const missedWin =
+    !isTop && expectedLoss >= threshold.good && beforeExpected >= 0.65 && afterExpected >= 0.4 && afterExpected < 0.6;
+  if (missedMate || missedTactic || missedWin) {
     return { classification: 'miss', evalLoss, expectedLoss, isTopEngineMove: isTop, onlyMove };
   }
 
+  // Tricky: a Good/Inaccuracy sacrifice or tactical threat (fork/check)
+  // that is not a retreat or simple recapture, and not the same kind of
+  // threat as the engine's own best move.
+  const isRecapture = Boolean(
+    node.uci &&
+      parent.uci &&
+      node.uci.slice(2, 4) === parent.uci.slice(2, 4) &&
+      node.san?.includes('x') &&
+      parent.san?.includes('x'),
+  );
+  const tricky =
+    expectedLoss > threshold.excellent &&
+    expectedLoss <= threshold.inaccuracy &&
+    !isTop &&
+    threatMove(parent.fen, node.uci) &&
+    !threatMove(parent.fen, bestUci) &&
+    !isRecapture &&
+    !isRetreatMove(parent.fen, node.uci);
+
   let classification: Classification;
-  if (isTop && expectedLoss <= threshold.excellent) classification = 'best';
-  else if (expectedLoss <= threshold.best) classification = isTop ? 'best' : 'excellent';
-  else if (expectedLoss <= threshold.excellent) classification = 'excellent';
-  else if (expectedLoss <= threshold.good) classification = 'good';
-  else if (expectedLoss <= threshold.inaccuracy) classification = 'inaccuracy';
-  else if (expectedLoss <= threshold.mistake) classification = 'mistake';
-  else classification = 'blunder';
+  if (isTop) classification = 'best';
+  else if (tricky) classification = 'tricky';
+  else classification = expectedBandLabel(expectedLoss, factor);
 
   return { classification, evalLoss, expectedLoss, isTopEngineMove: isTop, onlyMove };
 }

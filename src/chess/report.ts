@@ -17,6 +17,7 @@ import { PIECE_VALUES } from './tactics';
 const ALL_CLASSIFICATIONS: Classification[] = [
   'brilliant',
   'great',
+  'tricky',
   'best',
   'excellent',
   'good',

@@ -89,7 +89,7 @@ export function EvaluationGraph({ nodes, selectedId, onSelect, compact = false }
         {points.map((point, index) => {
           if (point.value === null) return null;
           const classification = point.node.classification;
-          const important = ['brilliant', 'great', 'inaccuracy', 'mistake', 'miss', 'blunder'].includes(classification);
+          const important = ['brilliant', 'great', 'tricky', 'inaccuracy', 'mistake', 'miss', 'blunder'].includes(classification);
           return (
             <g key={point.node.id}>
               <circle

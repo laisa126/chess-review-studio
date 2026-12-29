@@ -5,8 +5,10 @@ import { gameRecordFromPgn } from './gameModel';
 import {
   classifyGame,
   classifyMove,
+  expectedBandLabel,
   expectedScoreWhite,
   moveAccuracy,
+  outcomeBand,
 } from './classification';
 
 function evaluation(cp: number | null, mate: number | null = null): EngineEval {
@@ -48,6 +50,32 @@ describe('expected-score model', () => {
   });
 });
 
+describe('expected-points bands', () => {
+  it('uses the published V2 cutoffs at factor 1', () => {
+    expect(expectedBandLabel(0)).toBe('best');
+    expect(expectedBandLabel(0.02)).toBe('excellent');
+    expect(expectedBandLabel(0.0201)).toBe('good');
+    expect(expectedBandLabel(0.05)).toBe('good');
+    expect(expectedBandLabel(0.0501)).toBe('inaccuracy');
+    expect(expectedBandLabel(0.1)).toBe('inaccuracy');
+    expect(expectedBandLabel(0.1001)).toBe('mistake');
+    expect(expectedBandLabel(0.2)).toBe('mistake');
+    expect(expectedBandLabel(0.2001)).toBe('blunder');
+  });
+
+  it('widens bands for lower-rated players via the factor', () => {
+    expect(expectedBandLabel(0.024, 1.22)).toBe('excellent');
+    expect(expectedBandLabel(0.0245, 1.22)).toBe('good');
+  });
+
+  it('splits outcome bands around equality', () => {
+    expect(outcomeBand(0.39)).toBe(0);
+    expect(outcomeBand(0.4)).toBe(1);
+    expect(outcomeBand(0.6)).toBe(1);
+    expect(outcomeBand(0.61)).toBe(2);
+  });
+});
+
 describe('move classification', () => {
   it('marks a top non-book move as Best', () => {
     const { game, nodeId } = preparedGame();
@@ -81,6 +109,21 @@ describe('move classification', () => {
       [nodeId]: { ...node, analysis: analysis(node.fen, evaluation(0)) },
     };
     expect(classifyMove({ ...game, nodes }, nodeId).classification).toBe('miss');
+  });
+
+  it('marks a checking move in the Good/Inaccuracy band as Tricky', () => {
+    // Ply 31 of the sample game is Qb4+ (a checking move). Give White a
+    // quiet engine best move and a small expected-points loss so the
+    // played move lands in the Inaccuracy band with a threat.
+    const { game, nodeId, parentId } = preparedGame(31);
+    const node = game.nodes[nodeId];
+    const parent = game.nodes[parentId];
+    const nodes = {
+      ...game.nodes,
+      [parentId]: { ...parent, analysis: analysis(parent.fen, evaluation(60), ['a2a3']) },
+      [nodeId]: { ...node, analysis: analysis(node.fen, evaluation(10)) },
+    };
+    expect(classifyMove({ ...game, nodes }, nodeId).classification).toBe('tricky');
   });
 
   it('recognizes known opening prefixes as Book, never Brilliant', () => {

@@ -50,6 +50,7 @@ object CoachText {
             "Book" -> "$san is a book move"
             "Brilliant" -> if (san.contains('#')) "$san is checkmate!!" else "$san is brilliant!!"
             "Great" -> "$san is a great move"
+            "Tricky" -> "$san is tricky"
             "Best" -> if (after.status() == GameStatus.CHECKMATE) "$san is checkmate" else "$san is best"
             "Excellent" -> "$san is excellent"
             "Good" -> "$san is good"
@@ -146,6 +147,21 @@ object CoachText {
                     parts += "Stockfish's alternatives fall away quickly, so this is the move that matters."
                 }
                 continuationText(beforeAnalysis)?.let { parts += "Play continues $it." }
+                parts.joinToString(" ")
+            }
+
+            "Tricky" -> {
+                val parts = mutableListOf(playedSentence)
+                val fork = forkInfo(before, move)
+                when {
+                    fork != null -> parts += "It creates a fork problem that is hard to solve over the board."
+                    captureOfferExists(after, move) ->
+                        parts += "It offers material and creates problems that are hard to face over the board."
+                    bestSan != null && bestSan != san ->
+                        parts += "Stockfish preferred $bestSan, but this makes the position much harder to play against."
+                    else ->
+                        parts += "It makes the position hard to play against, even though the evaluation barely changes."
+                }
                 parts.joinToString(" ")
             }
 

@@ -169,6 +169,38 @@ internal fun chessComPovFlipped(user: String, whiteUsername: String, blackUserna
     }
 }
 
+/**
+ * Expected-points outcome band for the Great-move outcome-swing rule,
+ * from the mover's perspective: 0 = losing (<0.40), 1 = equal
+ * (0.40-0.60), 2 = winning (>0.60). Our own symmetric thresholds;
+ * Chess.com publishes that its winning/equal/losing thresholds vary
+ * by rating, but not the values.
+ */
+internal fun outcomeBand(expectedPoints: Double): Int = when {
+    expectedPoints < 0.40 -> 0
+    expectedPoints <= 0.60 -> 1
+    else -> 2
+}
+
+/**
+ * Base classification from expected-points loss, using the cutoffs
+ * Chess.com publishes for Classification V2 (Excellent <= 0.02,
+ * Good <= 0.05, Inaccuracy <= 0.10, Mistake <= 0.20, Blunder above;
+ * a zero loss is a Best-equivalent outcome), widened by [factor] so
+ * lower-rated players get the same generosity Chess.com describes.
+ * The engine's actual top move is labelled Best by the caller; the
+ * expected-points curve feeding this is our own logistic model, not
+ * Chess.com's proprietary one.
+ */
+internal fun expectedBandLabel(expectedLoss: Double, factor: Double): String = when {
+    expectedLoss <= 0.0 -> "Best"
+    expectedLoss <= 0.02 * factor -> "Excellent"
+    expectedLoss <= 0.05 * factor -> "Good"
+    expectedLoss <= 0.10 * factor -> "Inaccuracy"
+    expectedLoss <= 0.20 * factor -> "Mistake"
+    else -> "Blunder"
+}
+
 data class ChessUiState(
     val game: LoadedGame? = null,
     val gameLabels: List<String> = emptyList(),
@@ -1479,6 +1511,48 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         return after.isInCheck(after.turn)
     }
 
+    /**
+     * A move that creates a concrete tactical problem for the opponent
+     * (the published Tricky ingredients): a sound sacrifice, a check,
+     * or a fork. Ordinary captures and development are not threats.
+     */
+    private fun isThreateningMove(position: Position, uci: String?): Boolean {
+        if (uci.isNullOrBlank()) return false
+        val move = position.findLegalByUci(uci) ?: return false
+        if (isSacrificeMove(position, uci, emptyList())) return true
+        val after = position.apply(move)
+        if (after.isInCheck(after.turn)) return true
+        val moving = position.pieceAt(move.from) ?: return false
+        if (moving.type == PieceType.KING) return false
+        val targets = pieceAttackSquares(after, move.to).mapNotNull { square ->
+            after.pieceAt(square)?.takeIf { it.color != moving.color }
+        }
+        if (targets.size < 2) return false
+        val nonKing = targets.filter { it.type != PieceType.KING }
+        return moving.type == PieceType.PAWN ||
+            targets.any { it.type == PieceType.KING } ||
+            nonKing.count { pieceValueCp(it.type) >= 300 } >= 2
+    }
+
+    /** Capturing back on the square the opponent just captured on. */
+    private fun isRecaptureMove(game: LoadedGame, index: Int, move: Move): Boolean {
+        if (!isCaptureMove(game.positions[index], move)) return false
+        val previous = game.moves.getOrNull(index - 1) ?: return false
+        return previous.to == move.to && isCaptureMove(game.positions[index - 1], previous)
+    }
+
+    /** A non-capture step backwards (towards the mover's own home rank). */
+    private fun isRetreatMove(position: Position, move: Move): Boolean {
+        val piece = position.pieceAt(move.from) ?: return false
+        if (piece.type == PieceType.PAWN || piece.type == PieceType.KING) return false
+        if (isCaptureMove(position, move)) return false
+        return if (piece.color == Color.WHITE) {
+            rankOf(move.to) < rankOf(move.from)
+        } else {
+            rankOf(move.to) > rankOf(move.from)
+        }
+    }
+
     private fun computeMoveLabels(game: LoadedGame) {
         moveLabels.clear()
         for (index in game.moves.indices) {
@@ -1496,13 +1570,6 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             // sacrifice (net material given up) or deliver checkmate.
             // An ordinary best move is only Great, however clean it looks.
             val isSacrifice = isSacrificeMove(game.positions[index], playedUci, before.pvUci)
-            val deliversMate = game.positions[index + 1].status() == GameStatus.CHECKMATE
-            // Smart labels (parity with the web engine): losses are measured
-            // in expected-score (win%) points and thresholds scale with the
-            // players' ratings. Brilliant needs a proven sacrifice or mate,
-            // Great needs MultiPV proof the runner-up loses clearly, and Miss
-            // means a verified mate/tactic was there to take. Raw cpLoss is
-            // still kept on the label for display and accuracy maths.
             val isTopMove = before.bestMove != null && playedUci == before.bestMove
             val beforeExpected = moverExpected(beforeCp, mover)
             val afterExpected = moverExpected(afterCp, mover)
@@ -1510,11 +1577,19 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             val rating = (if (mover == Color.WHITE) game.headers["WhiteElo"]
             else game.headers["BlackElo"])?.toIntOrNull()
             val factor = ratingFactor(rating)
-            val thBest = 0.006 * factor
-            val thExcellent = 0.022 * factor
-            val thGood = 0.055 * factor
-            val thInaccuracy = 0.105 * factor
-            val thMistake = 0.205 * factor
+            // Classification V2 cutoffs (see expectedBandLabel), widened
+            // by the rating factor. The special labels below follow
+            // Chess.com's published definitions with our own heuristics:
+            // Brilliant = best/near-best good sacrifice, not in a bad
+            // position after, not already completely winning; Great =
+            // only good move or the only move keeping the outcome band;
+            // Tricky = a Good/Inaccuracy sacrifice or tactical threat
+            // (fork/check) that is not a retreat or simple recapture and
+            // is not what the engine itself would threaten with; Miss =
+            // a winning/mating chance was there and went begging.
+            val thExcellent = 0.02 * factor
+            val thGood = 0.05 * factor
+            val thInaccuracy = 0.10 * factor
             fun mateFor(mateWhite: Int?, forWhite: Boolean): Boolean =
                 mateWhite != null && mateWhite != 0 && ((mateWhite > 0) == forWhite)
             val moverIsWhite = mover == Color.WHITE
@@ -1524,30 +1599,38 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             val missedTactic = !isTopMove && expectedLoss >= thGood &&
                 beforeExpected >= 0.62 &&
                 isTacticalMove(game.positions[index], before.bestMove)
+            val missedWin = !isTopMove && expectedLoss >= thGood &&
+                beforeExpected >= 0.65 && afterExpected in 0.40..<0.60
             val secondCp = before.secondEvalWhiteCp
+            val secondExpected = secondCp?.let { moverExpected(it, mover) }
             val uniquenessGap =
-                if (secondCp != null) beforeExpected - moverExpected(secondCp, mover) else 0.0
+                if (secondExpected != null) beforeExpected - secondExpected else 0.0
+            val outcomeSwingGreat = isTopMove && secondExpected != null &&
+                outcomeBand(secondExpected) < outcomeBand(beforeExpected) &&
+                uniquenessGap >= 0.05
             val forced = game.positions[index].legalMoves().size == 1
+            val playedThreat = isThreateningMove(game.positions[index], playedUci)
+            val bestThreat = isThreateningMove(game.positions[index], before.bestMove)
+            val tricky = expectedLoss > thExcellent && expectedLoss <= thInaccuracy &&
+                playedThreat && !bestThreat &&
+                !isRecaptureMove(game, index, game.moves[index]) &&
+                !isRetreatMove(game.positions[index], game.moves[index])
             val label = when {
                 OpeningBook.isBookMove(game.sans.take(index), playedSan) && expectedLoss <= 0.03 -> "Book"
                 forced -> "Best"
-                isTopMove && index >= 8 && (isSacrifice || deliversMate) &&
-                    expectedLoss <= thExcellent && afterExpected >= 0.45 -> "Brilliant"
-                isTopMove && index >= 6 && expectedLoss <= thExcellent &&
-                    secondCp != null && uniquenessGap >= 0.08 -> "Great"
-                missedMate || missedTactic -> "Miss"
+                isTopMove && isSacrifice && expectedLoss <= thExcellent &&
+                    afterExpected >= 0.45 && beforeExpected <= 0.90 -> "Brilliant"
+                isTopMove && expectedLoss <= thExcellent && secondCp != null &&
+                    (uniquenessGap >= 0.08 || outcomeSwingGreat) -> "Great"
+                missedMate || missedTactic || missedWin -> "Miss"
                 // The engine's own top move is never branded below Best: the
                 // after-position is a separate search, and when the two
                 // searches disagree on depth the raw expected-loss can make
                 // the best move look like a Good/Inaccuracy/Blunder — the
                 // single most "stupid engine" looking output there is.
                 isTopMove -> "Best"
-                expectedLoss <= thBest -> "Excellent"
-                expectedLoss <= thExcellent -> "Excellent"
-                expectedLoss <= thGood -> "Good"
-                expectedLoss <= thInaccuracy -> "Inaccuracy"
-                expectedLoss <= thMistake -> "Mistake"
-                else -> "Blunder"
+                tricky -> "Tricky"
+                else -> expectedBandLabel(expectedLoss, factor)
             }
             moveLabels[index] = MoveLabel(label, cpLoss, before.bestMove, expectedLoss)
         }
@@ -1556,7 +1639,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
     private fun buildSummary(game: LoadedGame): String {
         if (moveLabels.isEmpty()) return ""
         val counts = moveLabels.values.groupingBy { it.label }.eachCount()
-        val order = listOf("Brilliant", "Great", "Best", "Excellent", "Good", "Book", "Inaccuracy", "Mistake", "Miss", "Blunder")
+        val order = listOf("Brilliant", "Great", "Tricky", "Best", "Excellent", "Good", "Book", "Inaccuracy", "Mistake", "Miss", "Blunder")
         val countsText = order.filter { counts.containsKey(it) }
             .joinToString(" • ") { "$it ${counts[it]}" }
 

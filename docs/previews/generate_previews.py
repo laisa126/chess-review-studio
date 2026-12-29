@@ -818,13 +818,13 @@ BOARD_URI = _board_uri()
 # (…Nf6, labelled Mistake). Labels/colours mirror labelColor() +
 # shortLabel() (full label word) in the app.
 LABEL_COLORS = {
-    "Brilliant": "#26C2A3", "Great": "#749BBF", "Best": "#79B64C",
+    "Brilliant": "#26C2A3", "Great": "#749BBF", "Tricky": "#A678E8", "Best": "#79B64C",
     "Excellent": "#81B64C", "Good": "#95B776", "Book": "#D5A47D",
     "Inaccuracy": "#F7C631", "Mistake": "#FFA459", "Miss": "#FF7769",
     "Blunder": "#FA412D",
 }
 LABEL_SYMBOLS = {
-    "Brilliant": "!!", "Great": "!", "Best": "★", "Excellent": "!",
+    "Brilliant": "!!", "Great": "!", "Tricky": "!?", "Best": "★", "Excellent": "!",
     "Good": "✓", "Book": "📖", "Inaccuracy": "?!", "Mistake": "?",
     "Miss": "✕", "Blunder": "??",
 }
@@ -1259,6 +1259,7 @@ def eval_graph_svg() -> str:
 CLASS_COUNTS = [
     ("Brilliant", "3", "!!", "0"),
     ("Great", "6", "!", "0"),
+    ("Tricky", "0", "!?", "0"),
     ("Best", "3", "★", "3"),
     ("Excellent", "1", "!", "4"),
     ("Good", "2", "✓", "0"),
@@ -1273,7 +1274,7 @@ CLASS_COUNTS = [
 def class_rows_html(collapsed: bool = False) -> str:
     rows = CLASS_COUNTS
     if collapsed:
-        keep = ("Brilliant", "Great", "Book", "Mistake", "Miss", "Blunder")
+        keep = ("Great", "Best", "Excellent", "Mistake", "Miss", "Blunder")
         rows = [r for r in CLASS_COUNTS if r[0] in keep]
     out = []
     for label, w, sym, b in rows:

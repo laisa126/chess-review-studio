@@ -50,6 +50,7 @@ export interface PositionAnalysis {
 export type Classification =
   | 'brilliant'
   | 'great'
+  | 'tricky'
   | 'best'
   | 'excellent'
   | 'good'

@@ -61,7 +61,7 @@ Renders of **every screen in the Android (Kotlin/Compose) app**, matching the cu
 <p align="center"><b>Game Review summary</b></p>
 
 <p align="center">
-  <img src="docs/previews/android-summary.png" width="250" alt="Game Review summary: coach bubble about tough moments, evaluation graph card, Players Paul Morphy (P) and Duke Karl / Count Isouard (D), Accuracy 95.5 / 81.7, Brilliant/Great/Book/Mistake/Miss/Blunder counts and the green Start Review button">
+  <img src="docs/previews/android-summary.png" width="250" alt="Game Review summary: coach bubble about tough moments, evaluation graph card, Players Paul Morphy (P) and Duke Karl / Count Isouard (D), Accuracy 95.5 / 81.7, Great/Best/Excellent/Mistake/Miss/Blunder counts and the green Start Review button">
   <img src="docs/previews/android-summary-details.png" width="250" alt="Scrolled summary with the average centipawn loss row expanded (White 6, Black 112), Game Rating boxes and the collapsed Advanced Stats rows (Opening, Tactics, Strategy)">
   <img src="docs/previews/android-summary-stats.png" width="250" alt="Summary with Advanced Stats expanded (Opening, Tactics and Strategy details with lock icons), View All Stats toggle, Share and New Game buttons, and the Key moments list headed by 6... Nf6 Mistake (121 cp lost)">
 </p>

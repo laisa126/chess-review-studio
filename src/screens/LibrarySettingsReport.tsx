@@ -145,7 +145,7 @@ interface ReportScreenProps {
   onExport: () => void;
 }
 
-const REPORT_CLASSES: Classification[] = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+const REPORT_CLASSES: Classification[] = ['brilliant', 'great', 'tricky', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 
 export function ReportScreen({ game, report, onBack, onSelectPly, onExport }: ReportScreenProps) {
   return (

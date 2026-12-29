@@ -3038,6 +3038,7 @@ private fun GameTabContent(
 private fun classificationSymbol(label: String?): String? = when (label) {
     "Brilliant" -> "!!"
     "Great" -> "!"
+    "Tricky" -> "!?"
     // Internal badge tokens ("star"/"book") render as real icon images;
     // the punctuation tokens (!!, ?, ?!, ✓, ✕) are the reference app's
     // own badge typography and render as text.
@@ -3867,6 +3868,7 @@ private fun SummaryScreen(
     val classRows = listOf(
         Triple("Brilliant", "!!", "Brilliant"),
         Triple("Great", "!", "Great"),
+        Triple("Tricky", "!?", "Tricky"),
         Triple("Best", "star", "Best"),
         Triple("Excellent", "!", "Excellent"),
         Triple("Good", "✓", "Good"),
@@ -5251,11 +5253,12 @@ private fun labelColor(label: String?, selected: Boolean): Color {
     if (selected) return CmAccent
     // Colours measured from the reference screens; identical to the
     // chess.com tokens documented in ALL-CHESS docs/CHESSCOM_REFERENCE.md
-    // (Brilliant #26C2A3, Great #749BBF, Book #D5A47D, Inaccuracy #F7C631,
+    // (Brilliant #26C2A3, Great #749BBF, Tricky #A678E8 purple, Book #D5A47D, Inaccuracy #F7C631,
     // Mistake #FFA459, Miss #FF7769, Blunder #FA412D, Good #95B776).
     return when (label) {
         "Brilliant" -> Color(0xFF26C2A3)
         "Great" -> Color(0xFF749BBF)
+        "Tricky" -> Color(0xFFA678E8)
         "Best" -> Color(0xFF79B64C)
         "Excellent" -> Color(0xFF81B64C)
         "Good" -> Color(0xFF95B776)

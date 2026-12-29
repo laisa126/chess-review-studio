@@ -89,6 +89,7 @@ function classificationReason(classification: string, loss: number): string {
   switch (classification) {
     case 'brilliant': return 'Stockfish confirms it as the top choice, and the move offers meaningful material without giving up the objective result.';
     case 'great': return 'It is the engine’s clear first choice; the next-best candidate loses substantial winning chances.';
+    case 'tricky': return 'Stockfish preferred a different move, but this one poses a tactical problem that is hard to face over the board.';
     case 'best': return 'It matches Stockfish’s first principal variation.';
     case 'excellent': return `It stays very close to the engine’s best outcome, conceding only ${pawns}.`;
     case 'good': return `The idea is sound, though the position gives up about ${pawns} compared with best play.`;
