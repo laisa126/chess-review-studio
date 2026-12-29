@@ -6,6 +6,8 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
+- Smart coach: position themes (material, development, king safety, hanging pieces) with an engine-guided plan and watch-point checklist on every move; whole-game insights (turning points, opening exit, decisive moment, hot streaks, recurring error patterns) powering the highlights story and a new Game Story report section; a conversational coach chat (ask why, what the threat was, why not a move, who is winning, what to practice) answered entirely from local analysis, with optional bring-your-own-key AI answers (Settings → AI coach) grounded in the same facts and silent local fallback. Android coach bubbles gain a board-derived position note (development/king-safety/material conversion). See `docs/SMART_COACH.md`.
+
 - Chess.com-style bottom navigation: a blended 42dp bar (no separate surface, matches the app background) with Home / Review / Summary tabs, icon + label, active tab white and inactive grey (#C3C2C0 / #A09E9C). Shown on the Home (landing) and Summary screens; the Review board keeps its own analysis bottom controls, matching Chess.com's game-screen pattern.
 
 - System bars now blend into the app like Chess.com: edge-to-edge with transparent status and navigation bars, so the app background paints behind them instead of a separate painted strip. System icons stay white on the dark background; cold-start window colour matched to the app background for a seamless launch.

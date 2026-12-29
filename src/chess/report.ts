@@ -13,6 +13,7 @@ import {
   moveAccuracy,
 } from './classification';
 import { PIECE_VALUES } from './tactics';
+import { computeGameInsights } from './insights';
 
 const ALL_CLASSIFICATIONS: Classification[] = [
   'brilliant',
@@ -162,6 +163,7 @@ export function generateGameReport(game: GameRecord): GameReport {
     white,
     black,
     phases,
+    insights: computeGameInsights(game),
     opening: game.meta.opening,
     result: game.meta.result,
     totalMoves: Math.ceil(game.originalPlyCount / 2),

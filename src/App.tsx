@@ -8,7 +8,7 @@ import type {
   GameRecord,
   QuotaState,
 } from './types';
-import { DEFAULT_SETTINGS } from './config';
+import { DEFAULT_AI_COACH, DEFAULT_SETTINGS } from './config';
 import {
   addVariationMove,
   deleteBranch,
@@ -149,7 +149,7 @@ export default function App() {
     void Promise.all([loadSettings(), listGames()])
       .then(async ([savedSettings, savedGames]) => {
         if (!alive) return;
-        const nextSettings = savedSettings ? { ...DEFAULT_SETTINGS, ...savedSettings, board: { ...DEFAULT_SETTINGS.board, ...savedSettings.board }, engine: { ...DEFAULT_SETTINGS.engine, ...savedSettings.engine } } : DEFAULT_SETTINGS;
+        const nextSettings = savedSettings ? { ...DEFAULT_SETTINGS, ...savedSettings, board: { ...DEFAULT_SETTINGS.board, ...savedSettings.board }, engine: { ...DEFAULT_SETTINGS.engine, ...savedSettings.engine }, aiCoach: { ...DEFAULT_AI_COACH, ...(savedSettings.aiCoach ?? {}) } } : DEFAULT_SETTINGS;
         setSettings(nextSettings);
         setGames(savedGames);
         setQuota(await loadQuota(nextSettings.dailyReviewLimit));
@@ -534,6 +534,7 @@ export default function App() {
     onQuotaDismiss={() => setQuotaBlocked(false)}
     onStopAnalysis={stopAnalysis}
     onReport={() => setScreen('report')}
+    aiSettings={settings.aiCoach ?? null}
     onRenameBranch={(id, name) => setCurrentGame((game) => game ? renameBranch(game, id, name) : game)}
     onDeleteBranch={(id) => setCurrentGame((game) => { if (!game) return game; const root = game.nodes[id]; const nextGame = deleteBranch(game, id); setSelectedNodeId(root?.parentId ?? nextGame.rootId); setActiveTipId(null); return nextGame; })}
     onResetBranch={(id) => setCurrentGame((game) => { if (!game) return game; setSelectedNodeId(id); setActiveTipId(id); return resetBranch(game, id); })}

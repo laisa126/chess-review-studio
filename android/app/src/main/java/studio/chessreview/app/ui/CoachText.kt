@@ -104,7 +104,7 @@ object CoachText {
         val (bestMove, bestSan) = resolveBestMove(before, beforeAnalysis)
         val (playedSentence, playedKind) = playedPovSentence(game, ply, before, move, san, userColor)
 
-        return when (label) {
+        val baseText = when (label) {
             "Book" -> {
                 val history = game.sans.take(ply)
                 val parts = mutableListOf(playedSentence)
@@ -337,6 +337,58 @@ object CoachText {
                 }
                 parts.joinToString(" ")
             }
+        }
+        val note = positionNoteSentence(after, mover, ply)
+        return if (note.isNotBlank()) "$baseText $note" else baseText
+    }
+
+    /**
+     * One extra sentence of position-level guidance (development, king
+     * safety, material handling) appended to the per-move explanation.
+     * Derived purely from the board — it never invents engine claims.
+     */
+    private fun positionNoteSentence(after: Position, mover: Color, ply: Int): String {
+        if (after.status() == GameStatus.CHECKMATE) return ""
+        val opponent = mover.opposite()
+
+        fun materialOf(color: Color): Int = after.board.filterNotNull()
+            .filter { it.color == color }
+            .sumOf { pieceValue(it.type) }
+
+        fun kingSquareOf(color: Color): Int? = after.board.withIndex().indexOfFirst { (_, piece) ->
+            piece != null && piece.type == PieceType.KING && piece.color == color
+        }.takeIf { it >= 0 }
+
+        fun developedCount(color: Color): Int {
+            val homeRank = if (color == Color.WHITE) 0 else 7
+            val homeSquares = listOf(1, 6, 2, 5).map { squareAt(it, homeRank) }.toSet()
+            return after.board.withIndex().count { (square, piece) ->
+                piece != null && piece.color == color &&
+                    (piece.type == PieceType.KNIGHT || piece.type == PieceType.BISHOP) &&
+                    square !in homeSquares
+            }
+        }
+
+        val moverKing = kingSquareOf(mover)
+        val opponentKing = kingSquareOf(opponent)
+        val moverCastled = moverKing != null && (fileOf(moverKing) == 6 || fileOf(moverKing) == 2)
+        val opponentKingCentral = opponentKing != null && fileOf(opponentKing) == 4
+        val moverKingCentral = moverKing != null && fileOf(moverKing) == 4
+        val moverDev = developedCount(mover)
+        val opponentDev = developedCount(opponent)
+        val materialLead = materialOf(mover) - materialOf(opponent)
+        val queensLeft = after.board.any { it?.type == PieceType.QUEEN }
+
+        return when {
+            materialLead >= 300 && !queensLeft ->
+                "With the material edge and queens off the board, trading pieces into a clean endgame is the simplest way to convert."
+            ply in 13..32 && moverCastled && opponentKingCentral ->
+                "${sideName(mover)} is castled while ${sideName(opponent).lowercase()} still has the king in the center — forcing play against that king comes first."
+            ply >= 17 && moverKingCentral && opponentDev > moverDev ->
+                "The king is still in the center with development behind — making it safe comes before any central ambitions."
+            ply <= 24 && moverDev - opponentDev >= 2 ->
+                "${sideName(mover)} is well ahead in development, so opening the position while the lead lasts is natural."
+            else -> ""
         }
     }
 

@@ -2,6 +2,7 @@ import { Chess, SQUARES, type PieceSymbol, type Square } from 'chess.js';
 import type { GameRecord, MultiPVLine, TacticalInsight } from '../types';
 import { CLASSIFICATION_META, expectedScoreWhite } from './classification';
 import { detectTactics, PIECE_NAMES, PIECE_VALUES } from './tactics';
+import { moveDeepDive } from './insights';
 import { formatEngineEval } from '../engine/engineClient';
 import { pvToSan, uciToSan } from './gameModel';
 
@@ -29,6 +30,14 @@ export interface CoachExplanation {
   alternatives: CoachAlternative[];
   tactics: TacticalInsight[];
   terminalNote: string | null;
+  /** Short position themes (material, castling, development, hanging pieces). */
+  themes: string[];
+  /** Engine-guided plan for the side that just moved. */
+  plan: string;
+  /** Concrete things to double-check in this position. */
+  checklist: string[];
+  /** Suggested follow-up questions for the coach dialogue. */
+  followUps: string[];
 }
 
 function sideName(color: 'w' | 'b'): string {
@@ -148,6 +157,10 @@ export function buildCoachExplanation(game: GameRecord, nodeId: string): CoachEx
       alternatives: [],
       tactics: [],
       terminalNote: terminalDescription(node?.analysis?.terminalKind ?? null),
+      themes: [],
+      plan: 'Play a move (or open one from the score) and the coach will build a plan from the engine lines.',
+      checklist: [],
+      followUps: ['How did the whole game go?', 'What should I look for in this position?'],
     };
   }
 
@@ -212,6 +225,8 @@ export function buildCoachExplanation(game: GameRecord, nodeId: string): CoachEx
     lesson = 'Castling is valuable when it improves king safety without allowing a concrete tactic.';
   }
 
+  const deepDive = moveDeepDive(game, nodeId);
+
   return {
     headline: `${sideName(node.color)} played ${node.san ?? node.uci}`,
     classification: meta.label,
@@ -228,5 +243,9 @@ export function buildCoachExplanation(game: GameRecord, nodeId: string): CoachEx
     alternatives,
     tactics,
     terminalNote: terminalDescription(node.analysis?.terminalKind ?? null),
+    themes: deepDive.chips,
+    plan: deepDive.plan,
+    checklist: deepDive.checklist,
+    followUps: deepDive.followUps,
   };
 }

@@ -1,5 +1,5 @@
 import { Chess, type PieceSymbol } from 'chess.js';
-import type { AnalysisProgress, BoardSettings, GameNode, GameRecord, GameReport } from '../types';
+import type { AiCoachSettings, AnalysisProgress, BoardSettings, GameNode, GameRecord, GameReport } from '../types';
 import { CLASSIFICATION_META } from '../chess/classification';
 import { detectTactics } from '../chess/tactics';
 import { formatEngineEval } from '../engine/engineClient';
@@ -57,6 +57,7 @@ interface ReviewWorkspaceProps {
   onResetBranch: (id: string) => void;
   onSaveVariations: () => void;
   onTacticArrows: () => void;
+  aiSettings?: AiCoachSettings | null;
 }
 
 function terminalBadge(node: GameNode): string | null {
@@ -153,7 +154,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
           ) : props.pane === 'analysis' ? (
             <AnalysisPanel game={props.game} nodeId={props.nodeId} line={props.line} onSelect={props.onSelect} onAnalyzePosition={props.onAnalyzePosition} />
           ) : (
-            <CoachPanel game={props.game} nodeId={props.nodeId} progress={props.progress} onPlayAlternative={props.onPlayAlternative} onRetry={props.onRetry} onAnalyzePosition={props.onAnalyzePosition} onUseTacticArrows={props.onTacticArrows} />
+            <CoachPanel game={props.game} nodeId={props.nodeId} progress={props.progress} onPlayAlternative={props.onPlayAlternative} onRetry={props.onRetry} onAnalyzePosition={props.onAnalyzePosition} onUseTacticArrows={props.onTacticArrows} aiSettings={props.aiSettings ?? null} />
           )}
         </section>
 
@@ -208,9 +209,18 @@ interface ReviewHighlightsProps {
 export function ReviewHighlights({ game, report, onStart, onCritical, onReport }: ReviewHighlightsProps) {
   const critical = game.originalNodeIds.slice(1).map((id) => game.nodes[id]).filter((node) => ['brilliant', 'great', 'inaccuracy', 'mistake', 'miss', 'blunder'].includes(node.classification));
   const errors = critical.filter((node) => ['mistake', 'miss', 'blunder'].includes(node.classification));
-  const headline = errors.length
-    ? `The game turned around ${errors[0].moveNumber}${errors[0].color === 'w' ? '.' : '…'} ${errors[0].san}.`
-    : 'Both sides kept the game under control.';
+  const insights = report.insights;
+  const biggestTurn = insights?.turningPoints.reduce<typeof insights.turningPoints[number] | null>(
+    (max, point) => (!max || Math.abs(point.swing) > Math.abs(max.swing) ? point : max),
+    null,
+  );
+  const headline = biggestTurn
+    ? `The game turned at ${biggestTurn.san} — a ${Math.abs(Math.round(biggestTurn.swing * 100))}-point swing.`
+    : errors.length
+      ? `The game turned around ${errors[0].moveNumber}${errors[0].color === 'w' ? '.' : '…'} ${errors[0].san}.`
+      : 'Both sides kept the game under control.';
+  const openingExitNode = insights?.openingExitPly != null ? game.nodes[game.originalNodeIds[insights.openingExitPly]] : null;
+  const topPattern = insights?.patterns[0] ?? null;
   return (
     <main className="highlights-screen screen-scroll">
       <header className="highlights-header"><div><span className="eyebrow">REVIEW COMPLETE</span><h1>The story of the game.</h1><p>{game.meta.white} vs {game.meta.black} · {game.meta.opening}</p></div><button type="button" className="secondary-button" onClick={onReport}><Icon name="report" /> Full report</button></header>
@@ -218,6 +228,29 @@ export function ReviewHighlights({ game, report, onStart, onCritical, onReport }
         <div className="summary-coach"><span className="coach-avatar">♞</span><div><span className="eyebrow">COACH SUMMARY</span><h2>{headline}</h2><p>{errors.length ? `${errors.length} critical moment${errors.length === 1 ? '' : 's'} deserve a closer look. Retry them before reading the engine line.` : 'The review found no mistakes or blunders at the selected engine depth.'}</p></div></div>
         <div className="mini-accuracy"><span><b>{report.white.accuracy.toFixed(1)}</b><small>{game.meta.white}</small></span><i>ACCURACY</i><span><b>{report.black.accuracy.toFixed(1)}</b><small>{game.meta.black}</small></span></div>
       </section>
+      {insights && (
+        <section className="insights-strip">
+          {biggestTurn ? (
+            <button type="button" className="insight-card glass-panel" onClick={() => onCritical(biggestTurn.nodeId)}>
+              <span className="eyebrow">BIGGEST TURNING POINT</span>
+              <strong>{biggestTurn.san}</strong>
+              <p>{biggestTurn.description}</p>
+            </button>
+          ) : (
+            <div className="insight-card glass-panel"><span className="eyebrow">BIGGEST TURNING POINT</span><strong>None detected</strong><p>No single move swung the expected score decisively.</p></div>
+          )}
+          <div className="insight-card glass-panel">
+            <span className="eyebrow">OPENING THEORY</span>
+            <strong>{openingExitNode ? `Book until move ${openingExitNode.moveNumber}${openingExitNode.color === 'w' ? '' : '…'}` : 'Left theory early'}</strong>
+            <p>{openingExitNode ? `Last book move: ${openingExitNode.san}. After that, both sides were on their own.` : 'No long theoretical battle to follow in this game.'}</p>
+          </div>
+          <div className="insight-card glass-panel">
+            <span className="eyebrow">TRAINING FOCUS</span>
+            <strong>{topPattern ? `${topPattern.color === 'w' ? 'White' : 'Black'}: ${topPattern.label}` : 'No recurring pattern'}</strong>
+            <p>{topPattern ? `Seen ${topPattern.count} time${topPattern.count === 1 ? '' : 's'}${topPattern.exampleSan ? `, e.g. ${topPattern.exampleSan}` : ''}. Run the checks-captures-threats scan before moving.` : 'Mistakes were isolated rather than systematic — keep the same disciplined process.'}</p>
+          </div>
+        </section>
+      )}
       <section className="highlight-timeline">
         <div className="section-title-row"><div><span className="eyebrow">KEY MOMENTS</span><h2>Review highlights</h2></div><span>{critical.length} moments</span></div>
         <div className="highlight-cards">{critical.slice(0, 8).map((node) => { const meta = CLASSIFICATION_META[node.classification]; const parent = node.parentId ? game.nodes[node.parentId] : null; const tactics = detectTactics(node, parent); return <button type="button" key={node.id} className="highlight-card glass-panel" onClick={() => onCritical(node.id)} style={{ '--class-color': meta.color } as React.CSSProperties}><span className="highlight-symbol"><ClassificationIcon classification={node.classification} size={48} /></span><div><span>{node.moveNumber}{node.color === 'w' ? '.' : '…'} {node.san}</span><strong>{meta.label}</strong><p>{tactics[0]?.description ?? `${formatEngineEval(parent?.analysis?.evalWhite ?? null)} → ${formatEngineEval(node.analysis?.evalWhite ?? null)}`}</p></div><Icon name="next" /></button>; })}{critical.length === 0 && <div className="library-empty"><Icon name="check" size={30} /><h3>No critical classifications</h3><p>Open the move-by-move review to inspect every engine candidate.</p></div>}</div>

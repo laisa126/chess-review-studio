@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import type { AppSettings, Classification, GameRecord, GameReport, QuotaState } from '../types';
+import type { AiCoachSettings, AppSettings, Classification, GameRecord, GameReport, QuotaState } from '../types';
 import { CLASSIFICATION_META } from '../chess/classification';
 import { ENGINE_PRESETS } from '../engine/analysisService';
-import { APP_VERSION } from '../config';
+import { APP_VERSION, DEFAULT_AI_COACH } from '../config';
 import { Icon } from '../components/Icon';
 import { ClassificationIcon } from '../components/ClassificationIcon';
 
@@ -84,6 +84,8 @@ export function SettingsScreen({ settings, quota, onChange, onClearCache, onExpo
   const patch = (next: Partial<AppSettings>) => onChange({ ...settings, ...next });
   const patchEngine = (next: Partial<AppSettings['engine']>) => patch({ engine: { ...settings.engine, ...next } });
   const patchBoard = (next: Partial<AppSettings['board']>) => patch({ board: { ...settings.board, ...next } });
+  const aiCoach = settings.aiCoach ?? DEFAULT_AI_COACH;
+  const patchAi = (next: Partial<AiCoachSettings>) => patch({ aiCoach: { ...aiCoach, ...next } });
 
   return (
     <main className="settings-screen screen-scroll">
@@ -122,6 +124,17 @@ export function SettingsScreen({ settings, quota, onChange, onClearCache, onExpo
           <header><span className="settings-icon"><Icon name="clock" /></span><div><h2>Review allowance</h2><p>Local configuration for the optional free-tier experience.</p></div></header>
           <label className="quota-setting"><span>Full game reviews per day</span><input type="number" min="-1" max="99" value={settings.dailyReviewLimit} onChange={(event) => patch({ dailyReviewLimit: Math.max(-1, Math.min(99, Number(event.target.value))) })} /><small>Use −1 for unlimited. Today: {quota.reviewsUsed} used.</small></label>
           <ul className="plain-list"><li><Icon name="check" /> Reopening a completed review costs nothing</li><li><Icon name="check" /> Cached positions cost nothing</li><li><Icon name="check" /> Manual variation analysis remains available</li></ul>
+        </section>
+
+        <section className="settings-card glass-panel">
+          <header><span className="settings-icon"><Icon name="sparkles" /></span><div><h2>AI coach (optional)</h2><p>Free-form chat answers, grounded in the Stockfish analysis context.</p></div></header>
+          <label className="quota-setting"><span>Use my AI API key in coach chat</span><input type="checkbox" checked={aiCoach.enabled} onChange={(event) => patchAi({ enabled: event.target.checked })} /><small>The built-in coach works fully offline without any key. Enable this to let a language model answer your chat questions from the same engine facts.</small></label>
+          <div className="ai-fields">
+            <label><span>Endpoint URL</span><input type="url" value={aiCoach.baseUrl} onChange={(event) => patchAi({ baseUrl: event.target.value })} placeholder="https://api.openai.com/v1" /></label>
+            <label><span>Model</span><input type="text" value={aiCoach.model} onChange={(event) => patchAi({ model: event.target.value })} placeholder="gpt-4o-mini" /></label>
+            <label><span>API key</span><input type="password" value={aiCoach.apiKey} onChange={(event) => patchAi({ apiKey: event.target.value })} placeholder="sk-…" autoComplete="off" /></label>
+          </div>
+          <p className="storage-copy">Your key stays in this browser's local database and is sent only to the endpoint above. Use your own key — free tiers exist at OpenAI, OpenRouter, Groq and DeepSeek — or a local server such as Ollama/LM Studio (http://localhost:11434/v1). Never paste someone else's key.</p>
         </section>
 
         <section className="settings-card glass-panel">
@@ -178,6 +191,35 @@ export function ReportScreen({ game, report, onBack, onSelectPly, onExport }: Re
       </section>
 
       <section className="phase-section"><div className="section-title-row"><div><span className="eyebrow">GAME PHASES</span><h2>Where the game changed</h2></div></div><div className="phase-grid">{report.phases.map((phase) => <article className="phase-card glass-panel" key={phase.phase}><header><span>{phase.phase === 'opening' ? 'Ⅰ' : phase.phase === 'middlegame' ? 'Ⅱ' : 'Ⅲ'}</span><div><h3>{phase.phase[0].toUpperCase() + phase.phase.slice(1)}</h3><small>{phase.tacticalOpportunities} critical tactical marker{phase.tacticalOpportunities === 1 ? '' : 's'}</small></div></header><div className="phase-accuracy"><span>White <b>{phase.white.accuracy.toFixed(1)}</b></span><i><em style={{ width: `${phase.white.accuracy}%` }} /></i><span>Black <b>{phase.black.accuracy.toFixed(1)}</b></span><i><em style={{ width: `${phase.black.accuracy}%` }} /></i></div><p>{phase.summary}</p><div className="phase-moments"><span>White <b>best {phase.white.bestMoment?.san || '—'}</b><em>worst {phase.white.worstMoment?.san || '—'}</em></span><span>Black <b>best {phase.black.bestMoment?.san || '—'}</b><em>worst {phase.black.worstMoment?.san || '—'}</em></span></div><small className="phase-improvement">{phase.improvement}</small></article>)}</div></section>
+
+      {report.insights && (
+        <section className="report-card glass-panel insights-report-card">
+          <span className="eyebrow">GAME STORY</span>
+          <h2>How the game was decided</h2>
+          <p className="insights-story">{report.insights.story}</p>
+          {report.insights.turningPoints.length > 0 && (
+            <div className="turning-list">
+              <h3>Turning points</h3>
+              {report.insights.turningPoints.map((point) => (
+                <button type="button" key={point.ply} className="turning-point" onClick={() => onSelectPly(point.ply)}>
+                  <span>{point.san}</span><p>{point.description}</p><Icon name="next" />
+                </button>
+              ))}
+            </div>
+          )}
+          {report.insights.patterns.length > 0 && (
+            <div className="pattern-list">
+              <h3>Recurring patterns to train</h3>
+              <ul>{report.insights.patterns.map((pattern) => (
+                <li key={`${pattern.color}-${pattern.key}`}><b>{pattern.color === 'w' ? 'White' : 'Black'}</b> — {pattern.label} ×{pattern.count}{pattern.exampleSan ? ` (e.g. ${pattern.exampleSan})` : ''}</li>
+              ))}</ul>
+            </div>
+          )}
+          {report.insights.bestStreak.color && report.insights.bestStreak.length >= 3 && (
+            <p className="insights-streak">Longest hot streak: {report.insights.bestStreak.color === 'w' ? 'White' : 'Black'} played {report.insights.bestStreak.length} strong moves in a row.</p>
+          )}
+        </section>
+      )}
 
       <details className="methodology-card glass-panel"><summary><Icon name="info" /> How Studio accuracy is calculated <Icon name="chevron" /></summary><p>{report.methodology}</p></details>
     </main>

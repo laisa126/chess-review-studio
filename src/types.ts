@@ -189,10 +189,56 @@ export interface PhaseStats {
 }
 
 /** Full game report. */
+export interface TurningPoint {
+  /** Ply index in the main line (0 = starting position). */
+  ply: number;
+  nodeId: string;
+  san: string;
+  color: 'w' | 'b';
+  /** Expected-score swing for the mover, in [-1, 1]. Negative = chances lost. */
+  swing: number;
+  description: string;
+}
+
+/** A recurring error theme for one side, mined from classified mistakes. */
+export interface PlayerPattern {
+  color: 'w' | 'b';
+  key: string;
+  label: string;
+  count: number;
+  exampleNodeId: string | null;
+  exampleSan: string | null;
+}
+
+/** Whole-game narrative insights computed from the reviewed main line. */
+export interface GameInsights {
+  turningPoints: TurningPoint[];
+  /** Last ply still classified as book; null when no book moves were found. */
+  openingExitPly: number | null;
+  /** First ply where the expected score decisively favoured one side. */
+  decisivePly: number | null;
+  patterns: PlayerPattern[];
+  bestStreak: { color: 'w' | 'b' | null; length: number; endPly: number | null };
+  /** Short human-readable story of the game. */
+  story: string;
+}
+
+/** Optional bring-your-own-key AI coach (OpenAI-compatible endpoint). */
+export interface AiCoachSettings {
+  enabled: boolean;
+  /** e.g. https://api.openai.com/v1, https://openrouter.ai/api/v1, http://localhost:11434/v1 */
+  baseUrl: string;
+  /** Stored only in this browser's local database; sent only to baseUrl. */
+  apiKey: string;
+  model: string;
+}
+
 export interface GameReport {
   white: PlayerStats;
   black: PlayerStats;
   phases: PhaseStats[];
+  /** Narrative insights (turning points, patterns, story). Optional for older saved reports. */
+  insights?: GameInsights;
   opening: string;
   result: string;
   totalMoves: number;
@@ -258,4 +304,6 @@ export interface AppSettings {
   board: BoardSettings;
   theme: 'dark' | 'light';
   dailyReviewLimit: number;
+  /** Optional AI coach; absent in settings saved before this feature existed. */
+  aiCoach?: AiCoachSettings;
 }
