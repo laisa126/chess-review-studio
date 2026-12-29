@@ -88,11 +88,48 @@ trade, recapture, check escape, fork) explains itself.
 ## Tests
 
 - Android: `ClassificationBandsTest` (band boundaries × rating factor,
-  outcome bands).
+  outcome bands) and `ClassificationIconsTest` (glyph set + badge
+  colours).
 - Web: `src/chess/classification.test.ts` (same bands, plus an
   integration case: a checking move in the Inaccuracy band whose best
   alternative is quiet classifies Tricky; top move → Best; large
   expected loss → Blunder; missed mate → Miss; book prefix → Book).
+
+## Classification icons
+
+Every label has a badge matching Chess.com's published classification
+icon set (its brand-resources page lists Brilliant, Great, Best,
+Excellent, Good, Book, Forced, Inaccuracy, Mistake, Blunder, Miss and
+Tricky icons). The glyphs and colours are:
+
+| Label | Glyph | Colour |
+| --- | --- | --- |
+| Brilliant | `!!` | `#26C2A3` |
+| Great | `!` | `#749BBF` |
+| Tricky | `!?` | `#7A66F4` |
+| Best | star | `#81B64C` |
+| Excellent | thumbs-up | `#81B64C` |
+| Good | check | `#95B776` |
+| Book | open book | `#D5A47D` |
+| Forced | right arrow | `#81B64C` |
+| Inaccuracy | `?!` | `#F7C631` |
+| Mistake | `?` | `#FFA459` |
+| Miss | X | `#FF7769` |
+| Blunder | `??` | `#FA412D` |
+
+The badges are glossy discs (top-left crescent, diagonal sheen, shaded
+bottom rim) with a white glyph and soft drop shadow, drawn natively in
+both apps — Compose Canvas paths/text on Android
+(`ClassificationIcon` in `ChessReviewApp.kt`) and inline SVG on web
+(`src/components/ClassificationIcon.tsx`) — so they stay sharp at every
+size (board badge, coach headline, summary rows, key-moment chips,
+move strip). They are our own vector drawings of this published
+glyph/colour set, not copied image files. The same badge appears in
+every surface that shows a classification.
+
+> Note: Android labels a forced-only-move position "Best" (it is not
+> counted separately), while web keeps the `forced` classification;
+> both render the arrow badge for it.
 
 ## Known limits
 

@@ -7,6 +7,7 @@ import { pvToSan } from '../chess/gameModel';
 import { ChessBoard, type BoardArrow } from '../components/ChessBoard';
 import { EvaluationBar } from '../components/Evaluation';
 import { Icon } from '../components/Icon';
+import { ClassificationIcon } from '../components/ClassificationIcon';
 
 interface RetryScreenProps {
   game: GameRecord;
@@ -41,7 +42,7 @@ export function RetryScreen({ game, targetId, attemptId, boardSettings, progress
   const meta = CLASSIFICATION_META[target.classification];
   return (
     <main className="retry-screen screen-scroll">
-      <header className="retry-header"><button type="button" className="back-button" onClick={onBack}><Icon name="back" /> Review</button><div><span className="eyebrow">RETRY TRAINING</span><h1>Find the better opportunity.</h1><p>{game.meta.white} vs {game.meta.black} · before {target.moveNumber}{target.color === 'w' ? '.' : '…'} {target.san}</p></div><span className="retry-class-pill" style={{ '--class-color': meta.color } as React.CSSProperties}><b>{meta.symbol}</b>{meta.label}</span></header>
+      <header className="retry-header"><button type="button" className="back-button" onClick={onBack}><Icon name="back" /> Review</button><div><span className="eyebrow">RETRY TRAINING</span><h1>Find the better opportunity.</h1><p>{game.meta.white} vs {game.meta.black} · before {target.moveNumber}{target.color === 'w' ? '.' : '…'} {target.san}</p></div><span className="retry-class-pill" style={{ '--class-color': meta.color } as React.CSSProperties}><ClassificationIcon classification={target.classification} size={22} />{meta.label}</span></header>
 
       <div className="retry-layout">
         <section className="retry-board-column">

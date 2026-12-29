@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { GameNode, GameRecord } from '../types';
 import { CLASSIFICATION_META } from '../chess/classification';
+import { ClassificationIcon } from './ClassificationIcon';
 
 interface MoveListProps {
   game: GameRecord;
@@ -43,7 +44,7 @@ export function MoveList({ game, line, selectedId, onSelect }: MoveListProps) {
       >
         <span className="move-san">{node.san}</span>
         {node.classification !== 'none' ? (
-          <span className="move-classification" style={{ color: meta.color }}>{meta.symbol}</span>
+          <span className="move-classification"><ClassificationIcon classification={node.classification} size={17} /></span>
         ) : node.analysis ? <span className="move-pending">·</span> : null}
       </button>
     );

@@ -25,19 +25,25 @@ export const CLASSIFICATION_META: Record<
   Classification,
   { label: string; symbol: string; color: string; severity: number }
 > = {
-  brilliant: { label: 'Brilliant', symbol: '!!', color: '#1fb6aa', severity: 0 },
-  great: { label: 'Great', symbol: '!', color: '#55a6d9', severity: 0 },
-  tricky: { label: 'Tricky', symbol: '!?', color: '#a678e8', severity: 2 },
-  best: { label: 'Best', symbol: '★', color: '#79b64c', severity: 0 },
-  excellent: { label: 'Excellent', symbol: '!', color: '#8dbd55', severity: 1 },
-  good: { label: 'Good', symbol: '✓', color: '#96a0a7', severity: 2 },
-  book: { label: 'Book', symbol: '⌁', color: '#b49b78', severity: 0 },
-  inaccuracy: { label: 'Inaccuracy', symbol: '?!', color: '#e9b949', severity: 3 },
-  mistake: { label: 'Mistake', symbol: '?', color: '#e99042', severity: 4 },
-  miss: { label: 'Miss', symbol: '○', color: '#dc7ba5', severity: 4 },
-  blunder: { label: 'Blunder', symbol: '??', color: '#e05a4f', severity: 5 },
-  forced: { label: 'Forced', symbol: '□', color: '#9aa5ad', severity: 0 },
-  none: { label: 'Not analyzed', symbol: '·', color: '#7c858b', severity: 0 },
+  // Colours/glyphs of the official published classification icon set
+  // (Brilliant #26c2a3, Great #749bbf, Tricky #7a66f4, Best/Excellent/
+  // Forced #81b64c, Good #95b776, Book #d5a47d, Inaccuracy #f7c631,
+  // Mistake #ffa459, Miss #ff7769, Blunder #fa412d). Badge rendering
+  // uses ClassificationIcon; `symbol` remains for inline text contexts
+  // (graph labels, move list fallbacks).
+  brilliant: { label: 'Brilliant', symbol: '!!', color: '#26c2a3', severity: 0 },
+  great: { label: 'Great', symbol: '!', color: '#749bbf', severity: 0 },
+  tricky: { label: 'Tricky', symbol: '!?', color: '#7a66f4', severity: 2 },
+  best: { label: 'Best', symbol: '\u2605', color: '#81b64c', severity: 0 },
+  excellent: { label: 'Excellent', symbol: '\ud83d\udc4d', color: '#81b64c', severity: 1 },
+  good: { label: 'Good', symbol: '\u2713', color: '#95b776', severity: 2 },
+  book: { label: 'Book', symbol: '\ud83d\udcd6', color: '#d5a47d', severity: 0 },
+  inaccuracy: { label: 'Inaccuracy', symbol: '?!', color: '#f7c631', severity: 3 },
+  mistake: { label: 'Mistake', symbol: '?', color: '#ffa459', severity: 4 },
+  miss: { label: 'Miss', symbol: '\u2716', color: '#ff7769', severity: 4 },
+  blunder: { label: 'Blunder', symbol: '??', color: '#fa412d', severity: 5 },
+  forced: { label: 'Forced', symbol: '\u2794', color: '#81b64c', severity: 0 },
+  none: { label: 'Not analyzed', symbol: '\u00b7', color: '#7c858b', severity: 0 },
 };
 
 /** White's expected game score (win + half draw) in [0, 1]. */

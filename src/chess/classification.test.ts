@@ -3,6 +3,7 @@ import type { EngineEval, GameRecord, PositionAnalysis } from '../types';
 import { SAMPLE_PGN } from './sampleGames';
 import { gameRecordFromPgn } from './gameModel';
 import {
+  CLASSIFICATION_META,
   classifyGame,
   classifyMove,
   expectedBandLabel,
@@ -47,6 +48,30 @@ describe('expected-score model', () => {
     expect(moveAccuracy(0)).toBe(100);
     expect(moveAccuracy(0.05)).toBeGreaterThan(moveAccuracy(0.2));
     expect(moveAccuracy(1)).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('official classification icon set', () => {
+  it('uses the published badge colours', () => {
+    expect(CLASSIFICATION_META.brilliant.color).toBe('#26c2a3');
+    expect(CLASSIFICATION_META.great.color).toBe('#749bbf');
+    expect(CLASSIFICATION_META.tricky.color).toBe('#7a66f4');
+    expect(CLASSIFICATION_META.best.color).toBe('#81b64c');
+    expect(CLASSIFICATION_META.excellent.color).toBe('#81b64c');
+    expect(CLASSIFICATION_META.good.color).toBe('#95b776');
+    expect(CLASSIFICATION_META.book.color).toBe('#d5a47d');
+    expect(CLASSIFICATION_META.forced.color).toBe('#81b64c');
+    expect(CLASSIFICATION_META.inaccuracy.color).toBe('#f7c631');
+    expect(CLASSIFICATION_META.mistake.color).toBe('#ffa459');
+    expect(CLASSIFICATION_META.miss.color).toBe('#ff7769');
+    expect(CLASSIFICATION_META.blunder.color).toBe('#fa412d');
+  });
+
+  it('uses the official text symbols (thumbs-up Excellent, heavy X Miss)', () => {
+    expect(CLASSIFICATION_META.excellent.symbol).toBe('\ud83d\udc4d');
+    expect(CLASSIFICATION_META.miss.symbol).toBe('\u2716');
+    expect(CLASSIFICATION_META.best.symbol).toBe('\u2605');
+    expect(CLASSIFICATION_META.tricky.symbol).toBe('!?');
   });
 });
 

@@ -119,6 +119,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
@@ -208,7 +213,6 @@ private val CmTrack = Color(0xFF45413B)
 private val CmButtonBg = Color(0xFF3E3B38)
 private val CmButtonBorder = Color(0xFF4C4847)
 private val CmBadgeBg = Color(0xFFD5A47D)
-private val CmBookTan = Color(0xFFD5A47D)
 private val CmGreenStart = Color(0xFF85B950)
 private val CmGreenEnd = Color(0xFF5E9947)
 private val CmGreenBorder = Color(0xFF5D9948)
@@ -375,8 +379,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 val bestMove = analysis?.bestMove?.let { Move.parseUci(it) }
                 val lastMove = if (displayIndex > 0) game.moves[displayIndex - 1] else null
                 val lastLabel = if (displayIndex > 0) state.moveLabels[displayIndex - 1] else null
-                val badgeSymbol = classificationSymbol(lastLabel?.label)
-                val badgeColor = labelColor(lastLabel?.label, false)
+                val badgeLabel = lastLabel?.label
                 // Compute the coach copy up front so the board can reserve
                 // exactly the height the bubble stack will occupy. The bubble
                 // flows in its own slot below the classification caption —
@@ -609,28 +612,15 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         CoachBubble(
                             headline = coachHeadlineText,
                             body = coachBodyText,
-                            headlineSymbol = when {
+                            headlineLabel = when {
                                 state.isScanning -> null
-                                reviewTab == ReviewTab.BEST -> "star"
-                                retrySolvedHere && quizKind == QuizKind.NONE -> "star"
-                                quizKind == QuizKind.RETRY -> "?"
+                                reviewTab == ReviewTab.BEST -> "Best"
+                                retrySolvedHere && quizKind == QuizKind.NONE -> "Best"
+                                quizKind == QuizKind.RETRY -> "Mistake"
                                 quizKind == QuizKind.SKILL ->
-                                    if (activeDrill?.category == "Opening Moves") "book" else "star"
-                                else -> badgeSymbol
+                                    if (activeDrill?.category == "Opening Moves") "Book" else "Best"
+                                else -> badgeLabel
                             },
-                            headlineColor = when {
-                                reviewTab == ReviewTab.BEST -> labelColor("Best", false)
-                                retrySolvedHere && quizKind == QuizKind.NONE -> labelColor("Best", false)
-                                quizKind == QuizKind.RETRY -> labelColor("Mistake", false)
-                                quizKind == QuizKind.SKILL && activeDrill?.category == "Opening Moves" ->
-                                    labelColor("Book", false)
-                                quizKind == QuizKind.SKILL -> labelColor("Best", false)
-                                else -> badgeColor
-                            },
-                            headlineIsBook = (quizKind == QuizKind.SKILL &&
-                                activeDrill?.category == "Opening Moves") ||
-                                (quizKind == QuizKind.NONE && reviewTab != ReviewTab.BEST &&
-                                    lastLabel?.label == "Book"),
                             evalText = coachEvalText,
                             evalWhiteFavourable = evalPillWhiteFavourable(analysis)
                         )
@@ -660,9 +650,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                                 hintMove = hintMove,
                                 attackFrom = if (quizActive) -1 else (lastMove?.to ?: -1),
                                 attackTargets = boardAttackTargets,
-                                badgeSymbol = if (quizActive) null else badgeSymbol,
-                                badgeColor = badgeColor,
-                                badgeIsBook = lastLabel?.label == "Book",
+                                badgeLabel = if (quizActive) null else badgeLabel,
                                 lastMoveSan = if (quizActive) null else if (displayIndex > 0) game.sans[displayIndex - 1] else null,
                                 soundEnabled = state.soundEnabled && !state.isScanning && state.scanPreviewIndex == null && !quizActive,
                                 showArrows = state.showArrows,
@@ -2541,6 +2529,203 @@ private fun BookGlyph(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Punctuation glyphs for the classification badges. Best (star),
+ * Excellent (thumbs-up), Good (check), Book (open book), Forced
+ * (arrow) and Miss (X) are drawn as vector shapes in
+ * [ClassificationIcon] instead of text.
+ */
+internal fun classificationPunctuation(label: String?): String? = when (label) {
+    "Brilliant" -> "!!"
+    "Great" -> "!"
+    "Tricky" -> "!?"
+    "Inaccuracy" -> "?!"
+    "Mistake" -> "?"
+    "Blunder" -> "??"
+    else -> null
+}
+
+/**
+ * The official-style classification badge: a glossy coloured disc with
+ * a white glyph and the same soft drop shadow the reference icons use
+ * (lighter top-left crescent, diagonal sheen, shaded bottom rim).
+ * The glyphs and colours are Chess.com's published classification set
+ * (Brilliant !!, Great !, Best star, Excellent thumbs-up, Good check,
+ * Book open book, Forced arrow, Inaccuracy ?!, Mistake ?, Miss X,
+ * Blunder ??, Tricky !?), drawn natively as vectors so they stay
+ * sharp at every size the UI uses instead of shipping image files.
+ */
+@Composable
+private fun ClassificationIcon(label: String?, modifier: Modifier = Modifier) {
+    if (label == null) {
+        Box(modifier = modifier)
+        return
+    }
+    val color = classificationBadgeColor(label)
+    val shadowColor = Color.Black.copy(alpha = 0.20f)
+    BoxWithConstraints(modifier = modifier.clip(CircleShape), contentAlignment = Alignment.Center) {
+        val diameter = minOf(maxWidth, maxHeight)
+        // Glossy disc: base colour, vertical gloss gradient, diagonal
+        // sheen clipped to the circle, top-left crescent, bottom rim.
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val radius = minDimension / 2f
+            drawCircle(color, radius = radius, center = center)
+            drawCircle(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.16f),
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.10f)
+                    ),
+                    startY = 0f,
+                    endY = size.height
+                ),
+                radius = radius,
+                center = center
+            )
+            clipPath(Path().apply { addOval(Rect(center - Offset(radius, radius), Size(size.width, size.height))) }) {
+                withTransform({ rotate(-28f, center) }) {
+                    drawRect(
+                        Color.White.copy(alpha = 0.09f),
+                        topLeft = Offset(center.x - radius * 0.10f, center.y - radius * 2.2f),
+                        size = Size(radius * 0.85f, radius * 4.4f)
+                    )
+                    drawRect(
+                        Color.White.copy(alpha = 0.05f),
+                        topLeft = Offset(center.x + radius * 0.85f, center.y - radius * 2.2f),
+                        size = Size(radius * 0.40f, radius * 4.4f)
+                    )
+                }
+            }
+            drawArc(
+                color = Color.White.copy(alpha = 0.28f),
+                startAngle = 165f,
+                sweepAngle = 95f,
+                useCenter = false,
+                topLeft = center - Offset(radius, radius),
+                size = Size(minDimension, minDimension),
+                style = Stroke(width = radius * 0.07f, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = Color.Black.copy(alpha = 0.16f),
+                startAngle = 30f,
+                sweepAngle = 120f,
+                useCenter = false,
+                topLeft = center - Offset(radius, radius),
+                size = Size(minDimension, minDimension),
+                style = Stroke(width = radius * 0.07f, cap = StrokeCap.Round)
+            )
+        }
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            when (label) {
+                "Best" -> Canvas(modifier = Modifier.size(diameter * 0.64f)) {
+                    withTransform({ translate(left = size.width * 0.04f, top = size.height * 0.05f) }) {
+                        drawPath(starBadgePath(), shadowColor, style = Stroke(width = size.width * 0.05f, join = StrokeJoin.Round))
+                        drawPath(starBadgePath(), shadowColor)
+                    }
+                    drawPath(starBadgePath(), Color.White, style = Stroke(width = size.width * 0.05f, join = StrokeJoin.Round))
+                    drawPath(starBadgePath(), Color.White)
+                }
+                "Excellent" -> Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                    Icon(
+                        Icons.Filled.ThumbUp,
+                        contentDescription = null,
+                        tint = shadowColor,
+                        modifier = Modifier.size(diameter * 0.60f)
+                            .offset(x = diameter * 0.04f, y = diameter * 0.05f)
+                    )
+                    Icon(
+                        Icons.Filled.ThumbUp,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(diameter * 0.60f)
+                    )
+                }
+                "Good" -> Canvas(modifier = Modifier.size(diameter * 0.60f)) {
+                    fun checkPath() = Path().apply {
+                        moveTo(size.width * 0.12f, size.height * 0.52f)
+                        lineTo(size.width * 0.24f, size.height * 0.40f)
+                        lineTo(size.width * 0.42f, size.height * 0.58f)
+                        lineTo(size.width * 0.73f, size.height * 0.27f)
+                        lineTo(size.width * 0.85f, size.height * 0.39f)
+                        lineTo(size.width * 0.43f, size.height * 0.81f)
+                        close()
+                    }
+                    withTransform({ translate(left = size.width * 0.04f, top = size.height * 0.05f) }) {
+                        drawPath(checkPath(), shadowColor)
+                    }
+                    drawPath(checkPath(), Color.White)
+                }
+                "Book" -> BookGlyph(color = Color.White, modifier = Modifier.size(diameter * 0.56f))
+                "Forced" -> Canvas(modifier = Modifier.size(diameter * 0.60f)) {
+                    fun arrowPath() = Path().apply {
+                        moveTo(size.width * 0.14f, size.height * 0.38f)
+                        lineTo(size.width * 0.56f, size.height * 0.38f)
+                        lineTo(size.width * 0.56f, size.height * 0.20f)
+                        lineTo(size.width * 0.88f, size.height * 0.50f)
+                        lineTo(size.width * 0.56f, size.height * 0.80f)
+                        lineTo(size.width * 0.56f, size.height * 0.62f)
+                        lineTo(size.width * 0.14f, size.height * 0.62f)
+                        close()
+                    }
+                    withTransform({ translate(left = size.width * 0.04f, top = size.height * 0.05f) }) {
+                        drawPath(arrowPath(), shadowColor)
+                    }
+                    drawPath(arrowPath(), Color.White)
+                }
+                "Miss" -> Canvas(modifier = Modifier.size(diameter * 0.56f)) {
+                    val strokeWidth = size.width * 0.23f
+                    withTransform({ translate(left = size.width * 0.04f, top = size.height * 0.05f) }) {
+                        drawLine(shadowColor, Offset(size.width * 0.25f, size.height * 0.25f), Offset(size.width * 0.75f, size.height * 0.75f), strokeWidth = strokeWidth, cap = StrokeCap.Butt)
+                        drawLine(shadowColor, Offset(size.width * 0.75f, size.height * 0.25f), Offset(size.width * 0.25f, size.height * 0.75f), strokeWidth = strokeWidth, cap = StrokeCap.Butt)
+                    }
+                    drawLine(Color.White, Offset(size.width * 0.25f, size.height * 0.25f), Offset(size.width * 0.75f, size.height * 0.75f), strokeWidth = strokeWidth, cap = StrokeCap.Butt)
+                    drawLine(Color.White, Offset(size.width * 0.75f, size.height * 0.25f), Offset(size.width * 0.25f, size.height * 0.75f), strokeWidth = strokeWidth, cap = StrokeCap.Butt)
+                }
+                else -> {
+                    val glyph = classificationPunctuation(label) ?: "\u2022"
+                    val fontSize = with(LocalDensity.current) { (diameter * 0.52f).toPx().toSp() }
+                    Text(
+                        text = glyph,
+                        color = shadowColor,
+                        fontSize = fontSize,
+                        lineHeight = fontSize,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.offset(x = diameter * 0.035f, y = diameter * 0.045f)
+                    )
+                    Text(
+                        text = glyph,
+                        color = Color.White,
+                        fontSize = fontSize,
+                        lineHeight = fontSize,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.starBadgePath(): Path {
+    val center = Offset(size.width * 0.5f, size.height * 0.52f)
+    val outer = size.width * 0.36f
+    val inner = size.width * 0.175f
+    return Path().apply {
+        for (i in 0 until 10) {
+            val r = if (i % 2 == 0) outer else inner
+            val angle = Math.toRadians(-90.0 + i * 36.0)
+            val x = center.x + (r * kotlin.math.cos(angle)).toFloat()
+            val y = center.y + (r * kotlin.math.sin(angle)).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
+}
+
 @Composable
 private fun MoveCaption(game: LoadedGame, state: ChessUiState, ply: Int, modifier: Modifier = Modifier) {
     val san = game.sans.getOrNull(ply - 1).orEmpty()
@@ -3035,24 +3220,6 @@ private fun GameTabContent(
     }
 }
 
-private fun classificationSymbol(label: String?): String? = when (label) {
-    "Brilliant" -> "!!"
-    "Great" -> "!"
-    "Tricky" -> "!?"
-    // Internal badge tokens ("star"/"book") render as real icon images;
-    // the punctuation tokens (!!, ?, ?!, ✓, ✕) are the reference app's
-    // own badge typography and render as text.
-    "Best" -> "star"
-    "Excellent" -> "!"
-    "Good" -> "✓"
-    "Book" -> "book"
-    "Inaccuracy" -> "?!"
-    "Mistake" -> "?"
-    "Miss" -> "✕"
-    "Blunder" -> "??"
-    else -> null
-}
-
 private fun evalChipText(analysis: PositionAnalysis?): String = when {
     analysis == null -> ""
     analysis.mateWhite != null && analysis.mateWhite != 0 ->
@@ -3123,9 +3290,7 @@ private fun CoachAvatar(modifier: Modifier = Modifier) {
 private fun CoachBubble(
     headline: String,
     body: String,
-    headlineSymbol: String? = null,
-    headlineColor: Color = CmAccent,
-    headlineIsBook: Boolean = false,
+    headlineLabel: String? = null,
     evalText: String = "",
     evalWhiteFavourable: Boolean? = null
 ) {
@@ -3152,9 +3317,7 @@ private fun CoachBubble(
             CoachBubbleSurface(
                 text = headline,
                 bodyText = body,
-                badgeSymbol = headlineSymbol,
-                badgeColor = headlineColor,
-                badgeIsBook = headlineIsBook,
+                badgeLabel = headlineLabel,
                 evalText = evalText,
                 evalWhiteFavourable = evalWhiteFavourable
             )
@@ -3167,13 +3330,11 @@ private fun CoachBubble(
 private fun CoachBubbleSurface(
     text: String,
     bodyText: String = "",
-    badgeSymbol: String? = null,
-    badgeColor: Color = CmAccent,
-    badgeIsBook: Boolean = false,
+    badgeLabel: String? = null,
     evalText: String = "",
     evalWhiteFavourable: Boolean? = null
 ) {
-    val showChrome = badgeSymbol != null || evalText.isNotBlank()
+    val showChrome = badgeLabel != null || evalText.isNotBlank()
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = Color(0xFFFFFFFF),
@@ -3198,33 +3359,8 @@ private fun CoachBubbleSurface(
                     // then the sign-coloured eval pill on the right.
                     val lightPill = evalWhiteFavourable == true
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (badgeSymbol != null) {
-                            Box(
-                                modifier = Modifier
-                                    .size(26.dp)
-                                    .clip(CircleShape)
-                                    .background(badgeColor),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (badgeIsBook || badgeSymbol == "book") {
-                                    BookGlyph(color = Color.White, modifier = Modifier.size(16.dp))
-                                } else if (badgeSymbol == "star") {
-                                    Icon(
-                                        Icons.Filled.Star,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                } else {
-                                    Text(
-                                        text = badgeSymbol,
-                                        color = Color.White,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
+                        if (badgeLabel != null) {
+                            ClassificationIcon(label = badgeLabel, modifier = Modifier.size(26.dp))
                             Spacer(Modifier.width(8.dp))
                         }
                         Text(
@@ -3392,16 +3528,10 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                             Spacer(Modifier.width(3.dp))
                         }
                         if (showBook) {
-                            Box(
-                                modifier = Modifier
-                                    .offset(x = 1.5.dp)
-                                    .size(14.dp)
-                                    .clip(CircleShape)
-                                    .background(CmBookTan),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                BookGlyph(color = Color.White, modifier = Modifier.size(11.5.dp))
-                            }
+                            ClassificationIcon(
+                                label = "Book",
+                                modifier = Modifier.offset(x = 1.5.dp).size(14.dp)
+                            )
                         }
                         val chipColor by animateColorAsState(
                             if (selected) Color(0xFF3A3633) else Color.Transparent,
@@ -3710,7 +3840,6 @@ private fun AccuracyBox(text: String, isWhite: Boolean, modifier: Modifier = Mod
 @Composable
 private fun SummaryClassRow(
     displayName: String,
-    symbol: String,
     internalLabel: String,
     whiteCount: Int,
     blackCount: Int,
@@ -3742,30 +3871,7 @@ private fun SummaryClassRow(
             maxLines = 1
         )
         Box(modifier = Modifier.width(46.dp), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .size(27.dp)
-                    .clip(CircleShape)
-                    .background(color),
-                contentAlignment = Alignment.Center
-            ) {
-                when (internalLabel) {
-                    "Best" -> Icon(
-                        Icons.Filled.Star,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    "Book" -> BookGlyph(color = Color.White, modifier = Modifier.size(15.dp))
-                    else -> Text(
-                        text = symbol,
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.sp,
-                        maxLines = 1
-                    )
-                }
-            }
+            ClassificationIcon(label = internalLabel, modifier = Modifier.size(27.dp))
         }
         Text(
             text = "$blackCount",
@@ -3866,17 +3972,8 @@ private fun SummaryScreen(
     val blackName = game.headers["Black"]?.takeIf { it.isNotBlank() } ?: "Black"
     val counts = classificationCounts(game, state)
     val classRows = listOf(
-        Triple("Brilliant", "!!", "Brilliant"),
-        Triple("Great", "!", "Great"),
-        Triple("Tricky", "!?", "Tricky"),
-        Triple("Best", "star", "Best"),
-        Triple("Excellent", "!", "Excellent"),
-        Triple("Good", "✓", "Good"),
-        Triple("Book", "book", "Book"),
-        Triple("Inaccuracy", "?!", "Inaccuracy"),
-        Triple("Mistake", "?", "Mistake"),
-        Triple("Miss", "✕", "Miss"),
-        Triple("Blunder", "??", "Blunder")
+        "Brilliant", "Great", "Tricky", "Best", "Excellent", "Good", "Book",
+        "Inaccuracy", "Mistake", "Miss", "Blunder"
     )
     val worstMoves = state.moveLabels.entries.sortedByDescending { it.value.expectedLoss }.take(3)
     var openStat by remember { mutableStateOf<String?>(null) }
@@ -4110,17 +4207,16 @@ private fun SummaryScreen(
                 // Excellent / Mistake / Miss / Blunder); expanding the
                 // chevron reveals every classification.
                 val visibleClassRows = if (expanded) classRows else classRows.filter {
-                    it.first in setOf("Great", "Best", "Excellent", "Mistake", "Miss", "Blunder")
+                    it in setOf("Great", "Best", "Excellent", "Mistake", "Miss", "Blunder")
                 }
-                visibleClassRows.forEach { (displayName, symbol, internalLabel) ->
+                visibleClassRows.forEach { internalLabel ->
                     val (whiteCount, blackCount) = counts[internalLabel] ?: (0 to 0)
                     val firstPly = state.moveLabels.entries
                         .filter { it.value.label == internalLabel }
                         .minByOrNull { it.key }
                         ?.let { it.key + 1 }
                     SummaryClassRow(
-                        displayName = displayName,
-                        symbol = symbol,
+                        displayName = internalLabel,
                         internalLabel = internalLabel,
                         whiteCount = whiteCount,
                         blackCount = blackCount,
@@ -4358,8 +4454,6 @@ private fun SummaryScreen(
                     )
                     worstMoves.forEach { (index, label) ->
                         val ply = index + 1
-                        val symbol = classificationSymbol(label.label) ?: "•"
-                        val chipColor = labelColor(label.label, false)
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = CmSurface,
@@ -4374,21 +4468,7 @@ private fun SummaryScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(chipColor),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = symbol,
-                                        color = Color.White,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.sp,
-                                        maxLines = 1
-                                    )
-                                }
+                                ClassificationIcon(label = label.label, modifier = Modifier.size(34.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "${moveNumberLabel(game, index)} ${game.sans[index]} • ${label.label}",
@@ -4608,9 +4688,7 @@ private fun Board(
     hintMove: Move? = null,
     attackFrom: Int = -1,
     attackTargets: List<Int> = emptyList(),
-    badgeSymbol: String? = null,
-    badgeColor: Color = Color(0xFF43A047),
-    badgeIsBook: Boolean = false,
+    badgeLabel: String? = null,
     lastMoveSan: String? = null,
     soundEnabled: Boolean = true,
     showArrows: Boolean = true,
@@ -4999,12 +5077,12 @@ private fun Board(
         }
         // Classification badge as a board-level overlay: inside a square
         // cell it was clipped by later-painted sibling squares.
-        if (badgeSymbol != null && lastMove != null) {
+        if (badgeLabel != null && lastMove != null) {
             val badgeRow = rowForSquare(lastMove.to, flipped)
             val badgeCol = colForSquare(lastMove.to, flipped)
             val badgeSize = squareDp * 0.55f
-            val badgeScale = remember(lastMove.to, badgeSymbol) { Animatable(1f) }
-            LaunchedEffect(badgeSymbol, lastMove) {
+            val badgeScale = remember(lastMove.to, badgeLabel) { Animatable(1f) }
+            LaunchedEffect(badgeLabel, lastMove) {
                 badgeScale.snapTo(0.35f)
                 badgeScale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
             }
@@ -5019,22 +5097,10 @@ private fun Board(
                 Modifier
                     .offset(x = badgeX, y = badgeY)
                     .size(badgeSize)
-                    .clip(CircleShape)
-                    .background(badgeColor)
                     .graphicsLayer { scaleX = badgeScale.value; scaleY = badgeScale.value },
                 contentAlignment = Alignment.Center
             ) {
-                if (badgeIsBook) {
-                    BookGlyph(color = Color.White, modifier = Modifier.size(squareDp * 0.34f))
-                } else {
-                    Text(
-                        text = badgeSymbol,
-                        color = Color.White,
-                        fontSize = with(density) { (squareDp.toPx() * 0.24f).toSp() },
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1
-                    )
-                }
+                ClassificationIcon(label = badgeLabel, modifier = Modifier.fillMaxSize())
             }
         }
     }
@@ -5251,25 +5317,29 @@ private fun MovePlyCell(
 
 private fun labelColor(label: String?, selected: Boolean): Color {
     if (selected) return CmAccent
-    // Colours measured from the reference screens; identical to the
-    // chess.com tokens documented in ALL-CHESS docs/CHESSCOM_REFERENCE.md
-    // (Brilliant #26C2A3, Great #749BBF, Tricky #A678E8 purple, Book #D5A47D, Inaccuracy #F7C631,
-    // Mistake #FFA459, Miss #FF7769, Blunder #FA412D, Good #95B776).
-    return when (label) {
-        "Brilliant" -> Color(0xFF26C2A3)
-        "Great" -> Color(0xFF749BBF)
-        "Tricky" -> Color(0xFFA678E8)
-        "Best" -> Color(0xFF79B64C)
-        "Excellent" -> Color(0xFF81B64C)
-        "Good" -> Color(0xFF95B776)
-        "Book" -> Color(0xFFD5A47D)
-        "Inaccuracy" -> Color(0xFFF7C631)
-        "Mistake" -> Color(0xFFFFA459)
-        "Miss" -> Color(0xFFFF7769)
-        "Blunder" -> Color(0xFFFA412D)
-        else -> CmTrack
-    }
+    return classificationBadgeColor(label)
 }
+
+/**
+ * Official classification badge colours (Chess.com's published brand
+ * icon set): Brilliant #26C2A3, Great #749BBF, Tricky #7A66F4, Best /
+ * Excellent / Forced #81B64C, Good #95B776, Book #D5A47D, Inaccuracy
+ * #F7C631, Mistake #FFA459, Miss #FF7769, Blunder #FA412D.
+ */
+internal fun classificationBadgeColor(label: String?): Color = when (label) {
+    "Brilliant" -> Color(0xFF26C2A3)
+    "Great" -> Color(0xFF749BBF)
+    "Tricky" -> Color(0xFF7A66F4)
+    "Best", "Excellent", "Forced" -> Color(0xFF81B64C)
+    "Good" -> Color(0xFF95B776)
+    "Book" -> Color(0xFFD5A47D)
+    "Inaccuracy" -> Color(0xFFF7C631)
+    "Mistake" -> Color(0xFFFFA459)
+    "Miss" -> Color(0xFFFF7769)
+    "Blunder" -> Color(0xFFFA412D)
+    else -> CmTrack
+}
+
 private fun shortLabel(label: String): String = when (label) {
     "Excellent" -> "Excellent"
     "Inaccuracy" -> "Inaccuracy"

@@ -436,6 +436,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 .discslot { width:46px; flex:none; display:grid; place-items:center; }
 .classicon { width:27px; height:27px; border-radius:50%; display:grid; place-items:center;
              color:#FFFFFF; font-size:12px; font-weight:800; }
+.classicon svg { width:15px; height:15px; }
 .chevbtn { display:grid; place-items:center; height:36px; color:#969592; font-size:22px; flex:none; }
 .chevbtn .rot { transform:rotate(180deg); display:block; }
 .avgnum { text-align:center; font-size:15px; font-weight:700; color:#F1F1F1; }
@@ -818,15 +819,15 @@ BOARD_URI = _board_uri()
 # (…Nf6, labelled Mistake). Labels/colours mirror labelColor() +
 # shortLabel() (full label word) in the app.
 LABEL_COLORS = {
-    "Brilliant": "#26C2A3", "Great": "#749BBF", "Tricky": "#A678E8", "Best": "#79B64C",
+    "Brilliant": "#26C2A3", "Great": "#749BBF", "Tricky": "#7A66F4", "Best": "#81B64C",
     "Excellent": "#81B64C", "Good": "#95B776", "Book": "#D5A47D",
     "Inaccuracy": "#F7C631", "Mistake": "#FFA459", "Miss": "#FF7769",
     "Blunder": "#FA412D",
 }
 LABEL_SYMBOLS = {
-    "Brilliant": "!!", "Great": "!", "Tricky": "!?", "Best": "★", "Excellent": "!",
+    "Brilliant": "!!", "Great": "!", "Tricky": "!?", "Best": "★", "Excellent": "👍",
     "Good": "✓", "Book": "📖", "Inaccuracy": "?!", "Mistake": "?",
-    "Miss": "✕", "Blunder": "??",
+    "Miss": "✖", "Blunder": "??",
 }
 # ply (1-based) -> (san, label)
 MOVE_LABELS = {
@@ -1261,12 +1262,12 @@ CLASS_COUNTS = [
     ("Great", "6", "!", "0"),
     ("Tricky", "0", "!?", "0"),
     ("Best", "3", "★", "3"),
-    ("Excellent", "1", "!", "4"),
+    ("Excellent", "1", "👍", "4"),
     ("Good", "2", "✓", "0"),
     ("Book", "2", "📖", "4"),
     ("Inaccuracy", "0", "?!", "4"),
     ("Mistake", "0", "?", "1"),
-    ("Miss", "0", "✕", "0"),
+    ("Miss", "0", "✖", "0"),
     ("Blunder", "0", "??", "0"),
 ]
 
@@ -1279,10 +1280,11 @@ def class_rows_html(collapsed: bool = False) -> str:
     out = []
     for label, w, sym, b in rows:
         color = LABEL_COLORS[label]
+        glyph = ICON_THUMB if label == "Excellent" else sym
         out.append(
             f'<div class="classrow"><span class="classlabel">{label}</span>'
             f'<span class="count" style="color:{color}">{w}</span>'
-            f'<span class="discslot"><span class="classicon" style="background:{color}">{sym}</span></span>'
+            f'<span class="discslot"><span class="classicon" style="background:{color}">{glyph}</span></span>'
             f'<span class="count" style="color:{color}">{b}</span></div>')
     return "".join(out)
 

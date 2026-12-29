@@ -5,6 +5,7 @@ import { detectTactics } from '../chess/tactics';
 import { formatEngineEval } from '../engine/engineClient';
 import { ChessBoard, type BoardArrow } from '../components/ChessBoard';
 import { CoachPanel } from '../components/CoachPanel';
+import { ClassificationIcon } from '../components/ClassificationIcon';
 import { EvaluationBar, EvaluationGraph } from '../components/Evaluation';
 import { MoveList } from '../components/MoveList';
 import { BoardToolbar, MoveControls } from '../components/Navigation';
@@ -193,7 +194,7 @@ export function ReviewHighlights({ game, report, onStart, onCritical, onReport }
       </section>
       <section className="highlight-timeline">
         <div className="section-title-row"><div><span className="eyebrow">KEY MOMENTS</span><h2>Review highlights</h2></div><span>{critical.length} moments</span></div>
-        <div className="highlight-cards">{critical.slice(0, 8).map((node) => { const meta = CLASSIFICATION_META[node.classification]; const parent = node.parentId ? game.nodes[node.parentId] : null; const tactics = detectTactics(node, parent); return <button type="button" key={node.id} className="highlight-card glass-panel" onClick={() => onCritical(node.id)} style={{ '--class-color': meta.color } as React.CSSProperties}><span className="highlight-symbol">{meta.symbol}</span><div><span>{node.moveNumber}{node.color === 'w' ? '.' : '…'} {node.san}</span><strong>{meta.label}</strong><p>{tactics[0]?.description ?? `${formatEngineEval(parent?.analysis?.evalWhite ?? null)} → ${formatEngineEval(node.analysis?.evalWhite ?? null)}`}</p></div><Icon name="next" /></button>; })}{critical.length === 0 && <div className="library-empty"><Icon name="check" size={30} /><h3>No critical classifications</h3><p>Open the move-by-move review to inspect every engine candidate.</p></div>}</div>
+        <div className="highlight-cards">{critical.slice(0, 8).map((node) => { const meta = CLASSIFICATION_META[node.classification]; const parent = node.parentId ? game.nodes[node.parentId] : null; const tactics = detectTactics(node, parent); return <button type="button" key={node.id} className="highlight-card glass-panel" onClick={() => onCritical(node.id)} style={{ '--class-color': meta.color } as React.CSSProperties}><span className="highlight-symbol"><ClassificationIcon classification={node.classification} size={48} /></span><div><span>{node.moveNumber}{node.color === 'w' ? '.' : '…'} {node.san}</span><strong>{meta.label}</strong><p>{tactics[0]?.description ?? `${formatEngineEval(parent?.analysis?.evalWhite ?? null)} → ${formatEngineEval(node.analysis?.evalWhite ?? null)}`}</p></div><Icon name="next" /></button>; })}{critical.length === 0 && <div className="library-empty"><Icon name="check" size={30} /><h3>No critical classifications</h3><p>Open the move-by-move review to inspect every engine candidate.</p></div>}</div>
       </section>
       <div className="highlights-actions"><button type="button" className="primary-button large" onClick={onStart}>Start move-by-move review <Icon name="next" /></button></div>
     </main>

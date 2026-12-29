@@ -4,6 +4,7 @@ import { CLASSIFICATION_META } from '../chess/classification';
 import { ENGINE_PRESETS } from '../engine/analysisService';
 import { APP_VERSION } from '../config';
 import { Icon } from '../components/Icon';
+import { ClassificationIcon } from '../components/ClassificationIcon';
 
 interface LibraryScreenProps {
   games: GameRecord[];
@@ -163,7 +164,7 @@ export function ReportScreen({ game, report, onBack, onSelectPly, onExport }: Re
       </section>
 
       <section className="report-grid">
-        <article className="report-card glass-panel move-stats-card"><div className="section-title-row"><div><span className="eyebrow">MOVE QUALITY</span><h2>Classification breakdown</h2></div></div><div className="classification-table"><div className="classification-head"><span /><b>{game.meta.white}</b><b>{game.meta.black}</b></div>{REPORT_CLASSES.map((classification) => { const meta = CLASSIFICATION_META[classification]; return <div key={classification} className="classification-row"><span><i style={{ background: meta.color }}>{meta.symbol}</i>{meta.label}</span><b>{report.white.counts[classification]}</b><b>{report.black.counts[classification]}</b></div>; })}</div></article>
+        <article className="report-card glass-panel move-stats-card"><div className="section-title-row"><div><span className="eyebrow">MOVE QUALITY</span><h2>Classification breakdown</h2></div></div><div className="classification-table"><div className="classification-head"><span /><b>{game.meta.white}</b><b>{game.meta.black}</b></div>{REPORT_CLASSES.map((classification) => { const meta = CLASSIFICATION_META[classification]; return <div key={classification} className="classification-row"><span><ClassificationIcon classification={classification} size={26} />{meta.label}</span><b>{report.white.counts[classification]}</b><b>{report.black.counts[classification]}</b></div>; })}</div></article>
         <article className="report-card glass-panel moments-card"><span className="eyebrow">KEY MOMENTS</span><h2>Best & worst</h2>{report.white.bestMoment && <MomentButton label={`${game.meta.white}'s best`} moment={report.white.bestMoment} onSelect={onSelectPly} />}{report.white.worstMoment && <MomentButton label={`${game.meta.white}'s turning point`} moment={report.white.worstMoment} onSelect={onSelectPly} />}{report.black.bestMoment && <MomentButton label={`${game.meta.black}'s best`} moment={report.black.bestMoment} onSelect={onSelectPly} />}{report.black.worstMoment && <MomentButton label={`${game.meta.black}'s turning point`} moment={report.black.worstMoment} onSelect={onSelectPly} />}</article>
       </section>
 
@@ -180,5 +181,5 @@ function AccuracyDial({ name, color, accuracy, estimate }: { name: string; color
 
 function MomentButton({ label, moment, onSelect }: { label: string; moment: { ply: number; san: string; classification: Classification }; onSelect: (ply: number) => void }) {
   const meta = CLASSIFICATION_META[moment.classification];
-  return <button type="button" className="moment-button" onClick={() => onSelect(moment.ply)}><i style={{ color: meta.color }}>{meta.symbol}</i><span><small>{label}</small><strong>{Math.ceil(moment.ply / 2)}{moment.ply % 2 ? '.' : '…'} {moment.san}</strong></span><em>{meta.label}</em><Icon name="next" size={16} /></button>;
+  return <button type="button" className="moment-button" onClick={() => onSelect(moment.ply)}><ClassificationIcon classification={moment.classification} size={33} /><span><small>{label}</small><strong>{Math.ceil(moment.ply / 2)}{moment.ply % 2 ? '.' : '…'} {moment.san}</strong></span><em>{meta.label}</em><Icon name="next" size={16} /></button>;
 }

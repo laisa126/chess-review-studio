@@ -3,6 +3,7 @@ import type { AnalysisProgress, GameRecord } from '../types';
 import { buildCoachExplanation } from '../chess/coach';
 import { CLASSIFICATION_META } from '../chess/classification';
 import { Icon } from './Icon';
+import { ClassificationIcon } from './ClassificationIcon';
 
 interface CoachPanelProps {
   game: GameRecord;
@@ -50,7 +51,7 @@ export function CoachPanel({
       )}
 
       <section className="classification-hero" style={{ '--class-color': meta.color } as React.CSSProperties}>
-        <span className="classification-symbol">{explanation.symbol}</span>
+        <span className="classification-symbol"><ClassificationIcon classification={node?.classification ?? 'none'} size={45} /></span>
         <div><span>CLASSIFICATION</span><strong>{explanation.classification}</strong></div>
         {node?.analysis?.depth ? <small>depth {node.analysis.depth} · {node.analysis.nodes.toLocaleString()} nodes</small> : null}
       </section>

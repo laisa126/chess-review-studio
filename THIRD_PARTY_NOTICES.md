@@ -1,6 +1,9 @@
 # Third-party notices
 
-Chess Review Studio is an independent project. It does not include Chess.com application code, account services, coach artwork/voices, board textures, sounds, or classification/coach systems. The Android app bundles 12 PNG chess-piece images documented below; no licence to redistribute Chess.com-owned artwork is claimed by this notice.
+Chess Review Studio is an independent project. It does not include Chess.com application code, account services, coach artwork/voices, board textures, sounds, or classification/coach systems. (The classification
+badges are original vector drawings of Chess.com's publicly
+published glyph/colour set for its move classifications, drawn
+natively in Compose/SVG; no Chess.com icon image files are included.) The Android app bundles 12 PNG chess-piece images documented below; no licence to redistribute Chess.com-owned artwork is claimed by this notice.
 
 ## Stockfish.js / Stockfish
 
