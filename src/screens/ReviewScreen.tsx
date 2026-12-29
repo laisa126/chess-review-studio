@@ -5,6 +5,7 @@ import { detectTactics } from '../chess/tactics';
 import { formatEngineEval } from '../engine/engineClient';
 import { ChessBoard, type BoardArrow } from '../components/ChessBoard';
 import { CoachPanel } from '../components/CoachPanel';
+import { AnalysisPanel } from '../components/AnalysisPanel';
 import { ClassificationIcon } from '../components/ClassificationIcon';
 import { EvaluationBar, EvaluationGraph } from '../components/Evaluation';
 import { MoveList } from '../components/MoveList';
@@ -126,6 +127,8 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
         <section className="insight-column">
           {props.pane === 'variations' ? (
             <VariationTree game={props.game} selectedId={props.nodeId} onSelect={props.onSelect} onRename={props.onRenameBranch} onDelete={props.onDeleteBranch} onReset={props.onResetBranch} onSave={props.onSaveVariations} />
+          ) : props.pane === 'analysis' ? (
+            <AnalysisPanel game={props.game} nodeId={props.nodeId} line={props.line} onSelect={props.onSelect} onAnalyzePosition={props.onAnalyzePosition} />
           ) : (
             <CoachPanel game={props.game} nodeId={props.nodeId} progress={props.progress} onPlayAlternative={props.onPlayAlternative} onRetry={props.onRetry} onAnalyzePosition={props.onAnalyzePosition} onUseTacticArrows={props.onTacticArrows} />
           )}
@@ -159,7 +162,7 @@ export function ReviewLoadingScreen({ game, progress, onStop }: ReviewLoadingScr
       <section className="loading-card glass-panel">
         <div className="loading-brand"><span>♞</span><div><b>CHESS</b><small>REVIEW STUDIO</small></div></div>
         <div className="loading-board-wrap"><div className="loading-board-glow" /><ChessBoard fen={node.fen} settings={{ orientation: 'w', showCoordinates: false, showArrows: false, showEvalBar: false, showLegalMoves: false, showLastMove: true, theme: 'green', pieceSet: 'staunton', animationMs: 100 }} lastMove={node.uci} disabled /><span className="engine-orbit"><Icon name="engine" /></span></div>
-        <span className="eyebrow">STOCKFISH 19 · LOCAL WASM</span>
+        <span className="eyebrow">STOCKFISH 18 · LOCAL WASM</span>
         <h1>Reading the story<br />of your game.</h1>
         <p>{progress.message}</p>
         <div className="loading-progress"><span style={{ width: `${fraction * 100}%` }} /></div>

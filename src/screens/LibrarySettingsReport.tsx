@@ -131,7 +131,7 @@ export function SettingsScreen({ settings, quota, onChange, onClearCache }: Sett
         <section className="settings-card about-card glass-panel">
           <header><span className="settings-icon brand">♞</span><div><h2>About this build</h2><p>Chess Review Studio {APP_VERSION}</p></div></header>
           <p>Independent, open-source analysis software. No Chess.com code, brand assets, or proprietary formulas are included. Stockfish.js and Stockfish are distributed under GPLv3; chess.js is BSD-2-Clause.</p>
-          <div><span>Engine</span><b>Stockfish.js 19 lite</b></div><div><span>Interface</span><b>React + TypeScript</b></div><div><span>License</span><b>GPL-3.0-or-later</b></div>
+          <div><span>Engine</span><b>Stockfish.js 18 lite</b></div><div><span>Interface</span><b>React + TypeScript</b></div><div><span>License</span><b>GPL-3.0-or-later</b></div>
         </section>
       </div>
     </main>

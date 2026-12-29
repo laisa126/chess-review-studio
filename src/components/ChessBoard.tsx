@@ -195,8 +195,8 @@ export function ChessBoard({
         <svg className="board-arrows" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             {(['green', 'red', 'gold', 'blue'] as const).map((color) => (
-              <marker key={color} id={`${markerPrefix}-${color}`} markerWidth="4.5" markerHeight="4.5" refX="3.2" refY="2.25" orient="auto" markerUnits="strokeWidth">
-                <path d="M0 0 L4.5 2.25 L0 4.5 z" className={`arrow-${color}`} />
+              <marker key={color} id={`${markerPrefix}-${color}`} markerWidth="7" markerHeight="7" viewBox="0 0 7 7" refX="5.2" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M0 0 L7 3.5 L0 7 z" className={`arrow-${color}`} />
               </marker>
             ))}
           </defs>
