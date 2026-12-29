@@ -51,9 +51,9 @@ The board uses standard Unicode chess symbols (U+265A through U+265F), rendered 
 
 ## Board sounds
 
-- Component: Move / capture / castle excerpts trimmed and levelled from a user-supplied recording of the board sounds (`Screen_Recording_20261228_144957`), plus PyChess check / promote / illegal recordings (`check1`, `success`, `invalid`; converted to mono, trimmed, gated and levelled for this app)
-- Files: `android/app/src/main/res/raw/board_move.wav`, `board_capture.wav`, `board_castle.wav`, `board_check.wav`, `board_promote.wav`, `board_illegal.wav`
-- Source: user-supplied recording held by the project owner; https://github.com/pychess/pychess/tree/master/sounds
-- License: PyChess recordings are GPL-3.0 (full text in `LICENSE`). Select replays the move clip quieter with slight pitch variation. No Lichess audio is bundled; the clips are mapped to the usual move / capture / castle / check / promote board-sound events.
+- Component: Real chess-piece impacts cut, filtered, levelled and lightly layered into move / capture / castle / check / promote / select / illegal cues. The generation script is `android/scripts/generate-board-sounds.py`.
+- Files: `android/app/src/main/res/raw/board_*.wav`
+- Source: “chess pieces.wav” by simone_ds, Freesound sound 366065, https://freesound.org/people/simone_ds/sounds/366065/
+- License: Creative Commons CC0 1.0 (public-domain dedication). No attribution is required. The bundled sounds are short excerpts and mixes of that recording; the previous user-supplied and PyChess sound clips are no longer bundled.
 
 Dependencies used only for development and CI retain their respective upstream licenses in the npm package metadata and lockfile.

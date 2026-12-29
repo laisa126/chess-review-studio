@@ -9,21 +9,22 @@ import kotlin.random.Random
 /**
  * Board-sound player (move / capture / castle / check / promote / select /
  * illegal), mapped to the usual board-sound events (move-self / capture /
- * castle / move-check / promote). Move, capture and castle are trimmed
- * and levelled from a user-supplied recording of the board sounds; check,
- * promote and illegal are PyChess recordings (GPL-3.0;
- * check1/success/invalid, mono/trimmed/levelled — see
- * THIRD_PARTY_NOTICES.md and LICENSE). No Lichess audio is bundled.
- * Select is the move knock quieter. WAV clips avoid MP3 decoder delay so
- * the knock lands with the piece instead of after it.
+ * castle / move-check / promote). Every bundled clip is cut from one CC0
+ * recording of real chess pieces being set down on a board (see
+ * THIRD_PARTY_NOTICES.md); `android/scripts/generate-board-sounds.py`
+ * reproduces the cuts and mixes. Most events have two or more variants,
+ * chosen at random without repeating the previous take, so stepping
+ * through a game does not replay one identical knock. WAV clips avoid MP3
+ * decoder delay so the knock lands with the piece instead of after it.
  */
 class BoardSoundPlayer(context: Context) {
 
     enum class Kind { SELECT, MOVE, CAPTURE, CASTLE, CHECK, PROMOTE, ILLEGAL }
 
     private val pool: SoundPool
-    private val soundIds = mutableMapOf<Kind, Int>()
+    private val soundIds = mutableMapOf<Kind, List<Int>>()
     private val loadedIds = mutableSetOf<Int>()
+    private val lastPlayedId = mutableMapOf<Kind, Int>()
 
     @Volatile
     private var released = false
@@ -42,24 +43,51 @@ class BoardSoundPlayer(context: Context) {
             .build()
         pool.setOnLoadCompleteListener { _, soundId, _ -> loadedIds += soundId }
         val appContext = context.applicationContext
-        val moveId = pool.load(appContext, R.raw.board_move, 1)
-        soundIds[Kind.MOVE] = moveId
-        soundIds[Kind.SELECT] = moveId
-        soundIds[Kind.CAPTURE] = pool.load(appContext, R.raw.board_capture, 1)
-        soundIds[Kind.CASTLE] = pool.load(appContext, R.raw.board_castle, 1)
-        soundIds[Kind.CHECK] = pool.load(appContext, R.raw.board_check, 1)
-        soundIds[Kind.PROMOTE] = pool.load(appContext, R.raw.board_promote, 1)
-        soundIds[Kind.ILLEGAL] = pool.load(appContext, R.raw.board_illegal, 1)
+        fun load(kind: Kind, vararg resources: Int) {
+            soundIds[kind] = resources.map { pool.load(appContext, it, 1) }
+        }
+        load(
+            Kind.MOVE,
+            R.raw.board_move,
+            R.raw.board_move_2,
+            R.raw.board_move_3,
+            R.raw.board_move_4
+        )
+        load(Kind.SELECT, R.raw.board_select, R.raw.board_select_2)
+        load(Kind.CAPTURE, R.raw.board_capture, R.raw.board_capture_2)
+        load(Kind.CASTLE, R.raw.board_castle, R.raw.board_castle_2)
+        load(Kind.CHECK, R.raw.board_check, R.raw.board_check_2)
+        load(Kind.PROMOTE, R.raw.board_promote, R.raw.board_promote_2)
+        load(Kind.ILLEGAL, R.raw.board_illegal)
     }
 
     fun play(kind: Kind) {
         if (!enabled || released) return
-        val id = soundIds[kind] ?: return
-        if (id == 0 || id !in loadedIds) return
-        val volume = if (kind == Kind.SELECT) 0.4f else 1f
-        // A little pitch variation stops repeated knocks sounding looped.
+        val available = soundIds[kind].orEmpty().filter { it != 0 && it in loadedIds }
+        if (available.isEmpty()) return
+
+        // Rotate through the real takes and avoid playing the same one twice
+        // in a row. This matters most while stepping through a review.
+        val previousId = lastPlayedId[kind]
+        val choices = if (available.size > 1 && previousId != null) {
+            available.filter { it != previousId }
+        } else {
+            available
+        }
+        val id = choices[Random.nextInt(choices.size)]
+        lastPlayedId[kind] = id
+
+        // The select clips are already quiet; keep the special cues from
+        // jumping out of the mix. Very small pitch variation keeps repeated
+        // takes natural without turning the wooden knocks into effects.
+        val volume = when (kind) {
+            Kind.SELECT -> 0.85f
+            Kind.CHECK -> 0.92f
+            Kind.ILLEGAL -> 0.9f
+            else -> 1f
+        }
         val rate = when (kind) {
-            Kind.MOVE, Kind.CAPTURE, Kind.SELECT -> 0.97f + Random.nextFloat() * 0.06f
+            Kind.MOVE, Kind.CAPTURE, Kind.SELECT -> 0.985f + Random.nextFloat() * 0.03f
             Kind.CHECK, Kind.PROMOTE -> 0.99f + Random.nextFloat() * 0.02f
             Kind.CASTLE, Kind.ILLEGAL -> 1f
         }
