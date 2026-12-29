@@ -46,14 +46,14 @@ Renders of **every screen in the Android (Kotlin/Compose) app**, matching the cu
 <p align="center"><b>Reviewing a game</b></p>
 
 <p align="center">
-  <img src="docs/previews/android-review.png" width="250" alt="Move-by-move review in the coach-play layout on the full-bleed board after 1.d4 (White perspective for the sample game; Chess.com picks open from the searched player's side): pawn-and-wordmark header with back arrow and gear, played-move caption 1. d4 Book Move, single coach speech bubble with book badge and +0.21 eval pill, slim player strips above and below the board, lime last-move highlight with Book badge on d4, single move strip with the current move in a dark chip, full-width green Next button, and the Options/Moves/Explain/Best bottom tabs">
+  <img src="docs/previews/android-review.png" width="250" alt="Move-by-move review in the coach-play layout on the full-bleed board after 1.d4 (White perspective for the sample game; Chess.com picks open from the searched player's side): pawn-and-wordmark header with back arrow and gear, played-move caption 1. d4 Book Move, single coach speech bubble with book badge and +0.21 eval pill, slim player strips above and below the board, lime last-move highlight with Book badge on d4, single move strip (first/previous/next/last buttons) with the current move in a dark chip, full-width green Next button, and the Options/Moves/Explain/Best bottom tabs">
   <img src="docs/previews/android-review-scanning.png" width="250" alt="Review while the whole game is being scanned: multi-game chips, Pascal-quote coach bubble, player strips, full-width White-perspective board with the scanning status strip (Move 1/33, Scanning 1/34, Stop) overlaid on its bottom edge, single move strip and green Next button">
 </p>
 
 <p align="center"><b>Bottom tabs</b></p>
 
 <p align="center">
-  <img src="docs/previews/android-engine.png" width="250" alt="Settings sheet over the review screen: Flip board row, Stockfish sf_18 ready status (34/34 positions scanned, Balanced), Quick/Balanced/Deep scan preset cards, Auto-analyze position toggle, Board toggles (Move sounds, Best-move arrow, Piece animation), Analyze game / This position / Stop buttons and the Stockfish +0.31 analysis card">
+  <img src="docs/previews/android-engine.png" width="250" alt="Settings sheet over the review screen: Flip board row, Stockfish sf_18 ready status (34/34 positions scanned, Balanced), Quick/Balanced/Deep scan preset cards, Auto-analyze position toggle, Board toggles (Move sounds, Best-move arrow, Piece animation), Analyze game / This position / Stop buttons, the Stockfish +0.31 analysis card and Copy PGN / Share PGN buttons">
   <img src="docs/previews/android-engine-setup.png" width="250" alt="Settings sheet lower view: Board toggles (Move sounds, Best-move arrow, Piece animation), Analyze game / This position / Stop buttons, the Stockfish +0.31 card (Best Qb3, engine line, depth/nodes), the scan tip and the Built by Laiser with love 2026 credit">
   <img src="docs/previews/android-game.png" width="250" alt="Moves sheet over the review screen: paired move list with classification dots and labels (Qb3 Great, Qe7 Excellent, Nc3 Excellent, c6 Book, Bg5 Great, b5 Inaccuracy, Nxb5 Great, cxb5 Inaccuracy) and a Close button">
 </p>

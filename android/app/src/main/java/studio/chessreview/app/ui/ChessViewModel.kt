@@ -128,6 +128,30 @@ data class ChessComGameSummary(
 }
 
 /**
+ * What should happen when the user plays a move on the review board by
+ * tapping a piece and its target square (free exploration):
+ * - [ExploreMoveAction.PLAY]: at the end of the game, simply extend it.
+ * - [ExploreMoveAction.ADVANCE_RECORDED]: the played move IS the recorded
+ *   next move, so just step forward and keep the recorded continuation.
+ * - [ExploreMoveAction.CONFIRM_REPLACE]: mid-game alternative — the
+ *   recorded continuation would be discarded, so the UI must confirm
+ *   first (playing a move must never silently overwrite the game).
+ */
+internal enum class ExploreMoveAction { PLAY, ADVANCE_RECORDED, CONFIRM_REPLACE }
+
+internal fun exploreMoveAction(
+    currentIndex: Int,
+    totalMoves: Int,
+    playedUci: String,
+    recordedUci: String?
+): ExploreMoveAction = when {
+    currentIndex >= totalMoves -> ExploreMoveAction.PLAY
+    recordedUci != null && playedUci == recordedUci ->
+        ExploreMoveAction.ADVANCE_RECORDED
+    else -> ExploreMoveAction.CONFIRM_REPLACE
+}
+
+/**
  * Chess.com-style automatic Player POV for one game: returns true when
  * [user] played Black (board flipped, Black at the bottom), false when
  * they played White, and null when the account is not identifiable from
@@ -175,6 +199,16 @@ data class ChessUiState(
     val whiteAvatarUrl: String = "",
     val blackAvatarUrl: String = "",
     val selectedSquare: Int = -1,
+    /**
+     * A board-explored alternative move (by UCI/SAN) that would replace
+     * the recorded continuation, waiting for the user's confirmation.
+     * Blank when nothing is pending. Set only mid-game (see
+     * [exploreMoveAction]); cleared on navigation, game change, confirm
+     * or cancel.
+     */
+    val pendingReplaceUci: String = "",
+    val pendingReplaceSan: String = "",
+    val pendingReplaceCount: Int = 0,
     val autoAnalyze: Boolean = true,
     val soundEnabled: Boolean = true,
     val showArrows: Boolean = true,
@@ -778,7 +812,10 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 isScanning = false,
                 isSearching = false,
                 scanProgressText = if (wasScanning) "Scan stopped" else it.scanProgressText,
-                selectedSquare = -1
+                selectedSquare = -1,
+                pendingReplaceUci = "",
+                pendingReplaceSan = "",
+                pendingReplaceCount = 0
             )
         }
         syncCurrentTexts(target)
@@ -802,7 +839,29 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
             val candidates = position.legalMoves().filter { it.from == selected && it.to == square }
             if (candidates.isNotEmpty()) {
                 val move = candidates.sortedBy { promotionPreference(it.promotion) }.first()
-                makeMove(move)
+                when (
+                    exploreMoveAction(
+                        currentIndex = index,
+                        totalMoves = game.moves.size,
+                        playedUci = move.uci(),
+                        recordedUci = game.moves.getOrNull(index)?.uci()
+                    )
+                ) {
+                    // Replaying the recorded move just steps forward; the
+                    // recorded continuation stays intact.
+                    ExploreMoveAction.ADVANCE_RECORDED -> goTo(index + 1)
+                    // Mid-game alternative: never silently discard the rest
+                    // of the game — ask first (the UI shows the dialog).
+                    ExploreMoveAction.CONFIRM_REPLACE -> _uiState.update {
+                        it.copy(
+                            selectedSquare = -1,
+                            pendingReplaceUci = move.uci(),
+                            pendingReplaceSan = position.toSan(move),
+                            pendingReplaceCount = game.moves.size - index
+                        )
+                    }
+                    ExploreMoveAction.PLAY -> makeMove(move)
+                }
                 return
             }
         }
@@ -810,6 +869,23 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
         val piece = position.pieceAt(square)
         _uiState.update {
             it.copy(selectedSquare = if (piece?.color == position.turn) square else -1)
+        }
+    }
+
+    /** User confirmed replacing the recorded continuation with the pending explored move. */
+    fun confirmPendingReplace() {
+        val uci = _uiState.value.pendingReplaceUci
+        _uiState.update {
+            it.copy(pendingReplaceUci = "", pendingReplaceSan = "", pendingReplaceCount = 0)
+        }
+        val move = Move.parseUci(uci) ?: return
+        makeMove(move)
+    }
+
+    /** User declined the replacement; the recorded game is untouched. */
+    fun cancelPendingReplace() {
+        _uiState.update {
+            it.copy(pendingReplaceUci = "", pendingReplaceSan = "", pendingReplaceCount = 0)
         }
     }
 
@@ -1181,6 +1257,9 @@ class ChessViewModel(application: Application) : AndroidViewModel(application) {
                 whiteAvatarUrl = "",
                 blackAvatarUrl = "",
                 selectedSquare = -1,
+                pendingReplaceUci = "",
+                pendingReplaceSan = "",
+                pendingReplaceCount = 0,
                 isScanning = false,
                 isSearching = false,
                 scanProgressText = "",

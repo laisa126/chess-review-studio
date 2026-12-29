@@ -132,6 +132,16 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusable
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -248,6 +258,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
     var skillIndex by remember { mutableIntStateOf(0) }
     var skillSolved by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var wasScanning by remember { mutableStateOf(false) }
+    val reviewFocusRequester = remember { FocusRequester() }
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
 
@@ -487,7 +498,33 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                 // stay fixed. (Previously the board was sized by
                 // maxHeight minus a long chrome reserve, which made it
                 // shrink to two-thirds width on ordinary phones.)
-                Column(modifier = Modifier.fillMaxSize()) {
+                // Shared navigation used by the move strip and keyboard
+                // shortcuts: any manual jump leaves trainer modes.
+                fun navTo(ply: Int) {
+                    quizKind = QuizKind.NONE
+                    quizSelected = -1
+                    quizFeedback = null
+                    retrySolvedPly = -1
+                    viewModel.goTo(ply)
+                }
+                LaunchedEffect(Unit) { reviewFocusRequester.requestFocus() }
+
+                Column(
+                    modifier = Modifier.fillMaxSize()
+                        .focusRequester(reviewFocusRequester)
+                        .focusable()
+                        .onPreviewKeyEvent { event ->
+                            if (showSummary || event.type != KeyEventType.KeyDown) {
+                                false
+                            } else when (event.key) {
+                                Key.DirectionRight -> { navTo(displayIndex + 1); true }
+                                Key.DirectionLeft -> { navTo(displayIndex - 1); true }
+                                Key.Home -> { navTo(0); true }
+                                Key.End -> { navTo(game.moves.size); true }
+                                else -> false
+                            }
+                        }
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -725,13 +762,7 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                         MoveStrip(
                             game = game,
                             state = state,
-                            onSelect = { ply ->
-                                quizKind = QuizKind.NONE
-                                quizSelected = -1
-                                quizFeedback = null
-                                retrySolvedPly = -1
-                                viewModel.goTo(ply)
-                            }
+                            onSelect = { ply -> navTo(ply) }
                         )
                     }
 
@@ -768,6 +799,8 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     ReviewTabBar(
                         tab = reviewTab,
                         isBadMove = isBadMove,
+                        retryEnabled = displayIndex > 0 && !beforeAnalysis?.bestMove.isNullOrBlank(),
+                        skillsEnabled = skillDrills.isNotEmpty(),
                         onOptions = { showSettingsSheet = true },
                         onMoves = { showMoveListSheet = true },
                         onExplain = {
@@ -893,6 +926,33 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     onAnalyzeCurrent = { viewModel.analyzeCurrent() },
                     onStop = { viewModel.stopAnalysis() }
                 )
+                if (game != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedButton(
+                            onClick = copyGamePgn,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, CmButtonBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = CmButtonBg,
+                                contentColor = CmText
+                            )
+                        ) { Text("Copy PGN") }
+                        OutlinedButton(
+                            onClick = shareGamePgn,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, CmButtonBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = CmButtonBg,
+                                contentColor = CmText
+                            )
+                        ) { Text("Share PGN") }
+                    }
+                }
                 Text(
                     text = "Built by Laiser with love © 2026",
                     color = CmMuted,
@@ -901,6 +961,24 @@ fun ChessReviewApp(viewModel: ChessViewModel) {
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                 )
             }
+        }
+    }
+
+    if (state.pendingReplaceUci.isNotBlank()) {
+        ChessDialogShell(
+            title = "Replace the rest of this game?",
+            onDismiss = { viewModel.cancelPendingReplace() },
+            confirmText = "Replace moves",
+            onConfirm = { viewModel.confirmPendingReplace() },
+            dismissText = "Keep game"
+        ) {
+            Text(
+                text = "Playing ${state.pendingReplaceSan} from here replaces the next " +
+                    "${state.pendingReplaceCount} move(s) already recorded in this game. " +
+                    "The recorded continuation will be discarded and this cannot be undone.",
+                color = CmMuted,
+                fontSize = 15.sp, lineHeight = 21.sp
+            )
         }
     }
 
@@ -2619,6 +2697,8 @@ private fun ClocksRow(game: LoadedGame, state: ChessUiState, displayIndex: Int) 
 private fun ReviewTabBar(
     tab: ReviewTab,
     isBadMove: Boolean,
+    retryEnabled: Boolean = true,
+    skillsEnabled: Boolean = true,
     onOptions: () -> Unit,
     onMoves: () -> Unit,
     onExplain: () -> Unit,
@@ -2647,7 +2727,7 @@ private fun ReviewTabBar(
             ReviewActionTab(label = "Best", selected = tab == ReviewTab.BEST, onClick = onBest, modifier = Modifier.weight(1f)) { color ->
                 SearchStarGlyph(color = color, modifier = Modifier.size(24.dp))
             }
-            ReviewActionTab(label = "Retry", selected = tab == ReviewTab.RETRY, onClick = onRetry, modifier = Modifier.weight(1f)) { color ->
+            ReviewActionTab(label = "Retry", selected = tab == ReviewTab.RETRY, onClick = onRetry, enabled = retryEnabled, modifier = Modifier.weight(1f)) { color ->
                 Icon(Icons.Filled.Refresh, contentDescription = "Retry the move", tint = color, modifier = Modifier.size(24.dp))
             }
         } else {
@@ -2657,7 +2737,7 @@ private fun ReviewTabBar(
             ReviewActionTab(label = "Best", selected = tab == ReviewTab.BEST, onClick = onBest, modifier = Modifier.weight(1f)) { color ->
                 SearchStarGlyph(color = color, modifier = Modifier.size(24.dp))
             }
-            ReviewActionTab(label = "Skills", selected = tab == ReviewTab.SKILLS, onClick = onSkills, modifier = Modifier.weight(1f)) { color ->
+            ReviewActionTab(label = "Skills", selected = tab == ReviewTab.SKILLS, onClick = onSkills, enabled = skillsEnabled, modifier = Modifier.weight(1f)) { color ->
                 Icon(Icons.Filled.Star, contentDescription = "Skills drills", tint = color, modifier = Modifier.size(24.dp))
             }
         }
@@ -2760,11 +2840,12 @@ private fun ReviewActionTab(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
     icon: @Composable (Color) -> Unit
 ) {
     val contentColor by animateColorAsState(
-        if (selected) CmText else Color(0xFF8F8C88),
+        if (selected) CmText else if (enabled) Color(0xFF8F8C88) else Color(0xFF5A564F),
         tween(180),
         label = "reviewActionTab"
     )
@@ -2772,7 +2853,7 @@ private fun ReviewActionTab(
         modifier = modifier
             .height(56.dp)
             .clip(RoundedCornerShape(10.dp))
-            .clickable { onClick() },
+            .clickable(enabled = enabled) { onClick() },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -3271,7 +3352,8 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
         modifier = Modifier.fillMaxWidth().height(44.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        StripChevron(text = "‹", enabled = state.displayIndex > 0) { onSelect(state.displayIndex - 1) }
+        StripChevron(left = true, double = true, widthDp = 34, enabled = state.displayIndex > 0, description = "First move") { onSelect(0) }
+        StripChevron(left = true, enabled = state.displayIndex > 0, description = "Previous move") { onSelect(state.displayIndex - 1) }
         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
             LazyRow(
                 state = listState,
@@ -3377,7 +3459,8 @@ private fun MoveStrip(game: LoadedGame, state: ChessUiState, onSelect: (Int) -> 
                     .background(Brush.horizontalGradient(listOf(Color.Transparent, CmBackground.copy(alpha = 0.45f), CmBackground)))
             )
         }
-        StripChevron(text = "›", enabled = state.displayIndex < game.moves.size) { onSelect(state.displayIndex + 1) }
+        StripChevron(left = false, enabled = state.displayIndex < game.moves.size, description = "Next move") { onSelect(state.displayIndex + 1) }
+        StripChevron(left = false, double = true, widthDp = 34, enabled = state.displayIndex < game.moves.size, description = "Last move") { onSelect(game.moves.size) }
     }
 }
 
@@ -3402,19 +3485,39 @@ private fun ChevronGlyph(left: Boolean, color: Color, modifier: Modifier = Modif
 }
 
 @Composable
-private fun StripChevron(text: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StripChevron(
+    left: Boolean,
+    enabled: Boolean,
+    description: String,
+    onClick: () -> Unit,
+    double: Boolean = false,
+    widthDp: Int = 44
+) {
     Box(
         modifier = Modifier
-            .size(width = 44.dp, height = 44.dp)
+            .size(width = widthDp.dp, height = 44.dp)
             .clip(RoundedCornerShape(10.dp))
+            .semantics { contentDescription = description }
             .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        ChevronGlyph(
-            left = text == "‹",
-            color = CmMuted.copy(alpha = if (enabled) 1f else 0.35f),
-            modifier = Modifier.size(25.dp).offset(x = if (text == "‹") (-8).dp else 8.dp)
-        )
+        val glyphColor = CmMuted.copy(alpha = if (enabled) 1f else 0.35f)
+        if (double) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ChevronGlyph(left = left, color = glyphColor, modifier = Modifier.size(17.dp))
+                ChevronGlyph(
+                    left = left,
+                    color = glyphColor,
+                    modifier = Modifier.size(17.dp).offset(x = (-6).dp)
+                )
+            }
+        } else {
+            ChevronGlyph(
+                left = left,
+                color = glyphColor,
+                modifier = Modifier.size(25.dp).offset(x = if (left) (-8).dp else 8.dp)
+            )
+        }
     }
 }
 

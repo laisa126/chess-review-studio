@@ -12,7 +12,7 @@ Renders (412x902 CSS px, deviceScaleFactor 2, Roboto variable font):
                                     board - White perspective for
                                     sample/pasted/file games; Chess.com
                                     picks open from the searched player's
-                                    side - single move strip, Next button +
+                                    side - first/last move-jump strip, Next button +
                                     Options/Moves/Explain/Best tabs)
   * android-review-scanning.png   - review while the whole-game scan
                                     runs (multi-game chips + status strip
@@ -332,7 +332,8 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
 /* move strip */
 .movestrip { display:flex; align-items:center; padding:0 12px; flex:none; height:42px; }
 .ms-arrow { width:44px; display:grid; place-items:center; color:#969592; font-size:44px; flex:none; }
-.ms-list { flex:1; display:flex; align-items:center; justify-content:flex-start; padding-left:125px; gap:27.5px; overflow:hidden; }
+.ms-arrow.sm { width:34px; }
+.ms-list { flex:1; display:flex; align-items:center; justify-content:flex-start; padding-left:48px; gap:27.5px; overflow:hidden; }
 .ms-item { display:flex; align-items:center; gap:3px; flex:none; }
 .ms-num { font-size:15px; font-weight:600; color:#969592; }
 .ms-chip { display:flex; align-items:center; gap:3px; border-radius:4px; padding:3px 4.5px 3px 2px; position:relative; }
@@ -944,9 +945,11 @@ def movestrip_html() -> str:
             f'<span class="ms-item">{num_html}{book_html}<span class="{cls}">'
             f'<span class="{san_cls}"{astyle}>{san}</span></span></span>')
     return ('<div class="movestrip" style="margin-top:6px">'
+            '<span class="ms-arrow sm"><svg viewBox="0 0 24 24" width="21" height="25" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5L3 12l8 8.5"/><path d="M19 3.5L11 12l8 8.5"/></svg></span>'
             '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="25" height="25" style="transform:translateX(-8px)" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5L6.5 12l8 8.5"/></svg></span>'
             f'<div class="ms-list">{"".join(out)}</div>'
-            '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="25" height="25" style="transform:translateX(8px)" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5L17.5 12l-8 8.5"/></svg></span></div>')
+            '<span class="ms-arrow"><svg viewBox="0 0 24 24" width="25" height="25" style="transform:translateX(8px)" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5L17.5 12l-8 8.5"/></svg></span>'
+            '<span class="ms-arrow sm"><svg viewBox="0 0 24 24" width="21" height="25" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5L13 12l-8 8.5"/><path d="M13 3.5L21 12l-8 8.5"/></svg></span></div>')
 
 def move_cell(san: str, label: str) -> str:
     color = LABEL_COLORS[label]
@@ -972,8 +975,8 @@ def settings_dialog_html(lower: bool = False) -> str:
     return (
         f'<div class="dialog" style="top:16px;{shift}">'
         '<div class="dlg-title">Settings</div>'
-        '<div class="switchrow" style="margin-top:0"><span>Flip board</span>'
-        '<span class="btn outline" style="height:40px;padding:0 18px">Flip</span></div>'
+        '<div class="switchrow" style="margin-top:0"><span>Board POV: White</span>'
+        '<span class="btn outline" style="height:40px;padding:0 18px">Black POV</span></div>'
         '<div class="card"><div class="st-status">Stockfish sf_18 ready</div>'
         '<div class="st-line">34/34 positions scanned \u00b7 Balanced</div></div>'
         '<div class="eng-title" style="margin-top:2px">Scan preset</div>'
@@ -998,7 +1001,11 @@ def settings_dialog_html(lower: bool = False) -> str:
         '<div class="panel-line">Qb3 Qe7 Nc3 c6</div>'
         '<div class="panel-meta">depth 16 \u00b7 nodes 412207 \u00b7 388120 nps</div></div>'
         '<div class="tip" style="margin-top:0">Tip: while a scan runs, the board, evaluation, best '
-        'move, move counter, navigation and Stop stay pinned above.</div>'
+        'move, move counter, navigation and Stop stay pinned above. The Moves tab follows the '
+        'scan automatically.</div>'
+        '<div class="engbtnrow">'
+        '<span class="btn outline" style="flex:1;height:44px">Copy PGN</span>'
+        '<span class="btn outline" style="flex:1;height:44px">Share PGN</span></div>'
         '<div class="credit" style="margin-top:0">Built by Laiser with love \u00a9 2026</div>'
         '<div class="dlg-row"><span class="dlg-btn">Close</span></div></div>')
 
