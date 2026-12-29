@@ -1,6 +1,6 @@
 # Third-party notices
 
-Chess Review Studio does not include Chess.com proprietary application code, brand artwork, board textures, or chess-piece assets.
+Chess Review Studio is an independent project. It does not include Chess.com application code, account services, coach artwork/voices, board textures, sounds, or classification/coach systems. The Android app bundles 12 PNG chess-piece images documented below; no licence to redistribute Chess.com-owned artwork is claimed by this notice.
 
 ## Stockfish.js / Stockfish
 
@@ -47,7 +47,8 @@ Used for legal move generation, PGN parsing, SAN, FEN, game state, and attack qu
 
 ## Chess-piece display
 
-The board uses standard Unicode chess symbols (U+265A through U+265F), rendered and styled by the application with installed system fonts. No third-party chess-piece image set is bundled.
+- Android: the board and figurine SAN use 12 bundled 150×150 PNGs in `android/app/src/main/res/drawable-nodpi/piece_*.png`. Repository documentation identifies them as the ejgfv/Neo-style piece set sourced via the public `GiorgioMegrelli/chess.com-boards-and-pieces` mirror. Any Chess.com-owned artwork remains the property of Chess.com.
+- Web: the web board uses standard Unicode chess symbols (U+265A through U+265F), rendered with installed system fonts.
 
 ## Board sounds
 

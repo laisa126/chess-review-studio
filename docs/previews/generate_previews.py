@@ -36,7 +36,7 @@ Compose layout (dp measurements, colours, radii, copy) so the
 screenshots match the app exactly. The board layer is composited
 with PIL from the app's own ejgfv piece PNGs
 (android/app/src/main/res/drawable-nodpi) on the Green board
-(#EEEED2/#769655) from White's perspective for the sample game, with last-move highlight,
+(#EBECD0/#739552) from White's perspective for the sample game, with last-move highlight,
 best-move arrow, coordinates and classification badge - the same
 rendering the app's Board composable produces. Coach and player
 avatar illustrations are original drawings made for this project.
@@ -538,7 +538,7 @@ body { font-family:'Roboto',sans-serif; color:#F1F1F1;
               background:linear-gradient(180deg,#3A3733,#343231);
               display:flex; align-items:stretch; overflow:hidden; flex:none; }
 .samplethumb { width:84px; flex:none; position:relative;
-               background:repeating-conic-gradient(#EEEED2 0% 25%, #769655 0% 50%) 50% / 28px 28px; }
+               background:repeating-conic-gradient(#EBECD0 0% 25%, #739552 0% 50%) 50% / 28px 28px; }
 .samplethumb .fi { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:44px; height:44px; }
 .samplethumb .fi svg { width:44px; height:44px; display:block; }
 .samplemid { flex:1; display:flex; flex-direction:column; justify-content:center; padding-left:14px; min-width:0; gap:3px; }
@@ -591,7 +591,7 @@ function buildBoard(elId, fen, highlights, badgeSquare, flipped) {
       const d = document.createElement('div');
       d.className = 'sq ' + (isLight ? 'light' : 'dark');
       if (highlights.includes(sq)) d.classList.add('last');
-      const coordColor = isLight ? '#769655' : '#EEEED2';
+      const coordColor = isLight ? '#739552' : '#EBECD0';
       if (dc === 0) {
         const c = document.createElement('span'); c.className = 'coord rank';
         c.textContent = rank; c.style.color = coordColor; d.appendChild(c);
@@ -1106,10 +1106,10 @@ def review_screen(tab="moves", scanning=False, chips=False, dialog="", lower=Fal
 
 
 def _board_plus_icon() -> str:
-    return ('<svg viewBox="0 0 48 48"><rect x="4" y="8" width="16" height="16" fill="#769655"/>'
-            '<rect x="20" y="8" width="16" height="16" fill="#EEEED2"/>'
-            '<rect x="4" y="24" width="16" height="16" fill="#EEEED2"/>'
-            '<rect x="20" y="24" width="16" height="16" fill="#769655"/>'
+    return ('<svg viewBox="0 0 48 48"><rect x="4" y="8" width="16" height="16" fill="#739552"/>'
+            '<rect x="20" y="8" width="16" height="16" fill="#EBECD0"/>'
+            '<rect x="4" y="24" width="16" height="16" fill="#EBECD0"/>'
+            '<rect x="20" y="24" width="16" height="16" fill="#739552"/>'
             '<circle cx="37" cy="37" r="9.5" fill="#81B64C"/>'
             '<path d="M37 32v10M32 37h10" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/></svg>')
 

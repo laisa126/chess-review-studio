@@ -166,8 +166,9 @@ import java.net.URL
 import androidx.compose.runtime.key
 import studio.chessreview.app.chess.Color as ChessColor
 
-private val BoardLight = Color(0xFFEEEED2)
-private val BoardDark = Color(0xFF769655)
+// Chess.com "Green" board colours (measured from the reference theme).
+private val BoardLight = Color(0xFFEBECD0)
+private val BoardDark = Color(0xFF739552)
 private val SelectedGold = Color(0xFFFFD54F)
 private val LastMoveTint = Color(0xFFFFF59D)
 private val BestMoveGreen = Color(0xFF43A047)
@@ -2212,10 +2213,10 @@ private fun BoardPlusGlyph(modifier: Modifier = Modifier) {
         val bx = w * 0.08f
         val by = h * 0.17f
         val cell = w * 0.34f
-        drawRect(Color(0xFF769655), Offset(bx, by), Size(cell, cell))
-        drawRect(Color(0xFFEEEED2), Offset(bx + cell, by), Size(cell, cell))
-        drawRect(Color(0xFFEEEED2), Offset(bx, by + cell), Size(cell, cell))
-        drawRect(Color(0xFF769655), Offset(bx + cell, by + cell), Size(cell, cell))
+        drawRect(Color(0xFF739552), Offset(bx, by), Size(cell, cell))
+        drawRect(Color(0xFFEBECD0), Offset(bx + cell, by), Size(cell, cell))
+        drawRect(Color(0xFFEBECD0), Offset(bx, by + cell), Size(cell, cell))
+        drawRect(Color(0xFF739552), Offset(bx + cell, by + cell), Size(cell, cell))
         val cx = w * 0.78f
         val cy = h * 0.79f
         val r = w * 0.205f
@@ -2281,7 +2282,7 @@ private fun CheckerThumb(modifier: Modifier = Modifier) {
         val cell = size.width / 4f
         for (row in 0 until 4) {
             for (col in 0 until 4) {
-                val c = if ((row + col) % 2 == 0) Color(0xFFEEEED2) else Color(0xFF769655)
+                val c = if ((row + col) % 2 == 0) Color(0xFFEBECD0) else Color(0xFF739552)
                 drawRect(c, Offset(col * cell, row * cell), Size(cell, cell))
             }
         }
