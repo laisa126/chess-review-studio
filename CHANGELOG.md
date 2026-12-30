@@ -6,6 +6,8 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
+- New launcher icon: cream knight with a lime eye and knocked-out mane groove on a deep green-charcoal gradient with faint checker squares (board colours), replacing the plain green knight on flat grey. Ships as adaptive-icon layers plus legacy densities and a round variant, with the matching web/PWA SVG; generated reproducibly by `scripts/make-launcher-icon.py` (preview in `docs/previews/launcher-icon-contact-sheet.png`).
+
 - Smart coach: position themes (material, development, king safety, hanging pieces) with an engine-guided plan and watch-point checklist on every move; whole-game insights (turning points, opening exit, decisive moment, hot streaks, recurring error patterns) powering the highlights story and a new Game Story report section; a conversational coach chat (ask why, what the threat was, why not a move, who is winning, what to practice) answered entirely from local analysis, with optional bring-your-own-key AI answers (Settings → AI coach) grounded in the same facts and silent local fallback. Android coach bubbles gain a board-derived position note (development/king-safety/material conversion). See `docs/SMART_COACH.md`.
 
 - Chess.com-style bottom navigation: a blended 42dp bar (no separate surface, matches the app background) with Home / Review / Summary tabs, icon + label, active tab white and inactive grey (#C3C2C0 / #A09E9C). Shown on the Home (landing) and Summary screens; the Review board keeps its own analysis bottom controls, matching Chess.com's game-screen pattern.
