@@ -22,20 +22,31 @@ The review coach works in three layers, from always-available to optional:
    only from layers 1–2, so they never invent evaluations. Suggestion chips
    are generated per move.
 
-## Optional AI answers (bring your own key)
+## Optional AI answers (free Pollinations, or your own key)
 
-Settings → **AI coach (optional)** lets the user enable an OpenAI-compatible
-endpoint (OpenAI, OpenRouter, Groq, DeepSeek, local Ollama/LM Studio, …)
-with their own API key and model. When enabled, chat questions are sent —
-together with a compact factual brief built from layers 1–2 — to that
-endpoint, and the reply is shown labelled "AI". Any failure (offline, bad
-key, endpoint error) silently falls back to the built-in local coach.
+Settings → **AI coach (optional)** offers two providers:
+
+- **Free Pollinations (default, no key)** — the keyless legacy endpoint at
+  `https://text.pollinations.ai/openai` (OpenAI-compatible, model
+  `openai-fast`). No account or API key needed; anonymous use is
+  rate-limited (about one reply per 45 s per IP), so the local coach
+  answers instantly whenever Pollinations is busy or unreachable.
+- **My own API key** — any OpenAI-compatible endpoint (OpenAI, OpenRouter,
+  Groq, DeepSeek, local Ollama/LM Studio, …) with the user's own key.
+
+Either way, chat questions are sent — together with a compact factual
+brief built from layers 1–2 — to the chosen endpoint, and the reply is
+shown labelled "AI". Any failure (offline, bad key, endpoint error)
+silently falls back to the built-in local coach.
 
 Privacy rules:
 
-- The key is stored only in the browser's local IndexedDB (the same store
-  as games/settings) and is sent only to the endpoint the user configured.
-- No key is bundled with the app; never paste someone else's key.
+- A bring-your-own key is stored only in the browser's local IndexedDB
+  (the same store as games/settings) and is sent only to the endpoint the
+  user configured.
+- No personal key is bundled with the app; never paste someone else's key.
+  The Pollinations lane needs no key at all — it is a public endpoint, not
+  a shared credential.
 - The built-in coach works fully offline with no key at all.
 
 ## Android
@@ -43,4 +54,4 @@ Privacy rules:
 The Android coach bubble gains the same position-level guidance as a final
 board-derived sentence (development lead, king still central, material
 conversion) via `CoachText.positionNoteSentence`. The full chat dialogue
-and BYOK AI are web/PWA features for now.
+and AI providers are web/PWA features for now.

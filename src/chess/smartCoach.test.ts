@@ -230,4 +230,22 @@ describe('AI coach (bring-your-own-key)', () => {
     expect(isAiConfigured(null)).toBe(false);
     expect(isAiConfigured({ ...config, apiKey: '   ' })).toBe(false);
   });
+
+  it('uses Pollinations keylessly when selected', async () => {
+    const polli: AiCoachSettings = {
+      provider: 'pollinations', enabled: true,
+      baseUrl: 'https://text.pollinations.ai/openai', apiKey: '', model: 'openai-fast',
+    };
+    expect(isAiConfigured(polli)).toBe(true);
+    expect(isAiConfigured({ ...polli, provider: 'openai-compatible' })).toBe(false);
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: 'free answer' } }] }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(askAiCoach(polli, game, nodeId, 'Why?', [])).resolves.toBe('free answer');
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://text.pollinations.ai/openai/chat/completions');
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+  });
 });

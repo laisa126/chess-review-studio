@@ -179,7 +179,7 @@ export function CoachPanel({
       <section className="coach-chat" aria-label="Talk to the coach">
         <div className="section-title-row">
           <div><span className="eyebrow">ASK THE COACH</span><h3>Dialogue</h3></div>
-          <span className="chat-mode">{aiReady ? 'AI · your key' : 'Built-in coach'}</span>
+          <span className="chat-mode">{aiReady ? (aiSettings?.provider === 'pollinations' ? 'AI · Pollinations free' : 'AI · your key') : 'Built-in coach'}</span>
         </div>
         <div className="chat-messages" ref={chatScrollRef}>
           {messages.map((message, index) => (

@@ -86,6 +86,18 @@ export function SettingsScreen({ settings, quota, onChange, onClearCache, onExpo
   const patchBoard = (next: Partial<AppSettings['board']>) => patch({ board: { ...settings.board, ...next } });
   const aiCoach = settings.aiCoach ?? DEFAULT_AI_COACH;
   const patchAi = (next: Partial<AiCoachSettings>) => patch({ aiCoach: { ...aiCoach, ...next } });
+  const aiProvider = aiCoach.provider ?? 'openai-compatible';
+  const patchAiProvider = (provider: 'pollinations' | 'openai-compatible') => {
+    if (provider === 'pollinations') {
+      patchAi({ provider, baseUrl: 'https://text.pollinations.ai/openai', model: 'openai-fast' });
+    } else {
+      patchAi({
+        provider,
+        baseUrl: aiCoach.baseUrl.includes('pollinations.ai') ? 'https://api.openai.com/v1' : aiCoach.baseUrl,
+        model: aiCoach.model === 'openai-fast' ? 'gpt-4o-mini' : aiCoach.model,
+      });
+    }
+  };
 
   return (
     <main className="settings-screen screen-scroll">
@@ -128,13 +140,25 @@ export function SettingsScreen({ settings, quota, onChange, onClearCache, onExpo
 
         <section className="settings-card glass-panel">
           <header><span className="settings-icon"><Icon name="sparkles" /></span><div><h2>AI coach (optional)</h2><p>Free-form chat answers, grounded in the Stockfish analysis context.</p></div></header>
-          <label className="quota-setting"><span>Use my AI API key in coach chat</span><input type="checkbox" checked={aiCoach.enabled} onChange={(event) => patchAi({ enabled: event.target.checked })} /><small>The built-in coach works fully offline without any key. Enable this to let a language model answer your chat questions from the same engine facts.</small></label>
+          <label className="quota-setting"><span>Use AI answers in coach chat</span><input type="checkbox" checked={aiCoach.enabled} onChange={(event) => patchAi({ enabled: event.target.checked })} /><small>The built-in coach works fully offline without any key. Enable this to let a language model answer your chat questions from the same engine facts.</small></label>
           <div className="ai-fields">
-            <label><span>Endpoint URL</span><input type="url" value={aiCoach.baseUrl} onChange={(event) => patchAi({ baseUrl: event.target.value })} placeholder="https://api.openai.com/v1" /></label>
-            <label><span>Model</span><input type="text" value={aiCoach.model} onChange={(event) => patchAi({ model: event.target.value })} placeholder="gpt-4o-mini" /></label>
-            <label><span>API key</span><input type="password" value={aiCoach.apiKey} onChange={(event) => patchAi({ apiKey: event.target.value })} placeholder="sk-…" autoComplete="off" /></label>
+            <label><span>AI provider</span>
+              <select value={aiProvider} onChange={(event) => patchAiProvider(event.target.value as 'pollinations' | 'openai-compatible')}>
+                <option value="pollinations">Free Pollinations — no key needed</option>
+                <option value="openai-compatible">My own API key (OpenAI-compatible)</option>
+              </select>
+            </label>
+            <label><span>Endpoint URL</span><input type="url" value={aiCoach.baseUrl} onChange={(event) => patchAi({ baseUrl: event.target.value })} placeholder={aiProvider === 'pollinations' ? 'https://text.pollinations.ai/openai' : 'https://api.openai.com/v1'} /></label>
+            <label><span>Model</span><input type="text" value={aiCoach.model} onChange={(event) => patchAi({ model: event.target.value })} placeholder={aiProvider === 'pollinations' ? 'openai-fast' : 'gpt-4o-mini'} /></label>
+            {aiProvider === 'openai-compatible' && (
+              <label><span>API key</span><input type="password" value={aiCoach.apiKey} onChange={(event) => patchAi({ apiKey: event.target.value })} placeholder="sk-…" autoComplete="off" /></label>
+            )}
           </div>
-          <p className="storage-copy">Your key stays in this browser's local database and is sent only to the endpoint above. Use your own key — free tiers exist at OpenAI, OpenRouter, Groq and DeepSeek — or a local server such as Ollama/LM Studio (http://localhost:11434/v1). Never paste someone else's key.</p>
+          {aiProvider === 'pollinations' ? (
+            <p className="storage-copy">Free community API at pollinations.ai — no account or API key needed, just flip the switch above. Anonymous use is rate-limited (about one reply every 45 seconds); whenever Pollinations is busy or unreachable, the built-in offline coach answers instantly instead. Your question and the local analysis context are sent to pollinations.ai.</p>
+          ) : (
+            <p className="storage-copy">Your key stays in this browser's local database and is sent only to the endpoint above. Use your own key — free tiers exist at OpenAI, OpenRouter, Groq and DeepSeek — or a local server such as Ollama/LM Studio (http://localhost:11434/v1). Never paste someone else's key.</p>
+          )}
         </section>
 
         <section className="settings-card glass-panel">

@@ -223,8 +223,10 @@ export interface GameInsights {
   story: string;
 }
 
-/** Optional bring-your-own-key AI coach (OpenAI-compatible endpoint). */
+/** Optional AI coach: free keyless Pollinations endpoint, or bring-your-own-key OpenAI-compatible endpoint. */
 export interface AiCoachSettings {
+  /** 'pollinations' needs no API key; 'openai-compatible' (or absent, for older saves) uses the user's own key. */
+  provider?: 'pollinations' | 'openai-compatible';
   enabled: boolean;
   /** e.g. https://api.openai.com/v1, https://openrouter.ai/api/v1, http://localhost:11434/v1 */
   baseUrl: string;

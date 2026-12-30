@@ -1,10 +1,11 @@
 import type { AiCoachSettings, AppSettings } from './types';
 
 export const DEFAULT_AI_COACH: AiCoachSettings = {
+  provider: 'pollinations',
   enabled: false,
-  baseUrl: 'https://api.openai.com/v1',
+  baseUrl: 'https://text.pollinations.ai/openai',
   apiKey: '',
-  model: 'gpt-4o-mini',
+  model: 'openai-fast',
 };
 import { ENGINE_PRESETS } from './engine/analysisService';
 

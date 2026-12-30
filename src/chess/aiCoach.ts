@@ -4,7 +4,10 @@ import { computeGameInsights } from './insights';
 import type { CoachChatMessage } from './coachChat';
 
 export function isAiConfigured(settings: AiCoachSettings | null | undefined): boolean {
-  return Boolean(settings?.enabled && settings.apiKey.trim() && settings.model.trim() && settings.baseUrl.trim());
+  if (!settings?.enabled || !settings.model.trim() || !settings.baseUrl.trim()) return false;
+  // Pollinations' legacy endpoint is keyless (anonymous tier); own-key
+  // endpoints obviously need the user's key.
+  return settings.provider === 'pollinations' || Boolean(settings.apiKey.trim());
 }
 
 /**
@@ -83,15 +86,17 @@ export async function askAiCoach(
   }
   messages.push({ role: 'user', content: question });
 
+  // The free Pollinations lane can be slow to wake; give it longer.
+  const timeoutMs = settings.provider === 'pollinations' ? 45_000 : 25_000;
   const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.timeout(25_000)
+    ? AbortSignal.timeout(timeoutMs)
     : undefined;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const apiKey = settings.apiKey.trim();
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${settings.apiKey.trim()}`,
-    },
+    headers,
     body: JSON.stringify({ model: settings.model.trim(), messages, temperature: 0.4, max_tokens: 450 }),
     ...(signal ? { signal } : {}),
   });

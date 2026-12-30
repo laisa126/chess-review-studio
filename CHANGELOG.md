@@ -6,6 +6,8 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
+- Coach chat gains a free built-in AI lane: Pollinations (text.pollinations.ai, keyless OpenAI-compatible endpoint, model openai-fast) is now a one-toggle Settings provider — no API key or account needed — alongside the existing bring-your-own-key endpoint. Anonymous Pollinations use is rate-limited, so any failure still falls back silently to the offline coach.
+
 - New launcher icon: cream knight with a lime eye and knocked-out mane groove on a deep green-charcoal gradient with faint checker squares (board colours), replacing the plain green knight on flat grey. Ships as adaptive-icon layers plus legacy densities and a round variant, with the matching web/PWA SVG; generated reproducibly by `scripts/make-launcher-icon.py` (preview in `docs/previews/launcher-icon-contact-sheet.png`).
 
 - Smart coach: position themes (material, development, king safety, hanging pieces) with an engine-guided plan and watch-point checklist on every move; whole-game insights (turning points, opening exit, decisive moment, hot streaks, recurring error patterns) powering the highlights story and a new Game Story report section; a conversational coach chat (ask why, what the threat was, why not a move, who is winning, what to practice) answered entirely from local analysis, with optional bring-your-own-key AI answers (Settings → AI coach) grounded in the same facts and silent local fallback. Android coach bubbles gain a board-derived position note (development/king-safety/material conversion). See `docs/SMART_COACH.md`.
