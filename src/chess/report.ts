@@ -136,6 +136,33 @@ function phaseSummary(phase: PhaseStats['phase'], white: PlayerStats, black: Pla
   return `${label}: ${steadier} was more consistent in the critical positions.`;
 }
 
+export interface RecordSummary {
+  whiteAccuracy: number;
+  blackAccuracy: number;
+  criticalCount: number;
+}
+
+/** Lightweight per-game accuracy summary for library rows (no insights mining). */
+export function summarizeRecord(game: GameRecord): RecordSummary | null {
+  if (!game.reviewed) return null;
+  const mainline = game.originalNodeIds.slice(1).map((id) => game.nodes[id]).filter(Boolean);
+  const accuracyFor = (color: 'w' | 'b'): number => {
+    const scores: number[] = [];
+    for (const node of mainline) {
+      if (node.color !== color) continue;
+      if (node.classification === 'book' || node.classification === 'forced') {
+        scores.push(100);
+        continue;
+      }
+      const result = classifyMove(game, node.id);
+      if (result.classification !== 'none') scores.push(moveAccuracy(result.expectedLoss));
+    }
+    return scores.length ? Math.round((scores.reduce((s, v) => s + v, 0) / scores.length) * 10) / 10 : 0;
+  };
+  const criticalCount = mainline.filter((node) => ['mistake', 'miss', 'blunder'].includes(node.classification)).length;
+  return { whiteAccuracy: accuracyFor('w'), blackAccuracy: accuracyFor('b'), criticalCount };
+}
+
 export function generateGameReport(game: GameRecord): GameReport {
   const originalNodes = game.originalNodeIds.slice(1).map((id) => game.nodes[id]).filter(Boolean);
   const white = calculatePlayerStats(game, originalNodes, 'w');

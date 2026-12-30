@@ -16,6 +16,7 @@ interface CoachPanelProps {
   onAnalyzePosition: () => void;
   onUseTacticArrows: () => void;
   aiSettings?: AiCoachSettings | null;
+  onSelectNode?: (nodeId: string) => void;
 }
 
 const CHAT_GREETING: CoachChatMessage = {
@@ -33,6 +34,7 @@ export function CoachPanel({
   onAnalyzePosition,
   onUseTacticArrows,
   aiSettings,
+  onSelectNode,
 }: CoachPanelProps) {
   const [expanded, setExpanded] = useState(false);
   const [messages, setMessages] = useState<CoachChatMessage[]>([CHAT_GREETING]);
@@ -187,7 +189,16 @@ export function CoachPanel({
               <p>{message.text}</p>
               {message.role === 'coach' && <span className="chat-source">{message.source === 'ai' ? 'AI' : 'Coach'}</span>}
               {message.action && (
-                <button type="button" className="secondary-button compact chat-action" onClick={() => onPlayAlternative(message.action!.uci)}>
+                <button
+                  type="button"
+                  className="secondary-button compact chat-action"
+                  onClick={() => {
+                    const action = message.action;
+                    if (!action) return;
+                    if (action.type === 'play-uci') onPlayAlternative(action.uci);
+                    else onSelectNode?.(action.nodeId);
+                  }}
+                >
                   <Icon name="next" size={14} /> {message.action.label}
                 </button>
               )}

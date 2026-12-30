@@ -408,6 +408,10 @@ export function exportOriginalPgn(game: GameRecord): string {
   return game.pgn;
 }
 
+function stripCheckSuffix(san: string): string {
+  return san.replace(/[+#]+$/, '');
+}
+
 /** Export a readable PGN containing engine annotations and saved branches. */
 export function exportAnnotatedPgn(game: GameRecord): string {
   const tags: Record<string, string> = {
@@ -433,19 +437,40 @@ export function exportAnnotatedPgn(game: GameRecord): string {
     .map(([key, value]) => `[${key} "${value.replace(/"/g, "'")}"]`)
     .join('\n');
 
+  const CLASS_LABELS: Record<string, string> = {
+    brilliant: 'Brilliant', great: 'Great', tricky: 'Tricky', best: 'Best',
+    excellent: 'Excellent', good: 'Good', book: 'Book', forced: 'Forced',
+    inaccuracy: 'Inaccuracy', mistake: 'Mistake', miss: 'Miss', blunder: 'Blunder',
+  };
+  const CLASS_NAGS: Record<string, string> = {
+    brilliant: '$3', great: '$1', tricky: '$5', best: '$1',
+    inaccuracy: '$6', mistake: '$2', miss: '$2', blunder: '$4',
+  };
+  const ERROR_CLASSIFICATIONS = new Set(['inaccuracy', 'mistake', 'miss', 'blunder']);
+
   const renderMove = (node: GameNode): string => {
     const prefix = node.color === 'w' ? `${node.moveNumber}. ` : `${node.moveNumber}... `;
     const evaluation = node.analysis?.evalWhite;
     const evalTag = evaluation
       ? evaluation.mate !== null
         ? `#${evaluation.mate}`
-        : ((evaluation.cp ?? 0) / 100).toFixed(2)
+        : (evaluation.cp ?? 0) > 0
+          ? `+${((evaluation.cp ?? 0) / 100).toFixed(2)}`
+          : ((evaluation.cp ?? 0) / 100).toFixed(2)
       : null;
+    const parent = node.parentId ? game.nodes[node.parentId] : null;
+    const bestUci = parent?.analysis?.best?.pv[0];
+    const bestSan = bestUci && node.san && uciToSan(parent!.fen, bestUci) !== stripCheckSuffix(node.san)
+      ? uciToSan(parent!.fen, bestUci)
+      : null;
+    const label = node.classification !== 'none' ? CLASS_LABELS[node.classification] ?? null : null;
     const annotation = [
-      node.classification !== 'none' ? node.classification : null,
+      label,
       evalTag !== null ? `[%eval ${evalTag}]` : null,
+      bestSan && ERROR_CLASSIFICATIONS.has(node.classification) ? `best: ${bestSan}` : null,
     ].filter(Boolean).join(' · ');
-    return `${prefix}${node.san ?? ''}${annotation ? ` {${annotation}}` : ''}`;
+    const nag = CLASS_NAGS[node.classification];
+    return `${prefix}${node.san ?? ''}${nag ? ` ${nag}` : ''}${annotation ? ` {${annotation}}` : ''}`;
   };
 
   const renderLine = (

@@ -93,3 +93,38 @@ describe('immutable variation tree', () => {
     expect(result.game).toBe(game);
   });
 });
+
+describe('annotated PGN export', () => {
+  it('adds classification labels, NAGs, eval tags and best-move hints', () => {
+    const game = gameRecordFromPgn(SHORT_PGN);
+    const nf3Id = game.originalNodeIds[3];
+    const nf3 = game.nodes[nf3Id];
+    const parentId = nf3.parentId!;
+    const parent = game.nodes[parentId];
+    const nodes = {
+      ...game.nodes,
+      [parentId]: {
+        ...parent,
+        analysis: {
+          fen: parent.fen,
+          best: { multipv: 1, eval: { cp: 30, mate: null, depth: 15, nodes: 900, pv: ['g1h3'] }, pv: ['g1h3'] },
+          lines: [],
+          evalWhite: { cp: 30, mate: null, depth: 15, nodes: 900, pv: ['g1h3'] },
+          depth: 15, nodes: 900, terminal: false, terminalKind: null,
+        },
+      },
+      [nf3Id]: {
+        ...nf3,
+        classification: 'mistake' as const,
+        analysis: {
+          fen: nf3.fen, best: null, lines: [],
+          evalWhite: { cp: -120, mate: null, depth: 15, nodes: 1000, pv: [] },
+          depth: 15, nodes: 1000, terminal: false, terminalKind: null,
+        },
+      },
+    };
+    const exported = exportAnnotatedPgn({ ...game, nodes });
+    expect(exported).toContain('Nf3 $2');
+    expect(exported).toContain('{Mistake · [%eval -1.20] · best: Nh3}');
+  });
+});

@@ -84,6 +84,62 @@ export function analysisCacheKey(fen: string, config: EngineConfig): string {
   ].join('|');
 }
 
+export interface AnalysisCacheKeyParts {
+  fen: string;
+  depth: number;
+  timeMs: number;
+  multiPv: number;
+}
+
+/** Parse a key built by {@link analysisCacheKey}; null for foreign keys. */
+export function parseAnalysisCacheKey(key: string): AnalysisCacheKeyParts | null {
+  const parts = key.split('|');
+  if (parts.length !== 4) return null;
+  const [fen, d, t, pv] = parts;
+  const dm = /^d(\d+)$/.exec(d);
+  const tm = /^t(\d+)$/.exec(t);
+  const pm = /^pv(\d+)$/.exec(pv);
+  if (!dm || !tm || !pm || !fen) return null;
+  return { fen, depth: Number(dm[1]), timeMs: Number(tm[1]), multiPv: Number(pm[1]) };
+}
+
+/**
+ * Pick the best reusable cached key for a position: same FEN, time budget
+ * and MultiPV count, with a search depth at least the requested one.
+ * Reusing a deeper past analysis is strictly better than re-searching at a
+ * shallower depth, so this avoids redundant scans after preset changes.
+ */
+export function selectReusableCacheKey(keys: Iterable<string>, fen: string, config: EngineConfig): string | null {
+  let best: { key: string; depth: number } | null = null;
+  for (const key of keys) {
+    const parsed = parseAnalysisCacheKey(key);
+    if (!parsed || parsed.fen !== fen || parsed.timeMs !== config.timeMs || parsed.multiPv !== config.multiPv) continue;
+    if (parsed.depth < config.depth) continue;
+    if (!best || parsed.depth > best.depth) best = { key, depth: parsed.depth };
+  }
+  return best?.key ?? null;
+}
+
+/** Find a cached analysis at equal-or-deeper depth for this exact config family. */
+export async function findReusableAnalysis(
+  fen: string,
+  config: EngineConfig,
+): Promise<{ analysis: PositionAnalysis; depth: number } | undefined> {
+  const database = await db();
+  const range = IDBKeyRange.bound(`${fen}|`, `${fen}|~`);
+  const tx = database.transaction('analyses', 'readonly');
+  let cursor = await tx.store.openCursor(range);
+  const keys: string[] = [];
+  while (cursor) {
+    keys.push(String(cursor.key));
+    cursor = await cursor.continue();
+  }
+  const key = selectReusableCacheKey(keys, fen, config);
+  if (!key) return undefined;
+  const entry = await database.get('analyses', key);
+  return entry ? { analysis: entry.analysis, depth: entry.analysis.depth } : undefined;
+}
+
 export async function getCachedAnalysis(
   fen: string,
   config: EngineConfig,

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { AiCoachSettings, AppSettings, Classification, GameRecord, GameReport, QuotaState } from '../types';
 import { CLASSIFICATION_META } from '../chess/classification';
+import { summarizeRecord } from '../chess/report';
 import { ENGINE_PRESETS } from '../engine/analysisService';
 import { APP_VERSION, DEFAULT_AI_COACH } from '../config';
 import { Icon } from '../components/Icon';
@@ -38,6 +39,11 @@ export function LibraryScreen({ games, onOpen, onDelete, onExportOriginal, onExp
     return true;
   }), [games, qualityFilter, resultFilter, search]);
 
+  const summaries = useMemo(
+    () => new Map(games.map((game) => [game.id, summarizeRecord(game)])),
+    [games],
+  );
+
   return (
     <main className="library-screen screen-scroll">
       <header className="screen-header-row"><div><span className="eyebrow">LOCAL GAME LIBRARY</span><h1>Saved games</h1><p>Original PGNs, reviews, and variation trees are stored independently in IndexedDB.</p></div><button type="button" className="primary-button" onClick={onImport}><Icon name="plus" /> Import game</button></header>
@@ -52,11 +58,12 @@ export function LibraryScreen({ games, onOpen, onDelete, onExportOriginal, onExp
           <div className="library-table-head"><span>Players</span><span>Game</span><span>Review</span><span>Saved</span><span /></div>
           {filtered.map((game) => {
             const critical = Object.values(game.nodes).filter((node) => ['mistake', 'miss', 'blunder'].includes(node.classification)).length;
+            const summary = summaries.get(game.id) ?? null;
             return (
               <article className="library-row" key={game.id} onDoubleClick={() => onOpen(game)}>
                 <button type="button" className="library-players" onClick={() => onOpen(game)}><span><i className="white-piece">♟</i><b>{game.meta.white}</b><small>{game.meta.whiteRating ?? '—'}</small></span><span><i>♟</i><b>{game.meta.black}</b><small>{game.meta.blackRating ?? '—'}</small></span></button>
                 <div className="library-game-detail"><strong>{game.meta.result} · {game.meta.opening}</strong><small>{game.meta.date || 'Unknown date'} · {game.meta.timeControl || 'No time control'}</small></div>
-                <div className="library-review-status">{game.reviewed ? <span className="reviewed"><Icon name="check" size={13} /> Reviewed</span> : <span>Not reviewed</span>}<small>{critical ? `${critical} critical moment${critical === 1 ? '' : 's'}` : 'No critical moves tagged'}</small></div>
+                <div className="library-review-status">{game.reviewed ? <span className="reviewed"><Icon name="check" size={13} /> Reviewed</span> : <span>Not reviewed</span>}<small>{summary ? `Accuracy ${summary.whiteAccuracy.toFixed(1)} – ${summary.blackAccuracy.toFixed(1)} · ${summary.criticalCount} critical` : critical ? `${critical} critical moment${critical === 1 ? '' : 's'}` : 'No critical moves tagged'}</small></div>
                 <time>{new Date(game.updatedAt).toLocaleDateString()}</time>
                 <div className="row-menu-wrap"><button type="button" className="icon-button" onClick={() => setMenu(menu === game.id ? null : game.id)} aria-label="Game actions"><Icon name="more" /></button>{menu === game.id && <div className="context-menu glass"><button type="button" onClick={() => onOpen(game)}><Icon name="review" /> Open review</button><button type="button" onClick={() => onExportOriginal(game)}><Icon name="download" /> Original PGN</button><button type="button" onClick={() => onExportAnalysis(game)}><Icon name="tree" /> Analysis PGN</button><button type="button" className="danger" onClick={() => onDelete(game)}><Icon name="trash" /> Delete game</button></div>}</div>
               </article>

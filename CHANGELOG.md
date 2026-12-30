@@ -6,6 +6,8 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
+- Faster repeat scans: analysis cache now reuses a deeper cached result when a shallower preset is requested (same position/time/MultiPV), so switching Deep→Standard no longer re-searches every position. Annotated PGN export now includes human classification labels, NAG symbols ($1–$6), signed `[%eval]` tags and `best: <move>` hints on errors. Library rows show per-side accuracy and critical-move counts for reviewed games. Coach chat answers link to the exact moment: jump-to-turning-point and see-the-example buttons move the board.
+
 - Coach chat gains a free built-in AI lane: Pollinations (text.pollinations.ai, keyless OpenAI-compatible endpoint, model openai-fast) is now a one-toggle Settings provider — no API key or account needed — alongside the existing bring-your-own-key endpoint. Anonymous Pollinations use is rate-limited, so any failure still falls back silently to the offline coach.
 
 - New launcher icon: cream knight with a lime eye and knocked-out mane groove on a deep green-charcoal gradient with faint checker squares (board colours), replacing the plain green knight on flat grey. Ships as adaptive-icon layers plus legacy densities and a round variant, with the matching web/PWA SVG; generated reproducibly by `scripts/make-launcher-icon.py` (preview in `docs/previews/launcher-icon-contact-sheet.png`).

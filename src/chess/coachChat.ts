@@ -5,11 +5,9 @@ import { CLASSIFICATION_META, expectedScoreWhite } from './classification';
 import { formatEngineEval } from '../engine/engineClient';
 import { computeGameInsights } from './insights';
 
-export interface CoachChatAction {
-  type: 'play-uci';
-  uci: string;
-  label: string;
-}
+export type CoachChatAction =
+  | { type: 'play-uci'; uci: string; label: string }
+  | { type: 'goto-node'; nodeId: string; label: string };
 
 export interface CoachChatMessage {
   role: 'user' | 'coach';
@@ -116,14 +114,23 @@ export function answerCoachQuestion(
       return answer(`I don't see a repeated error theme for ${sideName(node.color)} above the noise — the mistakes look isolated rather than systematic. ${explanation.lesson}`);
     }
     const list = mine.map((pattern) => `${pattern.label} ×${pattern.count}${pattern.exampleSan ? ` (e.g. ${pattern.exampleSan})` : ''}`).join('; ');
-    return answer(`Looking at ${sideName(node.color)}'s reviewed mistakes, the recurring themes are: ${list}. Awareness is the fix — before each move, run the same scan: checks, captures, threats. ${explanation.tactics[0] ? `On this move, the verified theme was: ${explanation.tactics[0].description}` : ''}`);
+    return answer(
+      `Looking at ${sideName(node.color)}'s reviewed mistakes, the recurring themes are: ${list}. Awareness is the fix — before each move, run the same scan: checks, captures, threats. ${explanation.tactics[0] ? `On this move, the verified theme was: ${explanation.tactics[0].description}` : ''}`,
+      mine[0]?.exampleNodeId ? { type: 'goto-node', nodeId: mine[0].exampleNodeId, label: `See ${mine[0].exampleSan ?? 'the example'}` } : undefined,
+    );
   }
 
   if (/whole game|entire game|how did .*go|how was the game|summar|overall|story of|game story/.test(q)) {
     const insights = computeGameInsights(game);
-    const top = insights.turningPoints[insights.turningPoints.length - 1];
-    const extra = top ? ` Biggest single swing: ${top.description}` : '';
-    return answer(`${insights.story}${extra}`);
+    const biggest = insights.turningPoints.reduce<typeof insights.turningPoints[number] | null>(
+      (max, point) => (!max || Math.abs(point.swing) > Math.abs(max.swing) ? point : max),
+      null,
+    );
+    const extra = biggest ? ` Biggest single swing: ${biggest.description}` : '';
+    return answer(
+      `${insights.story}${extra}`,
+      biggest ? { type: 'goto-node', nodeId: biggest.nodeId, label: `Jump to ${biggest.san}` } : undefined,
+    );
   }
 
   if (/threat|danger|watch out|planning|afraid/.test(q)) {

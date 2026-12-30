@@ -6,7 +6,7 @@ import type {
   GameRecord,
   PositionAnalysis,
 } from '../types';
-import { cacheAnalysis, getCachedAnalysis, pruneAnalysisCache } from '../storage/database';
+import { cacheAnalysis, findReusableAnalysis, getCachedAnalysis, pruneAnalysisCache } from '../storage/database';
 import { classifyGame } from '../chess/classification';
 import { pathToNode } from '../chess/gameModel';
 import { EngineCancelledError, StockfishClient } from './engineClient';
@@ -101,6 +101,19 @@ function repetitionEvaluation(game: GameRecord, nodeId: string): PositionAnalysi
   };
 }
 
+function cachedProgress(analysis: PositionAnalysis): AnalysisProgress {
+  return {
+    status: 'done',
+    fraction: 1,
+    message: `Loaded cached depth ${analysis.depth}`,
+    depth: analysis.depth,
+    nodes: analysis.nodes,
+    evalText: analysis.evalWhite && analysis.evalWhite.mate !== null
+      ? `${analysis.evalWhite.mate > 0 ? '' : '−'}M${Math.abs(analysis.evalWhite.mate)}`
+      : `${((analysis.evalWhite?.cp ?? 0) / 100).toFixed(2)}`,
+  };
+}
+
 async function resolveAnalysis(
   engine: StockfishClient,
   game: GameRecord,
@@ -118,17 +131,16 @@ async function resolveAnalysis(
   try {
     const cached = await getCachedAnalysis(node.fen, config);
     if (cached) {
-      onProgress?.({
-        status: 'done',
-        fraction: 1,
-        message: `Loaded cached depth ${cached.depth}`,
-        depth: cached.depth,
-        nodes: cached.nodes,
-        evalText: cached.evalWhite && cached.evalWhite.mate !== null
-          ? `${cached.evalWhite.mate > 0 ? '' : '−'}M${Math.abs(cached.evalWhite.mate)}`
-          : `${((cached.evalWhite?.cp ?? 0) / 100).toFixed(2)}`,
-      });
+      onProgress?.(cachedProgress(cached));
       return cached;
+    }
+    // Exact-config miss: a deeper analysis cached earlier (e.g. from the
+    // Deep preset) fully satisfies a shallower request — reuse it instead
+    // of searching again.
+    const reusable = await findReusableAnalysis(node.fen, config);
+    if (reusable) {
+      onProgress?.(cachedProgress(reusable.analysis));
+      return reusable.analysis;
     }
   } catch (error) {
     // IndexedDB can be unavailable in strict private-browser modes. Analysis

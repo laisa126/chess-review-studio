@@ -161,11 +161,13 @@ describe('coach dialogue', () => {
   it('summarises recurring weaknesses', () => {
     const reply = ask('What do I keep doing wrong?');
     expect(reply.text).toContain('Leaves pieces hanging');
+    expect(reply.action).toMatchObject({ type: 'goto-node', label: 'See Qa4' });
   });
 
   it('recounts the game story', () => {
     const reply = ask('How did the whole game go?');
     expect(reply.text).toContain('swung the expected score');
+    expect(reply.action).toMatchObject({ type: 'goto-node', label: 'Jump to Qa4' });
   });
 
   it('defines classification labels', () => {

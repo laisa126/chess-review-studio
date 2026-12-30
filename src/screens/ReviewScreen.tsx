@@ -154,7 +154,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
           ) : props.pane === 'analysis' ? (
             <AnalysisPanel game={props.game} nodeId={props.nodeId} line={props.line} onSelect={props.onSelect} onAnalyzePosition={props.onAnalyzePosition} />
           ) : (
-            <CoachPanel game={props.game} nodeId={props.nodeId} progress={props.progress} onPlayAlternative={props.onPlayAlternative} onRetry={props.onRetry} onAnalyzePosition={props.onAnalyzePosition} onUseTacticArrows={props.onTacticArrows} aiSettings={props.aiSettings ?? null} />
+            <CoachPanel game={props.game} nodeId={props.nodeId} progress={props.progress} onPlayAlternative={props.onPlayAlternative} onRetry={props.onRetry} onAnalyzePosition={props.onAnalyzePosition} onUseTacticArrows={props.onTacticArrows} aiSettings={props.aiSettings ?? null} onSelectNode={props.onSelect} />
           )}
         </section>
 
