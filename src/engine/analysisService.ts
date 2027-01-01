@@ -9,13 +9,14 @@ import type {
 import { cacheAnalysis, findReusableAnalysis, getCachedAnalysis, pruneAnalysisCache } from '../storage/database';
 import { classifyGame } from '../chess/classification';
 import { pathToNode } from '../chess/gameModel';
-import { EngineCancelledError, StockfishClient } from './engineClient';
+import { EngineCancelledError, type EngineLike } from './engineClient';
 
 export const ENGINE_PRESETS: Record<EngineConfig['preset'], EngineConfig> = {
-  quick: { preset: 'quick', depth: 11, timeMs: 0, multiPv: 2, hashMb: 16, threads: 1 },
-  standard: { preset: 'standard', depth: 15, timeMs: 0, multiPv: 3, hashMb: 32, threads: 1 },
-  deep: { preset: 'deep', depth: 19, timeMs: 0, multiPv: 3, hashMb: 64, threads: 1 },
-  max: { preset: 'max', depth: 22, timeMs: 0, multiPv: 4, hashMb: 128, threads: 1 },
+  // threads: 0 = Auto — the Settings worker choice decides pool size.
+  quick: { preset: 'quick', depth: 11, timeMs: 0, multiPv: 2, hashMb: 16, threads: 0 },
+  standard: { preset: 'standard', depth: 15, timeMs: 0, multiPv: 3, hashMb: 32, threads: 0 },
+  deep: { preset: 'deep', depth: 19, timeMs: 0, multiPv: 3, hashMb: 64, threads: 0 },
+  max: { preset: 'max', depth: 22, timeMs: 0, multiPv: 4, hashMb: 128, threads: 0 },
 };
 
 export interface ReviewCallbacks {
@@ -115,7 +116,7 @@ function cachedProgress(analysis: PositionAnalysis): AnalysisProgress {
 }
 
 async function resolveAnalysis(
-  engine: StockfishClient,
+  engine: EngineLike,
   game: GameRecord,
   nodeId: string,
   config: EngineConfig,
@@ -157,9 +158,9 @@ async function resolveAnalysis(
   return analysis;
 }
 
-/** Analyse every original position sequentially with the real WASM engine. */
+/** Analyse every original position, concurrently across the engine pool. */
 export async function reviewGame(
-  engine: StockfishClient,
+  engine: EngineLike,
   sourceGame: GameRecord,
   config: EngineConfig,
   callbacks: ReviewCallbacks = {},
@@ -173,10 +174,14 @@ export async function reviewGame(
     reviewConfig: config,
   };
 
-  // Keep the whole review scan under a minute however long the game is:
-  // split a 48s budget across all positions (never above the preset's own
-  // per-position cap when one is configured). The board stays where the
-  // user left it throughout; only progress updates flow back.
+  // Keep the scan bounded however long the game is: split a 48s budget
+  // across all positions (never above the preset's own per-position cap).
+  // The pool parallelises the same searches — the per-position budget is
+  // deliberately NOT multiplied by worker count, because depth is the
+  // quality target and movetime only a cap: positions that finish by
+  // depth run concurrently at full speed, and complex positions keep
+  // exactly the time budget they had in the sequential scan. The board
+  // stays where the user left it throughout; only progress updates flow back.
   const perPositionMs = Math.max(
     60,
     Math.min(
@@ -187,9 +192,17 @@ export async function reviewGame(
   const effectiveConfig: EngineConfig = { ...config, timeMs: perPositionMs };
 
   engine.newGame();
-  for (let index = 0; index < ids.length; index += 1) {
+
+  // Positions are analysed concurrently — the pool throttles engine work to
+  // its worker count while terminal and cached positions resolve at once.
+  // Results are applied as they land; a node is classified once its parent
+  // is analysed, and completing a node also classifies its already-analysed
+  // child. Progress fractions are clamped monotonic because concurrent
+  // positions report from overlapping slices.
+  let maxFraction = 0;
+  let firstError: unknown = null;
+  const tasks = ids.map((nodeId, index) => (async () => {
     if (signal?.aborted) throw new EngineCancelledError();
-    const nodeId = ids[index];
     const progressBase = index / ids.length;
     const analysis = await resolveAnalysis(
       engine,
@@ -197,11 +210,13 @@ export async function reviewGame(
       nodeId,
       effectiveConfig,
       (positionProgress) => {
+        const fraction = Math.max(maxFraction, progressBase + positionProgress.fraction / ids.length);
+        maxFraction = fraction;
         callbacks.onProgress?.({
           ...positionProgress,
           position: index + 1,
           total: ids.length,
-          fraction: progressBase + positionProgress.fraction / ids.length,
+          fraction,
           message: `Position ${index + 1}/${ids.length} · ${positionProgress.message}`,
         });
       },
@@ -217,9 +232,17 @@ export async function reviewGame(
         [nodeId]: { ...node, analysis },
       },
     };
-    if (index > 0) game = classifyGame(game, [nodeId]);
+    const toClassify: string[] = [];
+    if (node.parentId && game.nodes[node.parentId]?.analysis) toClassify.push(nodeId);
+    const childId = ids[index + 1];
+    if (childId && game.nodes[childId]?.analysis) toClassify.push(childId);
+    if (toClassify.length > 0) game = classifyGame(game, toClassify);
     callbacks.onGameUpdate?.(game);
-  }
+  })().catch((error: unknown) => {
+    if (firstError === null) firstError = error;
+  }));
+  await Promise.all(tasks);
+  if (firstError !== null) throw firstError;
 
   game = { ...game, reviewed: true, reviewConfig: config, updatedAt: Date.now() };
   callbacks.onGameUpdate?.(game);
@@ -239,7 +262,7 @@ export async function reviewGame(
 
 /** Analyse a newly created branch node and, when necessary, its parent. */
 export async function analyzeVariationNode(
-  engine: StockfishClient,
+  engine: EngineLike,
   sourceGame: GameRecord,
   nodeId: string,
   config: EngineConfig,

@@ -218,6 +218,11 @@ export class StockfishClient {
     this.send('isready');
   }
 
+  /** A single client wraps exactly one worker. */
+  workerCount(): number {
+    return 1;
+  }
+
   /** Terminate the worker and release its WASM memory. */
   destroy(): void {
     this.destroyed = true;
@@ -407,4 +412,145 @@ export function formatEngineEval(evaluation: EngineEval | null): string {
   const pawns = (evaluation.cp ?? 0) / 100;
   if (Math.abs(pawns) < 0.005) return '0.00';
   return `${pawns > 0 ? '+' : '−'}${Math.abs(pawns).toFixed(2)}`;
+}
+
+
+/** Structural engine interface used by the analysis service (single client or pool). */
+export interface EngineLike {
+  analyzePosition(
+    fen: string,
+    config: EngineConfig,
+    onProgress?: (progress: AnalysisProgress) => void,
+    signal?: AbortSignal,
+  ): Promise<PositionAnalysis>;
+  newGame(): void;
+  stop(): Promise<void>;
+  workerCount(): number;
+}
+
+/**
+ * How many parallel engine workers to run for a scan. An explicit choice
+ * (1..6) is honoured; 0 means Auto — up to 6 workers on desktop-class
+ * machines, 2 on coarse-pointer (touch) devices, never more than the
+ * reported core count.
+ */
+export function planWorkerCount(configured: number, hardwareConcurrency: number, coarsePointer: boolean): number {
+  if (configured > 0) return Math.max(1, Math.min(6, Math.floor(configured)));
+  const cores = Math.max(1, hardwareConcurrency || 2);
+  return coarsePointer ? Math.min(2, cores) : Math.min(6, cores);
+}
+
+/**
+ * A small pool of Stockfish workers that analyses positions concurrently.
+ * Tasks acquire an idle client (creating one up to the pool size) or wait
+ * FIFO for the next release, so a whole-game scan submitted in order still
+ * runs in game order while using every core.
+ */
+export class StockfishPool implements EngineLike {
+  private clients: StockfishClient[] = [];
+  private idle: StockfishClient[] = [];
+  private retired = new Set<StockfishClient>();
+  private waiters: Array<(client: StockfishClient) => void> = [];
+  private size: number;
+
+  constructor(private readonly factory: () => StockfishClient, size = 1) {
+    this.size = Math.max(1, Math.floor(size) || 1);
+  }
+
+  workerCount(): number {
+    return this.size;
+  }
+
+  setSize(nextSize: number): void {
+    this.size = Math.max(1, Math.floor(nextSize) || 1);
+    let excess = this.clients.length - this.size;
+    while (excess > 0 && this.idle.length > 0) {
+      const client = this.idle.pop()!;
+      this.clients = this.clients.filter((candidate) => candidate !== client);
+      client.destroy();
+      excess -= 1;
+    }
+    for (const client of this.clients) {
+      if (excess <= 0) break;
+      if (!this.idle.includes(client) && !this.retired.has(client)) {
+        this.retired.add(client);
+        excess -= 1;
+      }
+    }
+    this.pumpWaiters();
+  }
+
+  private pumpWaiters(): void {
+    while (this.waiters.length > 0) {
+      const idle = this.idle.pop();
+      if (idle) {
+        this.waiters.shift()!(idle);
+        continue;
+      }
+      if (this.clients.length < this.size) {
+        const client = this.factory();
+        this.clients.push(client);
+        this.waiters.shift()!(client);
+        continue;
+      }
+      break;
+    }
+  }
+
+  private acquire(): Promise<StockfishClient> {
+    const idle = this.idle.pop();
+    if (idle) return Promise.resolve(idle);
+    if (this.clients.length < this.size) {
+      const client = this.factory();
+      this.clients.push(client);
+      return Promise.resolve(client);
+    }
+    return new Promise((resolve) => this.waiters.push(resolve));
+  }
+
+  private release(client: StockfishClient): void {
+    if (this.retired.has(client)) {
+      this.retired.delete(client);
+      this.clients = this.clients.filter((candidate) => candidate !== client);
+      client.destroy();
+      this.pumpWaiters();
+      return;
+    }
+    const waiter = this.waiters.shift();
+    if (waiter) {
+      waiter(client);
+      return;
+    }
+    this.idle.push(client);
+  }
+
+  async analyzePosition(
+    fen: string,
+    config: EngineConfig,
+    onProgress?: (progress: AnalysisProgress) => void,
+    signal?: AbortSignal,
+  ): Promise<PositionAnalysis> {
+    const client = await this.acquire();
+    try {
+      return await client.analyzePosition(fen, config, onProgress, signal);
+    } finally {
+      this.release(client);
+    }
+  }
+
+  newGame(): void {
+    for (const client of this.clients) client.newGame();
+  }
+
+  async stop(): Promise<void> {
+    await Promise.all(this.clients.map((client) => client.stop()));
+  }
+
+  destroy(): void {
+    for (const client of this.clients) client.destroy();
+    this.clients = [];
+    this.idle = [];
+    this.retired.clear();
+    this.waiters = [];
+  }
 }

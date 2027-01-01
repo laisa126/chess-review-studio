@@ -6,6 +6,8 @@ All notable changes follow Semantic Versioning.
 
 ### Added
 
+- Parallel scan engine: whole-game reviews now analyse positions concurrently across a pool of Stockfish workers instead of one position at a time (Settings → Scan workers: Auto = up to 6 on desktop / 2 on touch devices from the core count, or pin 1/2/4). Same preset depths and the same per-position time budget as the sequential scan — the pool only adds parallelism, so classification quality is unchanged while a long game's scan drops roughly in proportion to the worker count (and repeat scans still hit the cache instantly). Stop, progress, and partial-save behaviour are preserved.
+
 - Faster repeat scans: analysis cache now reuses a deeper cached result when a shallower preset is requested (same position/time/MultiPV), so switching Deep→Standard no longer re-searches every position. Annotated PGN export now includes human classification labels, NAG symbols ($1–$6), signed `[%eval]` tags and `best: <move>` hints on errors. Library rows show per-side accuracy and critical-move counts for reviewed games. Coach chat answers link to the exact moment: jump-to-turning-point and see-the-example buttons move the board.
 
 - Coach chat gains a free built-in AI lane: Pollinations (text.pollinations.ai, keyless OpenAI-compatible endpoint, model openai-fast) is now a one-toggle Settings provider — no API key or account needed — alongside the existing bring-your-own-key endpoint. Anonymous Pollinations use is rate-limited, so any failure still falls back silently to the offline coach.

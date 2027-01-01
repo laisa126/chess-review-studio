@@ -23,7 +23,7 @@ import { generateGameReport } from './chess/report';
 import { SAMPLE_PGN } from './chess/sampleGames';
 import { gameRecordFromPgn } from './chess/gameModel';
 import { analyzeVariationNode, reviewGame } from './engine/analysisService';
-import { EngineCancelledError, StockfishClient } from './engine/engineClient';
+import { EngineCancelledError, StockfishClient, StockfishPool, planWorkerCount } from './engine/engineClient';
 import {
   clearAnalysisCache,
   consumeReviewQuota,
@@ -135,14 +135,24 @@ export default function App() {
   const [toast, setToast] = useState<{ message: string; kind: 'info' | 'error' | 'success' } | null>(null);
   const [quotaBlocked, setQuotaBlocked] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  const engineRef = useRef<StockfishClient | null>(null);
+  const enginePoolRef = useRef<StockfishPool | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const saveTimer = useRef<number | null>(null);
 
   const engine = useCallback(() => {
-    if (!engineRef.current) engineRef.current = new StockfishClient();
-    return engineRef.current;
+    if (!enginePoolRef.current) enginePoolRef.current = new StockfishPool(() => new StockfishClient(), 1);
+    return enginePoolRef.current;
   }, []);
+
+  // Keep the worker pool sized to the Settings choice (threads: 0 = Auto).
+  useEffect(() => {
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    engine().setSize(planWorkerCount(
+      settings.engine.threads,
+      navigator.hardwareConcurrency || 2,
+      coarse,
+    ));
+  }, [engine, settings.engine.threads]);
 
   useEffect(() => {
     let alive = true;
@@ -189,7 +199,7 @@ export default function App() {
 
   useEffect(() => () => {
     abortRef.current?.abort();
-    engineRef.current?.destroy();
+    enginePoolRef.current?.destroy();
   }, []);
 
   useEffect(() => {
@@ -256,7 +266,7 @@ export default function App() {
 
   const stopAnalysis = useCallback(() => {
     abortRef.current?.abort();
-    void engineRef.current?.stop();
+    void enginePoolRef.current?.stop();
     setProgress(IDLE_PROGRESS);
     setScreen((current) => current === 'loading' ? 'review' : current);
     setToast({ message: 'Analysis stopped. Completed positions remain saved.', kind: 'info' });
